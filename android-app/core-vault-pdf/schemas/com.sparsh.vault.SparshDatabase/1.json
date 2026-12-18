@@ -1,0 +1,477 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "d09f833a0d88d21dcd23f9b6ef0dc29f",
+    "entities": [
+      {
+        "tableName": "profiles",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`profileId` TEXT NOT NULL, `displayName` TEXT NOT NULL, `ageYears` INTEGER NOT NULL, `sex` TEXT NOT NULL, `waistCm` REAL NOT NULL, `activityLevel` INTEGER NOT NULL, `familyHistoryPts` INTEGER NOT NULL, `isKnownDiabetic` INTEGER NOT NULL, `hasKnownPadOrClaudication` INTEGER NOT NULL, `hasVisibleFootDeformity` INTEGER NOT NULL, `hasPriorUlcerOrAmputation` INTEGER NOT NULL, `hasEndStageRenalDisease` INTEGER NOT NULL, `dnsSymptomsCsv` TEXT NOT NULL, `preferredLang` TEXT NOT NULL, `isSampleDemoProfile` INTEGER NOT NULL, `consentAcceptedAtMs` INTEGER NOT NULL, `createdAtMs` INTEGER NOT NULL, PRIMARY KEY(`profileId`))",
+        "fields": [
+          {
+            "fieldPath": "profileId",
+            "columnName": "profileId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "displayName",
+            "columnName": "displayName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ageYears",
+            "columnName": "ageYears",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sex",
+            "columnName": "sex",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "waistCm",
+            "columnName": "waistCm",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "activityLevel",
+            "columnName": "activityLevel",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "familyHistoryPts",
+            "columnName": "familyHistoryPts",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isKnownDiabetic",
+            "columnName": "isKnownDiabetic",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasKnownPadOrClaudication",
+            "columnName": "hasKnownPadOrClaudication",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasVisibleFootDeformity",
+            "columnName": "hasVisibleFootDeformity",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasPriorUlcerOrAmputation",
+            "columnName": "hasPriorUlcerOrAmputation",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasEndStageRenalDisease",
+            "columnName": "hasEndStageRenalDisease",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dnsSymptomsCsv",
+            "columnName": "dnsSymptomsCsv",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "preferredLang",
+            "columnName": "preferredLang",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isSampleDemoProfile",
+            "columnName": "isSampleDemoProfile",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "consentAcceptedAtMs",
+            "columnName": "consentAcceptedAtMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAtMs",
+            "columnName": "createdAtMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "profileId"
+          ]
+        }
+      },
+      {
+        "tableName": "calibration_profiles",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`calibrationId` TEXT NOT NULL, `deviceModel` TEXT NOT NULL, `androidApi` INTEGER NOT NULL, `lraDriverMode` TEXT NOT NULL, `targetFreqHz` REAL NOT NULL, `imuActualHz` REAL NOT NULL, `imuJitterMs` REAL NOT NULL, `dominantOrAliasHz` REAL NOT NULL, `noiseFloorG` REAL NOT NULL, `deadzoneAmpMin` INTEGER NOT NULL, `lutAmpsCsv` TEXT NOT NULL, `lutGrmsCsv` TEXT NOT NULL, `fitR2` REAL NOT NULL, `warningFlags` INTEGER NOT NULL, `calibratedAtMs` INTEGER NOT NULL, `actuatorLatencyMs` REAL NOT NULL, PRIMARY KEY(`calibrationId`))",
+        "fields": [
+          {
+            "fieldPath": "calibrationId",
+            "columnName": "calibrationId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deviceModel",
+            "columnName": "deviceModel",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "androidApi",
+            "columnName": "androidApi",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lraDriverMode",
+            "columnName": "lraDriverMode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetFreqHz",
+            "columnName": "targetFreqHz",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "imuActualHz",
+            "columnName": "imuActualHz",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "imuJitterMs",
+            "columnName": "imuJitterMs",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dominantOrAliasHz",
+            "columnName": "dominantOrAliasHz",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "noiseFloorG",
+            "columnName": "noiseFloorG",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deadzoneAmpMin",
+            "columnName": "deadzoneAmpMin",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lutAmpsCsv",
+            "columnName": "lutAmpsCsv",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lutGrmsCsv",
+            "columnName": "lutGrmsCsv",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fitR2",
+            "columnName": "fitR2",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "warningFlags",
+            "columnName": "warningFlags",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "calibratedAtMs",
+            "columnName": "calibratedAtMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "actuatorLatencyMs",
+            "columnName": "actuatorLatencyMs",
+            "affinity": "REAL",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "calibrationId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_calibration_profiles_calibratedAtMs",
+            "unique": false,
+            "columnNames": [
+              "calibratedAtMs"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_calibration_profiles_calibratedAtMs` ON `${TABLE_NAME}` (`calibratedAtMs`)"
+          }
+        ]
+      },
+      {
+        "tableName": "screening_reports",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sessionId` TEXT NOT NULL, `profileId` TEXT NOT NULL, `timestampMs` INTEGER NOT NULL, `isSampleRecord` INTEGER NOT NULL, `calibrationSummaryJson` TEXT NOT NULL, `idrsScore` INTEGER NOT NULL, `idrsBand` TEXT NOT NULL, `iwgdfTier` TEXT NOT NULL, `site` TEXT NOT NULL, `thresholdGrms` REAL NOT NULL, `estimatedDisplacementUm` REAL NOT NULL, `isoDb` REAL NOT NULL, `provisionalVeqv` REAL NOT NULL, `ci95LowVeqv` REAL NOT NULL, `ci95HighVeqv` REAL NOT NULL, `catchHonestyPct` INTEGER NOT NULL, `reliabilityGrade` TEXT NOT NULL, `acousticMasking` TEXT NOT NULL, `posture` TEXT NOT NULL, `balanceStabilityPct` INTEGER, `rombergRatio` REAL, `sensoryJson` TEXT NOT NULL, `rombergJson` TEXT, `dnsSymptomsCsv` TEXT NOT NULL, `discordanceFlagsCsv` TEXT NOT NULL, `symptomChipsCsv` TEXT NOT NULL, `carePlanEn` TEXT NOT NULL, `carePlanHi` TEXT NOT NULL, `carePlanSource` TEXT NOT NULL, `fhirR4Json` TEXT NOT NULL, `sha256Checksum` TEXT NOT NULL, `pdfUri` TEXT, `telemetrySnapshotJson` TEXT NOT NULL, PRIMARY KEY(`sessionId`), FOREIGN KEY(`profileId`) REFERENCES `profiles`(`profileId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "sessionId",
+            "columnName": "sessionId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "profileId",
+            "columnName": "profileId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timestampMs",
+            "columnName": "timestampMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isSampleRecord",
+            "columnName": "isSampleRecord",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "calibrationSummaryJson",
+            "columnName": "calibrationSummaryJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "idrsScore",
+            "columnName": "idrsScore",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "idrsBand",
+            "columnName": "idrsBand",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "iwgdfTier",
+            "columnName": "iwgdfTier",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "site",
+            "columnName": "site",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "thresholdGrms",
+            "columnName": "thresholdGrms",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "estimatedDisplacementUm",
+            "columnName": "estimatedDisplacementUm",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isoDb",
+            "columnName": "isoDb",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "provisionalVeqv",
+            "columnName": "provisionalVeqv",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ci95LowVeqv",
+            "columnName": "ci95LowVeqv",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ci95HighVeqv",
+            "columnName": "ci95HighVeqv",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "catchHonestyPct",
+            "columnName": "catchHonestyPct",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "reliabilityGrade",
+            "columnName": "reliabilityGrade",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "acousticMasking",
+            "columnName": "acousticMasking",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "posture",
+            "columnName": "posture",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "balanceStabilityPct",
+            "columnName": "balanceStabilityPct",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "rombergRatio",
+            "columnName": "rombergRatio",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "sensoryJson",
+            "columnName": "sensoryJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rombergJson",
+            "columnName": "rombergJson",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "dnsSymptomsCsv",
+            "columnName": "dnsSymptomsCsv",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "discordanceFlagsCsv",
+            "columnName": "discordanceFlagsCsv",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "symptomChipsCsv",
+            "columnName": "symptomChipsCsv",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "carePlanEn",
+            "columnName": "carePlanEn",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "carePlanHi",
+            "columnName": "carePlanHi",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "carePlanSource",
+            "columnName": "carePlanSource",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fhirR4Json",
+            "columnName": "fhirR4Json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sha256Checksum",
+            "columnName": "sha256Checksum",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pdfUri",
+            "columnName": "pdfUri",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "telemetrySnapshotJson",
+            "columnName": "telemetrySnapshotJson",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "sessionId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_screening_reports_profileId_timestampMs",
+            "unique": false,
+            "columnNames": [
+              "profileId",
+              "timestampMs"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_screening_reports_profileId_timestampMs` ON `${TABLE_NAME}` (`profileId`, `timestampMs`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "profiles",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "profileId"
+            ],
+            "referencedColumns": [
+              "profileId"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd09f833a0d88d21dcd23f9b6ef0dc29f')"
+    ]
+  }
+}
