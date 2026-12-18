@@ -79,24 +79,35 @@ object VaultMappers {
         actuatorLatencyMs = actuatorLatencyMs
     )
 
-    fun CalibrationEntity.toDomain() = CalibrationProfile(
-        calibrationId = calibrationId,
-        deviceModel = deviceModel,
-        androidApi = androidApi,
-        lraDriverMode = runCatching { LraDriverMode.valueOf(lraDriverMode) }.getOrDefault(LraDriverMode.LEGACY_AMP_CONTROL),
-        targetFreqHz = targetFreqHz,
-        imuActualHz = imuActualHz,
-        imuJitterMs = imuJitterMs,
-        dominantOrAliasHz = dominantOrAliasHz,
-        noiseFloorG = noiseFloorG,
-        deadzoneAmpMin = deadzoneAmpMin,
-        lutAmps = lutAmpsCsv.split(",").mapNotNull { it.toIntOrNull() }.toIntArray(),
-        lutGrms = lutGrmsCsv.split(",").mapNotNull { it.toFloatOrNull() }.toFloatArray(),
-        fitR2 = fitR2,
-        warningFlags = warningFlags,
-        calibratedAtMs = calibratedAtMs,
-        actuatorLatencyMs = actuatorLatencyMs
-    )
+    fun CalibrationEntity.toDomain(): CalibrationProfile {
+        val amps = lutAmpsCsv.split(",").mapNotNull { it.toIntOrNull() }.toIntArray()
+        val grms = lutGrmsCsv.split(",").mapNotNull { it.toFloatOrNull() }.toFloatArray()
+        val dzIdx = amps.indexOfFirst { it >= deadzoneAmpMin }.coerceIn(0, (grms.size - 1).coerceAtLeast(0))
+        val drDb = if (grms.size >= 2 && dzIdx < grms.lastIndex && grms[dzIdx] > 1e-6f) {
+            (20.0 * kotlin.math.log10((grms.last() / grms[dzIdx]).toDouble().coerceAtLeast(1.0))).toFloat()
+        } else {
+            0f
+        }
+        return CalibrationProfile(
+            calibrationId = calibrationId,
+            deviceModel = deviceModel,
+            androidApi = androidApi,
+            lraDriverMode = runCatching { LraDriverMode.valueOf(lraDriverMode) }.getOrDefault(LraDriverMode.LEGACY_AMP_CONTROL),
+            targetFreqHz = targetFreqHz,
+            imuActualHz = imuActualHz,
+            imuJitterMs = imuJitterMs,
+            dominantOrAliasHz = dominantOrAliasHz,
+            noiseFloorG = noiseFloorG,
+            deadzoneAmpMin = deadzoneAmpMin,
+            lutAmps = amps,
+            lutGrms = grms,
+            fitR2 = fitR2,
+            warningFlags = warningFlags,
+            calibratedAtMs = calibratedAtMs,
+            actuatorLatencyMs = actuatorLatencyMs,
+            dynamicRangeDb = drDb
+        )
+    }
 
     fun TrendRow.toDomain() = TrendPoint(
         timestampMs = timestampMs,

@@ -187,6 +187,24 @@ class CalibratorAndFftTest {
         assertEquals(0, p.warningFlags and ClinicalConstants.WARN_ALIAS_EDGE)
     }
 
+    @Test
+    @DisplayName("UT-CAL-09 Flat non-scaling actuator rejected and compressed actuator flagged")
+    fun utCal09() {
+        val cal = Calibrator()
+        val flat = floatArrayOf(0f, 0.30f, 0.30f, 0.31f, 0.30f, 0.31f, 0.32f, 0.32f)
+        val resFlat = cal.buildProfileFromRaw(
+            flat, 0.001f, 400f, 0.01f, 170f, "FlatOEM", 36, LraDriverMode.LEGACY_AMP_CONTROL, 180f, 1000L
+        )
+        assertTrue(resFlat is Outcome.Unavailable && resFlat.code == "CAL_FLAT_ACTUATOR")
+
+        val compressed = floatArrayOf(0f, 0.12f, 0.14f, 0.17f, 0.20f, 0.23f, 0.27f, 0.30f)
+        val resComp = (cal.buildProfileFromRaw(
+            compressed, 0.001f, 400f, 0.01f, 170f, "CompOEM", 35, LraDriverMode.LEGACY_AMP_CONTROL, 180f, 1000L
+        ) as Outcome.Ok).value
+        assertTrue((resComp.warningFlags and ClinicalConstants.WARN_COMPRESSED_RANGE) != 0)
+        assertTrue(resComp.dynamicRangeDb in 7.0f..9.0f, "got ${resComp.dynamicRangeDb}")
+    }
+
     private fun buildSyntheticSweep(gyroMag: Float, startupDelayMs: Long = 0L): SweepCapture {
         val ring = ImuRing(4096)
         val fs = 400.0

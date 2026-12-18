@@ -283,14 +283,32 @@ class Calibrator(
         }
         val deadzoneAmpMin = amps[deadzoneIdx]
         val fitR2 = computeR2(amps, lutG, deadzoneIdx, 7)
+        val drRatio = if (deadzoneIdx < 7) {
+            max(rawG[7].toDouble(), 1e-9) / max(rawG[deadzoneIdx].toDouble(), 1e-9)
+        } else {
+            1.0
+        }
+        val dynamicRangeDb = (20.0 * log10(max(drRatio, 1.0))).toFloat()
+        if (deadzoneIdx < 7 && drRatio < ClinicalConstants.MIN_DYNAMIC_RANGE_RATIO) {
+            return Outcome.Unavailable(
+                "CAL_FLAT_ACTUATOR",
+                "Measured dynamic range ratio $drRatio < ${ClinicalConstants.MIN_DYNAMIC_RANGE_RATIO}"
+            )
+        }
 
         var warnings = 0
         if (fsHz < 350f) warnings = warnings or ClinicalConstants.WARN_IMU_RATE_BELOW_OPTIMAL
         if (fitR2 < 0.90f) warnings = warnings or ClinicalConstants.WARN_LOW_LINEARITY
+        if (drRatio < ClinicalConstants.OPTIMAL_DYNAMIC_RANGE_RATIO) {
+            warnings = warnings or ClinicalConstants.WARN_COMPRESSED_RANGE
+        }
         if ((fsHz * 0.5f - fStarHz) < 15f || fStarHz < 28f) {
             warnings = warnings or ClinicalConstants.WARN_ALIAS_EDGE
         }
-        val fEst = if (driver == LraDriverMode.API_36_ENVELOPE && targetFreqHz.isFinite() && targetFreqHz > 0f) {
+        val fEst = if (
+            (driver == LraDriverMode.API_36_ENVELOPE || driver == LraDriverMode.AUDIO_HAPTIC_OGG) &&
+            targetFreqHz.isFinite() && targetFreqHz > 0f
+        ) {
             targetFreqHz
         } else {
             ClinicalConstants.F_EST_DEFAULT_HZ
@@ -320,7 +338,8 @@ class Calibrator(
                 fitR2 = fitR2,
                 warningFlags = warnings,
                 calibratedAtMs = nowMs,
-                actuatorLatencyMs = actuatorLatencyMs
+                actuatorLatencyMs = actuatorLatencyMs,
+                dynamicRangeDb = dynamicRangeDb
             )
         )
     }

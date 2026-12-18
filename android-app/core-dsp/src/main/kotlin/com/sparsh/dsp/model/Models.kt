@@ -1,6 +1,13 @@
 package com.sparsh.dsp.model
 
-enum class LraDriverMode { API_36_ENVELOPE, LEGACY_AMP_CONTROL, UNSUPPORTED }
+enum class LraDriverMode {
+    API_36_ENVELOPE,
+    API_36_BASIC_ENVELOPE,
+    LEGACY_AMP_CONTROL,
+    AUDIO_HAPTIC_OGG,
+    COMPOSITION_PRIMITIVES,
+    UNSUPPORTED
+}
 enum class ContactState { OPTIMAL_LIGHT_TOUCH, OVER_DAMPED, MOTION_ARTIFACT, FREE_AIR_NO_CONTACT }
 enum class ExamSite { HALLUX_RIGHT, HALLUX_LEFT, FINGERTIP_DEMO }
 enum class ExamPosture { FLOOR_REST_HOME, CORNER_TOUCH_DEMO }
@@ -37,6 +44,9 @@ object ClinicalConstants {
     const val WARN_IMU_RATE_BELOW_OPTIMAL: Int = 1 shl 1
     const val WARN_LIMITED_RANGE: Int = 1 shl 2
     const val WARN_LOW_LINEARITY: Int = 1 shl 3
+    const val WARN_COMPRESSED_RANGE: Int = 1 shl 4
+    const val MIN_DYNAMIC_RANGE_RATIO: Double = 1.8
+    const val OPTIMAL_DYNAMIC_RANGE_RATIO: Double = 3.5
 }
 
 data class DnsSymptoms(
@@ -80,7 +90,8 @@ data class CalibrationProfile(
     val fitR2: Float,
     val warningFlags: Int,
     val calibratedAtMs: Long,
-    val actuatorLatencyMs: Float = 0f
+    val actuatorLatencyMs: Float = 0f,
+    val dynamicRangeDb: Float = 0f
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -100,7 +111,8 @@ data class CalibrationProfile(
             fitR2 == other.fitR2 &&
             warningFlags == other.warningFlags &&
             calibratedAtMs == other.calibratedAtMs &&
-            actuatorLatencyMs == other.actuatorLatencyMs
+            actuatorLatencyMs == other.actuatorLatencyMs &&
+            dynamicRangeDb == other.dynamicRangeDb
     }
 
     override fun hashCode(): Int {
@@ -120,6 +132,7 @@ data class CalibrationProfile(
         result = 31 * result + warningFlags
         result = 31 * result + calibratedAtMs.hashCode()
         result = 31 * result + actuatorLatencyMs.hashCode()
+        result = 31 * result + dynamicRangeDb.hashCode()
         return result
     }
 }
