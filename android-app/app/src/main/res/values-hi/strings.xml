@@ -11,6 +11,7 @@
 
     <string name="home_title">स्पर्श कोर स्क्रीनर</string>
     <string name="home_start_full">90 सेकंड पूर्ण जाँच शुरू करें</string>
+    <string name="home_start_balance_idrs">संतुलन + IDRS जाँच शुरू करें (कंपन जाँच बंद)</string>
     <string name="home_start_demo">30 सेकंड फ़िंगरटिप स्टेज डेमो</string>
     <string name="home_posture_label">कंपन जाँच मुद्रा</string>
     <string name="posture_floor_rest">फ़्लोर-रेस्ट (घर पर पैर जाँच)</string>
@@ -18,7 +19,7 @@
     <string name="masking_earphones_active">ईयरफ़ोन: पिंक-नॉइज़ मास्किंग तैयार</string>
     <string name="masking_quiet_room">ईयरफ़ोन नहीं: शांत कमरे में जाँच करें (स्पीकर बंद)</string>
     <string name="erm_guard_title">हार्डवेयर सीमा: कैलिब्रेशन समर्थित नहीं</string>
-    <string name="erm_guard_body">इस फ़ोन में एम्पलीट्यूड-नियंत्रित LRA मोटर नहीं है। पूरी जाँच देखने के लिए HUD में Replay मोड चालू करें।</string>
+    <string name="erm_guard_body">इस फ़ोन का Android HAL एम्पलीट्यूड-नियंत्रित कंपन उपलब्ध नहीं कराता। कंपन जाँच बंद है, लेकिन लाइव IDRS + रॉमबर्ग संतुलन + PDF सक्रिय हैं। सभी 5 हैप्टिक पथ जाँचने के लिए HW बेंच खोलें या Replay मोड चालू करें।</string>
     <string name="erm_switch_replay">रीप्ले मोड चालू करें</string>
     <string name="home_add_profile">+ नई प्रोफ़ाइल जोड़ें</string>
     <string name="home_last_report">ताज़ा रिपोर्ट</string>
@@ -32,6 +33,7 @@
     <string name="intake_dns_symptoms">सक्रिय न्यूरोपैथी लक्षण (DNS 4-जाँच)</string>
     <string name="intake_dns_note">किसी भी लक्षण पर कंपन स्कोर सामान्य होने पर भी SYMPTOM_OVERRIDE_REVIEW अलर्ट सक्रिय होगा।</string>
     <string name="intake_continue">सहेजें और कैलिब्रेशन शुरू करें</string>
+    <string name="intake_continue_balance">सहेजें और संतुलन जाँच शुरू करें</string>
 
     <string name="cal_title">2 सेकंड LRA–IMU कैलिब्रेशन</string>
     <string name="cal_reuse_title">वैध कैलिब्रेशन सहेजा हुआ है (&lt; 24 घंटे)</string>

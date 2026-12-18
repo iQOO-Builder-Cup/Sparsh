@@ -192,7 +192,17 @@ fun SparshNavHost(
                 container = container,
                 onOpenHud = { showHud = true },
                 onBack = { showStopConfirm = true },
-                onProceedCalibration = { runOnMain { navController.navigate(Routes.CALIBRATION) } }
+                onProceedCalibration = {
+                    val skipSvpt = !container.settings.replayMode &&
+                        container.capabilities.deviceTier == com.sparsh.sensors.DeviceTier.ERM_UNSUPPORTED_GUARD
+                    runOnMain {
+                        if (skipSvpt) {
+                            navController.navigate(Routes.ROMBERG)
+                        } else {
+                            navController.navigate(Routes.CALIBRATION)
+                        }
+                    }
+                }
             )
         }
 

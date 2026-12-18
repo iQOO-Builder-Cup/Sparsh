@@ -11,6 +11,7 @@
 
     <string name="home_title">Sparsh Core Screener</string>
     <string name="home_start_full">Start 90s Full Screening</string>
+    <string name="home_start_balance_idrs">Start Balance + IDRS Screening (SVPT Disabled)</string>
     <string name="home_start_demo">30s Fingertip Stage Demo</string>
     <string name="home_posture_label">Sensory Posture Mode</string>
     <string name="posture_floor_rest">Floor-Rest (Home Toe Exam)</string>
@@ -18,7 +19,7 @@
     <string name="masking_earphones_active">Earphones: Pink-noise masking ready</string>
     <string name="masking_quiet_room">No Earphones: Test in quiet room (speaker locked off)</string>
     <string name="erm_guard_title">Hardware Limit: Non-Calibratable Actuator</string>
-    <string name="erm_guard_body">This phone lacks amplitude-controlled LRA hardware. Enable Asset Fixture Replay in HUD to test the full DSP, QUEST+, and PDF pipeline safely.</string>
+    <string name="erm_guard_body">This phone\'s Android HAL does not expose amplitude-controlled vibration. SVPT is disabled, while live IDRS + Romberg Balance + PDF remain active. Use Hardware Bench to probe all 5 haptic paths, or enable Replay Mode to test the full DSP pipeline.</string>
     <string name="erm_switch_replay">Enable Replay Mode</string>
     <string name="home_add_profile">+ Add Profile</string>
     <string name="home_last_report">Latest Report</string>
@@ -32,6 +33,7 @@
     <string name="intake_dns_symptoms">Active Neuropathy Symptoms (DNS 4-Check)</string>
     <string name="intake_dns_note">Checking any symptom activates mandatory SYMPTOM_OVERRIDE_REVIEW regardless of vibration score.</string>
     <string name="intake_continue">Save &amp; Start Calibration</string>
+    <string name="intake_continue_balance">Save &amp; Continue to Balance Exam</string>
 
     <string name="cal_title">2s Closed-Loop LRA–IMU Calibration</string>
     <string name="cal_reuse_title">Valid Calibration Cached (&lt; 24h)</string>

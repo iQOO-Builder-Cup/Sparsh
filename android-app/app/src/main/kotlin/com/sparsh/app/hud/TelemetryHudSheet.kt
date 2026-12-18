@@ -218,10 +218,22 @@ private fun HudMetricRow(key: String, value: String) {
     val c = LocalSparshColors.current
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Top
     ) {
-        Text(text = key, style = MaterialTheme.typography.labelSmall, color = c.textSecondary)
-        Text(text = value, style = MaterialTheme.typography.labelSmall, color = c.textPrimary)
+        Text(
+            text = key,
+            style = MaterialTheme.typography.labelSmall,
+            color = c.textSecondary,
+            modifier = Modifier.weight(0.46f)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelSmall,
+            color = c.textPrimary,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            modifier = Modifier.weight(0.54f)
+        )
     }
 }
 

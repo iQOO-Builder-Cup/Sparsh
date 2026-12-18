@@ -253,8 +253,12 @@ fun HomeScreen(
                     }
 
                     ClinicalActionButton(
-                        text = stringResource(R.string.home_start_full),
-                        enabled = !showErmBanner && activeProfile != null,
+                        text = if (showErmBanner) {
+                            stringResource(R.string.home_start_balance_idrs)
+                        } else {
+                            stringResource(R.string.home_start_full)
+                        },
+                        enabled = activeProfile != null,
                         onClick = {
                             container.resetExamOutputs(keepCalibration = true)
                             container.updateSession {

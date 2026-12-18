@@ -294,8 +294,14 @@ fun IntakeScreen(
 
             errorMsg?.let { Text(it, color = c.coral, style = MaterialTheme.typography.bodyMedium) }
 
+            val skipSvptForErm = !container.settings.replayMode &&
+                container.capabilities.deviceTier == com.sparsh.sensors.DeviceTier.ERM_UNSUPPORTED_GUARD
             ClinicalActionButton(
-                text = stringResource(R.string.intake_continue),
+                text = if (skipSvptForErm) {
+                    stringResource(R.string.intake_continue_balance)
+                } else {
+                    stringResource(R.string.intake_continue)
+                },
                 onClick = {
                     val cur = baseProfile ?: return@ClinicalActionButton
                     val rawAge = ageText.toIntOrNull() ?: 0

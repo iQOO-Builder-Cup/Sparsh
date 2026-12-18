@@ -1,6 +1,9 @@
 package com.sparsh.app.bench
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -77,8 +80,13 @@ import com.sparsh.dsp.model.LraDriverMode
 import com.sparsh.dsp.model.Outcome
 import com.sparsh.dsp.model.PatientProfile
 import com.sparsh.dsp.model.SensoryExamResult
+import com.sparsh.sensors.AudioHapticOggActuator
 import com.sparsh.sensors.CalibrationRunner
 import com.sparsh.sensors.CalibrationUiState
+import com.sparsh.sensors.HapticAttrMode
+import com.sparsh.sensors.MultiPathHapticProbe
+import com.sparsh.sensors.MultiPathProbeReport
+import com.sparsh.sensors.ProbeVerdict
 import com.sparsh.sensors.RealHapticActuator
 import com.sparsh.sensors.RealImuSource
 import kotlinx.coroutines.Job
@@ -296,6 +304,22 @@ private fun HardwareCapabilityCard(
                 )
             )
             BenchKvRow(
+                "Vib IDs / Freq / Q",
+                String.format(
+                    Locale.US,
+                    "ids=[%s] · freq=%s · Q=%.1f",
+                    caps.vibratorIds.joinToString(","),
+                    caps.hasFrequencyControl,
+                    caps.qFactor
+                )
+            )
+            BenchKvRow(
+                "Audio-Haptic / Prims",
+                "ogg=${caps.isHapticPlaybackSupported} · gen=${caps.isHapticGeneratorAvailable} · ${
+                    if (caps.supportedPrimitives.isEmpty()) "none" else caps.supportedPrimitives.joinToString(",")
+                }"
+            )
+            BenchKvRow(
                 "IMU Max Rate",
                 String.format(Locale.US, "Accel %.0f Hz · Gyro %.0f Hz", caps.imuAccelMaxHz, caps.imuGyroMaxHz)
             )
@@ -326,24 +350,38 @@ private fun LraHapticTesterCard(
     replayMode: Boolean
 ) {
     val c = LocalSparshColors.current
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val audioHaptic = remember { AudioHapticOggActuator(context) }
+    val multiProbe = remember { MultiPathHapticProbe(context, realHaptics, realImu) }
     var amp by remember { mutableIntStateOf(165) }
     var durationMs by remember { mutableIntStateOf(300) }
+    var attrMode by remember { mutableStateOf(realHaptics.attrMode) }
     var sweepRunning by remember { mutableStateOf(false) }
+    var probeRunning by remember { mutableStateOf(false) }
+    var probeProgress by remember { mutableStateOf("") }
+    var probeReport by remember { mutableStateOf<MultiPathProbeReport?>(null) }
     var sweepResult by remember { mutableStateOf<CalibrationProfile?>(null) }
-    var statusText by remember { mutableStateOf("Ready to pulse or sweep LRA motor") }
+    var statusText by remember { mutableStateOf("Ready to pulse, sweep, or probe all 5 haptic paths") }
     var sweepBars by remember { mutableStateOf(FloatArray(8)) }
     val cap = remember { realHaptics.probe() }
+    val busy = sweepRunning || probeRunning
+
+    DisposableEffect(Unit) {
+        onDispose {
+            runCatching { audioHaptic.cancel() }
+        }
+    }
 
     SparshCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "2. LRA Haptic Motor & 2s Closed-Loop Sweep",
+                text = "2. LRA Haptic Motor & Multi-Path HAL Probe",
                 style = MaterialTheme.typography.titleMedium,
                 color = c.textPrimary
             )
             Text(
-                text = "Driver: ${cap.mode.name} · Target=${if (cap.targetFreqHz.isFinite()) "${cap.targetFreqHz.toInt()} Hz" else "Legacy Amp"}",
+                text = "Driver: ${cap.mode.name} · Target=${if (cap.targetFreqHz.isFinite()) "${cap.targetFreqHz.toInt()} Hz" else "Legacy Amp"} · Attr=${attrMode.label}",
                 style = MaterialTheme.typography.labelSmall,
                 color = c.accent
             )
@@ -369,15 +407,33 @@ private fun LraHapticTesterCard(
                     )
                 }
             }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    HapticAttrMode.entries.forEach { m ->
+                        FilterChip(
+                            selected = attrMode == m,
+                            onClick = {
+                                attrMode = m
+                                realHaptics.attrMode = m
+                                statusText = "VibrationAttributes set to ${m.label}"
+                            },
+                            label = { Text(m.label, style = MaterialTheme.typography.labelSmall) }
+                        )
+                    }
+                }
+            }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 ClinicalSecondaryButton(
                     text = "Pulse LRA ($amp)",
-                    enabled = !sweepRunning,
+                    enabled = !busy,
                     onClick = {
                         val hal = if (replayMode) container.halForNextExam().haptics else realHaptics
                         val ts = hal.pulse(amp, durationMs)
-                        statusText = "Fired amp=$amp for ${durationMs}ms at ${ts / 1_000_000L} ms (${cap.mode.name})"
+                        statusText = "Fired amp=$amp for ${durationMs}ms at ${ts / 1_000_000L} ms (${cap.mode.name}, ${attrMode.label})"
                     },
                     modifier = Modifier.weight(1f)
                 )
@@ -385,21 +441,54 @@ private fun LraHapticTesterCard(
                     text = "Stop Motor",
                     onClick = {
                         realHaptics.cancel()
+                        audioHaptic.cancel()
                         statusText = "Cancelled haptic waveform"
                     },
                     modifier = Modifier.weight(0.7f)
                 )
             }
 
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                ClinicalSecondaryButton(
+                    text = "Raw Buzz (DEFAULT)",
+                    enabled = !busy,
+                    onClick = {
+                        val ts = realHaptics.rawBuzzDefault(durationMs)
+                        statusText = "Fired raw DEFAULT_AMPLITUDE buzz (${durationMs}ms) at ${ts / 1_000_000L} ms"
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                ClinicalSecondaryButton(
+                    text = "Audio-Haptic 110Hz",
+                    enabled = !busy,
+                    onClick = {
+                        scope.launch {
+                            if (!audioHaptic.isSupported()) {
+                                statusText = "Audio-Haptic OGG unsupported (isHapticPlaybackSupported=false)"
+                                return@launch
+                            }
+                            for (lv in intArrayOf(20, 120, 255)) {
+                                statusText = "Path 3 Audio-Haptic 110Hz A$lv (ear check: should be silent speaker!)"
+                                audioHaptic.pulse(lv, 450)
+                                delay(950L)
+                            }
+                            audioHaptic.cancel()
+                            statusText = "Path 3 110Hz OGG ramp complete (confirm zero speaker hum)."
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
             ClinicalSecondaryButton(
                 text = "Compare A20 → A120 → A255 (Corner-Touch)",
-                enabled = !sweepRunning,
+                enabled = !busy,
                 onClick = {
                     scope.launch {
                         val hal = if (replayMode) container.halForNextExam().haptics else realHaptics
                         val levels = intArrayOf(20, 120, 255)
                         for (lv in levels) {
-                            statusText = "Pulsing Corner-Touch amp=$lv ($durationMs ms)…"
+                            statusText = "Pulsing Corner-Touch amp=$lv ($durationMs ms, ${attrMode.label})…"
                             hal.pulse(lv, durationMs)
                             delay(durationMs.toLong() + 500L)
                         }
@@ -410,14 +499,14 @@ private fun LraHapticTesterCard(
 
             ClinicalActionButton(
                 text = if (sweepRunning) "Sweeping 8 Levels…" else "Run 2s Closed-Loop LRA–IMU Sweep",
-                enabled = !sweepRunning,
+                enabled = !busy,
                 onClick = {
                     scope.launch {
                         sweepRunning = true
                         sweepResult = null
                         val halHaptics = if (replayMode) container.halForNextExam().haptics else realHaptics
                         val halImu = if (replayMode) container.halForNextExam().imu else realImu
-                        statusText = "Hold phone still for 2.2s LRA–IMU sweep…"
+                        statusText = "Hold phone lightly on 2 fingers for 2.2s LRA–IMU sweep…"
                         CalibrationRunner(halHaptics, halImu, container.telemetry).run().collect { st ->
                             when (st) {
                                 is CalibrationUiState.Sweeping -> {
@@ -428,10 +517,11 @@ private fun LraHapticTesterCard(
                                     sweepBars = st.profile.lutGrms.copyOf()
                                     statusText = String.format(
                                         Locale.US,
-                                        "%s · peak=%.1fHz · deadzone=%d · lat=%.1fms · R2=%.3f",
+                                        "%s · peak=%.1fHz · dz=%d · DR=%.1fdB · lat=%.1fms · R2=%.3f",
                                         st.profile.lraDriverMode.name,
                                         st.profile.dominantOrAliasHz,
                                         st.profile.deadzoneAmpMin,
+                                        st.profile.dynamicRangeDb,
                                         st.profile.actuatorLatencyMs,
                                         st.profile.fitR2
                                     )
@@ -446,6 +536,146 @@ private fun LraHapticTesterCard(
                     }
                 }
             )
+
+            ClinicalActionButton(
+                text = if (probeRunning) probeProgress.ifBlank { "Probing All 5 Haptic Paths…" } else "Run 5-Path Haptic HAL & IMU Probe (~14s)",
+                enabled = !busy,
+                onClick = {
+                    scope.launch {
+                        probeRunning = true
+                        probeReport = null
+                        probeProgress = "Hold phone lightly (do not grip) — starting probe…"
+                        statusText = probeProgress
+                        probeReport = multiProbe.runAll { msg ->
+                            probeProgress = msg
+                            statusText = msg
+                        }
+                        probeRunning = false
+                    }
+                }
+            )
+
+            if (probeRunning) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = c.accent)
+            }
+
+            probeReport?.let { rep ->
+                Surface(
+                    color = c.surfaceAlt,
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, c.border),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "5-Path Probe Summary · Best Clinical: ${rep.bestClinicalPathId ?: "NONE (ERM Guard)"}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (rep.bestClinicalPathId != null) c.emerald else c.coral,
+                            fontWeight = FontWeight.Bold
+                        )
+                        rep.results.forEach { row ->
+                            val badgeColor = when (row.verdict) {
+                                ProbeVerdict.CLINICAL_PASS -> c.emerald
+                                ProbeVerdict.COMPRESSED_PASS, ProbeVerdict.DIAGNOSTIC_SCALED, ProbeVerdict.FIXED_BUZZ_OK -> c.amber
+                                ProbeVerdict.FLAT_NO_SCALING, ProbeVerdict.NO_SIGNAL, ProbeVerdict.ERROR -> c.coral
+                                ProbeVerdict.API_UNSUPPORTED -> c.textSecondary
+                            }
+                            Surface(
+                                color = c.bg,
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.55f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = row.title,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = c.textPrimary,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Text(
+                                            text = row.verdict.label,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = badgeColor,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                    if (row.verdict != ProbeVerdict.API_UNSUPPORTED && row.verdict != ProbeVerdict.ERROR) {
+                                        Text(
+                                            text = String.format(
+                                                Locale.US,
+                                                "g: %.3f→%.3fg · DR %.1fdB (%.2fx) · R² %.2f · ρ %.2f · %.0fHz",
+                                                row.gMinAboveDz,
+                                                row.gMax,
+                                                row.drDb,
+                                                row.drRatio,
+                                                row.fitR2,
+                                                row.spearmanRho,
+                                                row.peakHz
+                                            ),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                                            color = c.accent
+                                        )
+                                        if (row.perStepG.size == 8 && row.gMax >= 0.02f) {
+                                            val amps = ClinicalConstants.SWEEP_AMPS
+                                            val stepsStr = (1..7).joinToString(" ") { idx ->
+                                                String.format(Locale.US, "A%d:%.2f", amps[idx], row.perStepG[idx])
+                                            }
+                                            Text(
+                                                text = stepsStr,
+                                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                                                color = c.textSecondary
+                                            )
+                                        }
+                                    } else if (row.note.isNotBlank()) {
+                                        Text(
+                                            text = row.note,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = c.textSecondary
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            ClinicalSecondaryButton(
+                                text = "Copy Probe JSON",
+                                onClick = {
+                                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                    cm?.setPrimaryClip(ClipData.newPlainText("Sparsh Haptic Probe", rep.toJson()))
+                                    statusText = "Copied 5-Path Probe JSON to clipboard!"
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            ClinicalSecondaryButton(
+                                text = "Share Probe JSON",
+                                onClick = {
+                                    val share = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_SUBJECT, "Sparsh 5-Path Haptic Probe (${rep.deviceModel})")
+                                        putExtra(Intent.EXTRA_TEXT, rep.toJson())
+                                    }
+                                    context.startActivity(Intent.createChooser(share, "Share Haptic Probe JSON"))
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
 
             sweepResult?.let { res ->
                 Canvas(
