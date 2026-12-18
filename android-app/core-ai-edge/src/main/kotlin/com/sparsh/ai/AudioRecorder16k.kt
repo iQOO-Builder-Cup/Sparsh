@@ -69,6 +69,8 @@ class AudioRecorder16k(private val context: Context) {
     private var readerThread: Thread? = null
     private val pcmBuffer = ShortArray(MAX_SAMPLES)
     @Volatile private var capturedSamples = 0
+    @Volatile var liveLevelDbfs: Float = -90f
+        private set
 
     fun isRecording(): Boolean = recording.get()
 
@@ -120,6 +122,13 @@ class AudioRecorder16k(private val context: Context) {
                 if (n > 0) {
                     System.arraycopy(chunk, 0, pcmBuffer, capturedSamples, n)
                     capturedSamples += n
+                    var cSumSq = 0.0
+                    for (ci in 0 until n) {
+                        val s = chunk[ci].toDouble() / 32768.0
+                        cSumSq += s * s
+                    }
+                    val cRms = sqrt(cSumSq / n)
+                    liveLevelDbfs = if (cRms <= 1e-9) -90f else (20.0 * log10(cRms)).toFloat()
                 } else if (n < 0) {
                     break
                 }
@@ -136,6 +145,7 @@ class AudioRecorder16k(private val context: Context) {
     /** Stops recording, releases AudioRecord, returns 44-byte WAV + PCM bytes or null if silent/short. */
     fun stop(): ByteArray? {
         val wasRecording = recording.getAndSet(false)
+        liveLevelDbfs = -90f
         val rec = recorder
         recorder = null
         try {

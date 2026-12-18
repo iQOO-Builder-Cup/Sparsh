@@ -8,6 +8,7 @@ local.properties
 *.aab
 *.ap_
 *.dex
+dist/
 captures/
 *.hprof
 

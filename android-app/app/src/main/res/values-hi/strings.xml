@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">स्पर्श (Sparsh)</string>
+    <string name="bench_launcher_name">स्पर्श HW बेंच</string>
     <string name="app_subtitle">पॉकेट बायोथिसियोमीटर और संतुलन स्क्रीनर</string>
 
     <string name="clinical_disclaimer_full">डायबिटीज़ की पुष्टि रक्त जाँच से होती है। स्पर्श कंपन संवेदना, संतुलन और पैर के जोखिम की ऑफ़लाइन स्क्रीनिंग व ट्रेंड टूल है — यह चिकित्सीय निदान नहीं है।</string>

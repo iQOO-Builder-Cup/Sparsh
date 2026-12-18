@@ -1,6 +1,6 @@
 package com.sparsh.dsp.model
 
-/** Pure-Kotlin live telemetry snapshot consumed by Judge Silicon Telemetry HUD (FR-09). */
+/** Pure-Kotlin live telemetry snapshot consumed by Judge Silicon Telemetry HUD and HackMatrix overlay. */
 data class TelemetrySnapshot(
     val airplaneModeOn: Boolean = false,
     val sessionTxBytes: Long = 0L,
@@ -22,10 +22,16 @@ data class TelemetrySnapshot(
     val vlmBackend: String = "NONE",
     val vlmTtftMs: Long = 0L,
     val vlmTokensPerSec: Float = 0f,
+    val uiFps: Float = 0f,
+    val uiFrameP95Ms: Float = 0f,
+    val uiJankPct: Float = 0f,
+    val displayMaxHz: Float = 60f,
+    val coldStartMs: Long = 0L,
+    val lastRouteMs: Long = 0L,
     val lastEventCode: String? = null
 ) {
     fun toCompactJson(): String =
-        """{"airplane":$airplaneModeOn,"tx":$sessionTxBytes,"rx":$sessionRxBytes,"phase":"$lifecyclePhase","hal":"$halKind","pssMb":${"%.1f".format(java.util.Locale.US, pssMb)},"thermal":${"%.2f".format(java.util.Locale.US, thermalHeadroom)},"lra":"${lraDriverMode.name}","imuHz":${"%.1f".format(java.util.Locale.US, imuActualHz)},"masking":"${acousticMasking.name}","vlmBackend":"$vlmBackend","tokSec":${"%.1f".format(java.util.Locale.US, vlmTokensPerSec)}}"""
+        """{"airplane":$airplaneModeOn,"tx":$sessionTxBytes,"rx":$sessionRxBytes,"phase":"$lifecyclePhase","hal":"$halKind","pssMb":${"%.1f".format(java.util.Locale.US, pssMb)},"thermal":${"%.2f".format(java.util.Locale.US, thermalHeadroom)},"lra":"${lraDriverMode.name}","imuHz":${"%.1f".format(java.util.Locale.US, imuActualHz)},"masking":"${acousticMasking.name}","vlmBackend":"$vlmBackend","tokSec":${"%.1f".format(java.util.Locale.US, vlmTokensPerSec)},"uiFps":${"%.1f".format(java.util.Locale.US, uiFps)},"frameP95Ms":${"%.2f".format(java.util.Locale.US, uiFrameP95Ms)},"jankPct":${"%.1f".format(java.util.Locale.US, uiJankPct)},"coldStartMs":$coldStartMs}"""
 }
 
 fun interface TelemetrySink {

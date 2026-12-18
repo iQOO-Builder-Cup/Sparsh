@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Sparsh</string>
+    <string name="bench_launcher_name">Sparsh HW Bench</string>
     <string name="app_subtitle">Pocket Biothesiometer &amp; Balance Screener</string>
 
     <string name="clinical_disclaimer_full">Blood tests diagnose diabetes. Sparsh is an offline preventive screening and longitudinal trend tool for vibrotactile sensitivity, postural sway, and neuropathic foot risk — not a clinical diagnosis.</string>

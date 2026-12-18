@@ -24,6 +24,9 @@ class SettingsStore(context: Context) {
     private val _activeProfileId = MutableStateFlow(prefs.getString(KEY_ACTIVE_PROFILE, null))
     val activeProfileIdFlow: StateFlow<String?> = _activeProfileId
 
+    private val _liveOverlay = MutableStateFlow(prefs.getBoolean(KEY_LIVE_OVERLAY, false))
+    val liveOverlayFlow: StateFlow<Boolean> = _liveOverlay
+
     var replayMode: Boolean
         get() = _replayMode.value
         set(value) {
@@ -60,11 +63,19 @@ class SettingsStore(context: Context) {
             _activeProfileId.value = value
         }
 
+    var liveOverlayEnabled: Boolean
+        get() = _liveOverlay.value
+        set(value) {
+            prefs.edit().putBoolean(KEY_LIVE_OVERLAY, value).apply()
+            _liveOverlay.value = value
+        }
+
     companion object {
         private const val KEY_REPLAY_MODE = "replay_mode"
         private const val KEY_DAYLIGHT_THEME = "daylight_theme"
         private const val KEY_LANG = "preferred_lang"
         private const val KEY_SAMPLE_HISTORY = "sample_history"
         private const val KEY_ACTIVE_PROFILE = "active_profile_id"
+        private const val KEY_LIVE_OVERLAY = "live_hackmatrix_overlay"
     }
 }
