@@ -7,35 +7,42 @@ kotlin {
 }
 
 dependencies {
-    testImplementation(libs.junit)
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 tasks.test {
-    useJUnit()
-    exclude("**/*SlowTest*")
+    useJUnitPlatform {
+        excludeTags("slow")
+    }
 }
 
 tasks.register<Test>("slowTest") {
-    useJUnit()
-    include("**/*SlowTest*", "**/*MonteCarlo*")
+    group = "verification"
+    description = "Runs Monte Carlo and zero-allocation slow verification tests"
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    useJUnitPlatform {
+        includeTags("slow")
+    }
 }
 
-tasks.register("verifyCoreDspPurity") {
+val verifyCoreDspPurity = tasks.register("verifyCoreDspPurity") {
     group = "verification"
-    description = "Fails if :core-dsp main sources import Android, AndroidX, or Coroutines."
+    description = "Fails if :core-dsp references Android or coroutine APIs"
+    val sources = fileTree("src") { include("**/*.kt") }
+    inputs.files(sources)
     doLast {
-        val forbidden = listOf("import android.", "import androidx.", "import kotlinx.coroutines.")
-        fileTree("src/main").matching { include("**/*.kt") }.forEach { file ->
-            val content = file.readText()
-            forbidden.forEach { prefix ->
-                if (content.contains(prefix)) {
-                    throw GradleException("Purity violation in ${file.path}: forbidden '$prefix'")
-                }
+        val banned = Regex("""^\s*import\s+(android\.|androidx\.|dalvik\.|kotlinx\.coroutines\.)""")
+        val hits = sources.files.flatMap { f ->
+            f.readLines().mapIndexedNotNull { i, line ->
+                if (banned.containsMatchIn(line)) "${f.path}:${i + 1}: ${line.trim()}" else null
             }
         }
+        check(hits.isEmpty()) { "Banned imports in :core-dsp:\n" + hits.joinToString("\n") }
     }
 }
 
 tasks.named("check") {
-    dependsOn("verifyCoreDspPurity")
+    dependsOn(verifyCoreDspPurity)
 }
