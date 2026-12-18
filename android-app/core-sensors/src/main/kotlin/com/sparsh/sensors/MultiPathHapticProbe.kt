@@ -220,12 +220,16 @@ class MultiPathHapticProbe(
         }
 
         // 3. Audio-Coupled Haptics (ANDROID_HAPTIC=1 silent-L/R + 110 Hz sine)
+        // MediaPlayer audio pipeline startup can take 50-150 ms, so use a 450 ms clip with 180 ms trim.
         onProgress("6/9 Probing Audio-Coupled 110 Hz OGG…")
         if (audioHaptic.isSupported()) {
             results += runSweep(
                 pathId = "PATH_3_AUDIO_HAPTIC_110HZ",
                 title = "3 · Audio-Haptic 110Hz OGG",
                 isPwm = false,
+                onMs = 450,
+                offMs = 120,
+                trimMs = 180,
                 note = "ANDROID_HAPTIC=1 silent Ch0",
                 fire = { amp, dur -> audioHaptic.pulse(amp, dur) },
                 stop = { audioHaptic.cancel() }
@@ -247,6 +251,9 @@ class MultiPathHapticProbe(
                 pathId = "PATH_4_COMPOSITION_PRIMITIVES",
                 title = "4 · Composition ($primName)",
                 isPwm = false,
+                onMs = 200,
+                offMs = 100,
+                trimMs = 20,
                 note = "prim=$primName scale=0.08..1.0",
                 fire = { amp, _ -> fireScaledPrimitiveBurst(vib, primId, amp) },
                 stop = { haptics.cancel() }
@@ -309,6 +316,9 @@ class MultiPathHapticProbe(
         title: String,
         isPwm: Boolean,
         apiSupported: Boolean = true,
+        onMs: Int = ClinicalConstants.SWEEP_ON_MS,
+        offMs: Int = 80,
+        trimMs: Int = ClinicalConstants.SWEEP_TRIM_MS,
         note: String,
         fire: (cmdAmp: Int, durationMs: Int) -> Long,
         stop: () -> Unit
@@ -325,14 +335,14 @@ class MultiPathHapticProbe(
                 pulseOnNs[slot] = if (amp == 0) {
                     SystemClock.elapsedRealtimeNanos()
                 } else {
-                    fire(amp, ClinicalConstants.SWEEP_ON_MS)
+                    fire(amp, onMs)
                 }
-                delay((ClinicalConstants.SWEEP_ON_MS + 80).toLong())
+                delay((onMs + offMs).toLong())
             }
             delay(80L)
             stop()
             return withContext(Dispatchers.Default) {
-                analyzeRingSweep(pathId, title, apiSupported, isPwm, note, imu.ring, pulseOnNs)
+                analyzeRingSweep(pathId, title, apiSupported, isPwm, note, imu.ring, pulseOnNs, trimMs)
             }
         } catch (t: Throwable) {
             return errorRow(pathId, title, t.message ?: t.javaClass.simpleName)
@@ -430,9 +440,9 @@ class MultiPathHapticProbe(
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || cmdAmp <= 0) return tNs
         val scale = (cmdAmp.coerceIn(1, 255) / 255f).coerceIn(0.05f, 1.0f)
         val comp = VibrationEffect.startComposition()
-        // Chain 10 rapid scaled primitives across ~120-160 ms
-        for (k in 0 until 10) {
-            comp.addPrimitive(primId, scale, if (k == 0) 0 else 4)
+        // Chain 16 rapid scaled primitives across ~180-240 ms so the 100 ms FFT window sits inside the burst.
+        for (k in 0 until 16) {
+            comp.addPrimitive(primId, scale, if (k == 0) 0 else 6)
         }
         val fireNs = SystemClock.elapsedRealtimeNanos()
         vib.vibrate(comp.compose())
@@ -477,9 +487,10 @@ class MultiPathHapticProbe(
         energy: BandEnergy,
         pulseOnNs: Long,
         winSamples: Int,
-        outPower: DoubleArray
+        outPower: DoubleArray,
+        trimMs: Int = ClinicalConstants.SWEEP_TRIM_MS
     ): Double {
-        val trimStart = pulseOnNs + (ClinicalConstants.SWEEP_TRIM_MS * 1_000_000L)
+        val trimStart = pulseOnNs + (trimMs * 1_000_000L)
         val startIdx = ring.indexAtOrAfter(trimStart)
         if (startIdx < 0 || startIdx + winSamples > ring.size()) return 0.0
         val ax = FloatArray(winSamples)
@@ -496,7 +507,8 @@ class MultiPathHapticProbe(
         isPwm: Boolean,
         note: String,
         ring: ImuRing,
-        pulseOnNs: LongArray
+        pulseOnNs: LongArray,
+        trimMs: Int = ClinicalConstants.SWEEP_TRIM_MS
     ): HapticPathProbeResult {
         val fsHz = estimateFs(ring)
         if (!fsHz.isFinite() || fsHz < 50f) {
@@ -511,8 +523,8 @@ class MultiPathHapticProbe(
         val p0 = DoubleArray(halfFft + 1)
         val pMax = DoubleArray(halfFft + 1)
         val pSlot = DoubleArray(halfFft + 1)
-        val s0 = slotSpectrum(ring, energy, pulseOnNs[0], winSamples, p0)
-        val sMax = slotSpectrum(ring, energy, pulseOnNs[7], winSamples, pMax)
+        val s0 = slotSpectrum(ring, energy, pulseOnNs[0], winSamples, p0, trimMs)
+        val sMax = slotSpectrum(ring, energy, pulseOnNs[7], winSamples, pMax, trimMs)
         if (s0 <= 0.0 || sMax <= 0.0) {
             return errorRow(pathId, title, "insufficient IMU window")
         }
@@ -530,7 +542,7 @@ class MultiPathHapticProbe(
         val rawG = FloatArray(8)
         rawG[0] = 0f
         for (slot in 1..7) {
-            val s2 = if (slot == 7) sMax else slotSpectrum(ring, energy, pulseOnNs[slot], winSamples, pSlot)
+            val s2 = if (slot == 7) sMax else slotSpectrum(ring, energy, pulseOnNs[slot], winSamples, pSlot, trimMs)
             val arr = if (slot == 7) pMax else pSlot
             val eSlot = if (s2 > 0.0) energy.bandEnergyG2(arr, s2, kStar, halfBand, kMin) else 0.0
             rawG[slot] = sqrt(max(eSlot - e0, 0.0)).toFloat()

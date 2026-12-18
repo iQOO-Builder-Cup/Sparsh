@@ -82,8 +82,7 @@ class AssetFixtureReplay(
                     val now = SystemClock.elapsedRealtimeNanos()
                     val amp = if (now < pulseUntilNs) activeCmdAmp else 0
                     val gFree = if (amp >= 45) (amp / 255.0) * 0.45 else 0.0005
-                    val coupling = if (pulseUntilNs - now > 200_000_000L) 0.75 else 1.0
-                    val g = gFree * coupling
+                    val g = gFree * ClinicalConstants.EXPECTED_COUPLING
                     val ax = (g * sqrt(2.0) * ClinicalConstants.G0_MS2 * sin(2.0 * PI * 110.0 * (sampleIdx / fs))).toFloat()
                     val swayAp = (0.8 * sin(2.0 * PI * 0.8 * (sampleIdx / fs))).toFloat()
                     ring.push(now, ax, ClinicalConstants.G0_MS2.toFloat(), swayAp * 0.1f, 0.01f, 0.01f, 0.01f)

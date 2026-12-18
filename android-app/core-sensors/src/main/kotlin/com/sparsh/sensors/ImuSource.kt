@@ -59,16 +59,13 @@ class RealImuSource(
                 lastGy = e.values[1]
                 lastGz = e.values[2]
             } else {
+                // Lock clock offset once on the very first accel sample so ImuRing timestamps
+                // stay strictly monotonic for binary search (no mid-stream jump after sample 50).
                 if (!offsetCalibrated) {
                     val nowNs = SystemClock.elapsedRealtimeNanos()
                     val diff = e.timestamp - nowNs
-                    offsetSumNs += diff
-                    offsetSamples++
-                    if (offsetSamples >= 50) {
-                        val avg = offsetSumNs / offsetSamples
-                        clockOffsetNs = if (abs(avg) > 1_000_000_000L) avg else 0L
-                        offsetCalibrated = true
-                    }
+                    clockOffsetNs = if (abs(diff) > 1_000_000_000L) diff else 0L
+                    offsetCalibrated = true
                 }
                 val ts = e.timestamp - clockOffsetNs
                 ring.push(ts, e.values[0], e.values[1], e.values[2], lastGx, lastGy, lastGz)
@@ -135,7 +132,17 @@ class RealImuSource(
             sensorManager.unregisterListener(listener)
         } catch (_: Throwable) {
         }
-        handlerThread?.quitSafely()
+        lastGx = 0f
+        lastGy = 0f
+        lastGz = 0f
+        val ht = handlerThread
+        ht?.quitSafely()
+        if (ht != null && ht !== Thread.currentThread()) {
+            try {
+                ht.join(200L)
+            } catch (_: InterruptedException) {
+            }
+        }
         handlerThread = null
         handler = null
     }
