@@ -1,6 +1,7 @@
 package com.sparsh.sensors
 
 import android.content.Context
+import android.media.AudioManager
 import android.os.Build
 import android.os.SystemClock
 import android.os.VibrationEffect
@@ -47,7 +48,9 @@ data class HapticPathProbeResult(
     val peakHz: Float,
     val imuHz: Float,
     val perStepG: FloatArray,
-    val note: String = ""
+    val note: String = "",
+    val sweepAmps: IntArray = ClinicalConstants.SWEEP_AMPS,
+    val attrModeName: String? = null
 )
 
 data class MultiPathProbeReport(
@@ -108,6 +111,14 @@ data class MultiPathProbeReport(
             sb.append("      \"perStepG\": [")
                 .append(r.perStepG.joinToString(",") { String.format(Locale.US, "%.4f", it) })
                 .append("],\n")
+            if (r.perStepG.size == r.sweepAmps.size) {
+                sb.append("      \"sweepAmps\": [")
+                    .append(r.sweepAmps.joinToString(","))
+                    .append("],\n")
+            }
+            if (r.attrModeName != null) {
+                sb.append("      \"attrMode\": \"").append(esc(r.attrModeName)).append("\",\n")
+            }
             sb.append("      \"note\": \"").append(esc(r.note)).append("\"\n")
             sb.append("    }").append(if (idx < results.lastIndex) "," else "").append("\n")
         }
@@ -143,7 +154,7 @@ class MultiPathHapticProbe(
         val results = mutableListOf<HapticPathProbeResult>()
 
         // 1A. API 36 WaveformEnvelopeBuilder (FOAM)
-        onProgress("1/9 Probing API 36 FOAM Envelope…")
+        onProgress("1/10 Probing API 36 FOAM Envelope…")
         val cap1a = haptics.probe()
         if (Build.VERSION.SDK_INT >= 36 && cap1a.mode == com.sparsh.dsp.model.LraDriverMode.API_36_ENVELOPE) {
             results += runSweep(
@@ -159,7 +170,7 @@ class MultiPathHapticProbe(
         }
 
         // 1B. API 36 BasicEnvelopeBuilder
-        onProgress("2/9 Probing API 36 Basic Envelope…")
+        onProgress("2/10 Probing API 36 Basic Envelope…")
         if (Build.VERSION.SDK_INT >= 36 && caps.areEnvelopeEffectsSupported) {
             results += runSweep(
                 pathId = "PATH_1B_BASIC_ENVELOPE",
@@ -173,56 +184,81 @@ class MultiPathHapticProbe(
             results += unsupported("PATH_1B_BASIC_ENVELOPE", "1B · API 36 Basic Envelope", "env=${caps.areEnvelopeEffectsSupported}")
         }
 
-        // 2A. AOSP createOneShot (Default attributes) — run even when amp=false to empirically prove flat response
-        onProgress("3/9 Probing AOSP createOneShot (Default)…")
+        // 2A. AOSP createOneShot (Default attributes) — run even when amp=false to empirically test scaling
+        onProgress("3/10 Probing AOSP createOneShot (Default)…")
         if (vib != null && caps.hasVibrator) {
             results += runSweep(
-                pathId = "PATH_2A_AOSP_DEFAULT",
+                pathId = PATH_2A_ID,
                 title = "2A · AOSP Amp (Default)",
                 isPwm = false,
                 apiSupported = caps.hasAmplitudeControl,
-                note = if (caps.hasAmplitudeControl) "amp=true" else "amp=false (proving flat)",
+                note = if (caps.hasAmplitudeControl) "amp=true" else "amp=false (bypass test)",
+                attrModeName = HapticAttrMode.DEFAULT.name,
                 fire = { amp, dur -> haptics.pulseAospAmp(amp, dur, HapticAttrMode.DEFAULT) },
                 stop = { haptics.cancel() }
             )
         } else {
-            results += unsupported("PATH_2A_AOSP_DEFAULT", "2A · AOSP Amp (Default)", "no vibrator")
+            results += unsupported(PATH_2A_ID, "2A · AOSP Amp (Default)", "no vibrator")
         }
 
-        // 2B. AOSP createOneShot + USAGE_ACCESSIBILITY (tests OEM compression bypass)
-        onProgress("4/9 Probing AOSP Amp (USAGE_ACCESSIBILITY)…")
-        if (vib != null && caps.hasAmplitudeControl && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        // 2B. AOSP createOneShot + USAGE_ACCESSIBILITY (run even when amp=false to test OEM compression bypass)
+        onProgress("4/10 Probing AOSP Amp (USAGE_ACCESSIBILITY)…")
+        if (canRunAttributeBypassProbe(vib != null, caps.hasVibrator, Build.VERSION.SDK_INT)) {
             results += runSweep(
-                pathId = "PATH_2B_AOSP_ACCESSIBILITY",
+                pathId = PATH_2B_ID,
                 title = "2B · AOSP Amp (Accessibility)",
                 isPwm = false,
-                note = "API 33+ VibrationAttributes",
+                apiSupported = caps.hasAmplitudeControl,
+                note = if (caps.hasAmplitudeControl) "API 33+ VibrationAttributes" else "API 33+ VibrationAttributes (amp=false bypass test)",
+                attrModeName = HapticAttrMode.USAGE_ACCESSIBILITY.name,
                 fire = { amp, dur -> haptics.pulseAospAmp(amp, dur, HapticAttrMode.USAGE_ACCESSIBILITY) },
                 stop = { haptics.cancel() }
             )
         } else {
-            results += unsupported("PATH_2B_AOSP_ACCESSIBILITY", "2B · AOSP Amp (Accessibility)", "amp=${caps.hasAmplitudeControl}")
+            results += unsupported(PATH_2B_ID, "2B · AOSP Amp (Accessibility)", "api=${Build.VERSION.SDK_INT}, vib=${caps.hasVibrator}")
         }
 
-        // 2C. AOSP createOneShot + USAGE_HARDWARE_FEEDBACK
-        onProgress("5/9 Probing AOSP Amp (HW_FEEDBACK)…")
-        if (vib != null && caps.hasAmplitudeControl && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        // 2C. AOSP createOneShot + USAGE_HARDWARE_FEEDBACK (run even when amp=false to test OEM compression bypass)
+        onProgress("5/10 Probing AOSP Amp (HW_FEEDBACK)…")
+        if (canRunAttributeBypassProbe(vib != null, caps.hasVibrator, Build.VERSION.SDK_INT)) {
             results += runSweep(
-                pathId = "PATH_2C_AOSP_HW_FEEDBACK",
+                pathId = PATH_2C_ID,
                 title = "2C · AOSP Amp (HW Feedback)",
                 isPwm = false,
-                note = "API 33+ VibrationAttributes",
+                apiSupported = caps.hasAmplitudeControl,
+                note = if (caps.hasAmplitudeControl) "API 33+ VibrationAttributes" else "API 33+ VibrationAttributes (amp=false bypass test)",
+                attrModeName = HapticAttrMode.USAGE_HARDWARE_FEEDBACK.name,
                 fire = { amp, dur -> haptics.pulseAospAmp(amp, dur, HapticAttrMode.USAGE_HARDWARE_FEEDBACK) },
                 stop = { haptics.cancel() }
             )
         } else {
-            results += unsupported("PATH_2C_AOSP_HW_FEEDBACK", "2C · AOSP Amp (HW Feedback)", "amp=${caps.hasAmplitudeControl}")
+            results += unsupported(PATH_2C_ID, "2C · AOSP Amp (HW Feedback)", "api=${Build.VERSION.SDK_INT}, vib=${caps.hasVibrator}")
+        }
+
+        // 2D. Low-Amp Zoom [0, 3, 6, 10, 16, 24, 45, 255] using the best attribute mode from 2A/2B/2C
+        val bestZoomAttr = selectBestAttrModeForZoom(results)
+        onProgress("6/10 Probing Low-Amp Zoom (${bestZoomAttr.label})…")
+        if (vib != null && caps.hasVibrator) {
+            results += runSweep(
+                pathId = PATH_2D_ID,
+                title = "2D · Low-Amp Zoom (${bestZoomAttr.label})",
+                isPwm = false,
+                apiSupported = caps.hasAmplitudeControl,
+                sweepAmps = ClinicalConstants.LOW_AMP_SWEEP_AMPS,
+                note = "attr=${bestZoomAttr.name} low-amp [0,3,6,10,16,24,45,255]",
+                attrModeName = bestZoomAttr.name,
+                fire = { amp, dur -> haptics.pulseAospAmp(amp, dur, bestZoomAttr) },
+                stop = { haptics.cancel() }
+            )
+        } else {
+            results += unsupported(PATH_2D_ID, "2D · Low-Amp Zoom", "no vibrator")
         }
 
         // 3. Audio-Coupled Haptics (ANDROID_HAPTIC=1 silent-L/R + 110 Hz sine)
         // MediaPlayer audio pipeline startup can take 50-150 ms, so use a 450 ms clip with 180 ms trim.
-        onProgress("6/9 Probing Audio-Coupled 110 Hz OGG…")
+        onProgress("7/10 Probing Audio-Coupled 110 Hz OGG…")
         if (audioHaptic.isSupported()) {
+            val mediaVolPct = readMediaVolumePct()
             results += runSweep(
                 pathId = "PATH_3_AUDIO_HAPTIC_110HZ",
                 title = "3 · Audio-Haptic 110Hz OGG",
@@ -230,7 +266,7 @@ class MultiPathHapticProbe(
                 onMs = 450,
                 offMs = 120,
                 trimMs = 180,
-                note = "ANDROID_HAPTIC=1 silent Ch0",
+                note = "ANDROID_HAPTIC=1 silent Ch0 · mediaVol=${mediaVolPct}%",
                 fire = { amp, dur -> audioHaptic.pulse(amp, dur) },
                 stop = { audioHaptic.cancel() }
             )
@@ -243,7 +279,7 @@ class MultiPathHapticProbe(
         }
 
         // 4. Composition Scaled Primitives
-        onProgress("7/9 Probing Composition Primitives…")
+        onProgress("8/10 Probing Composition Primitives…")
         val primPair = pickBestPrimitive(vib)
         if (vib != null && primPair != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val (primId, primName) = primPair
@@ -267,7 +303,7 @@ class MultiPathHapticProbe(
         }
 
         // 5. Micro-PWM Duty-Cycle Burst (DIAGNOSTIC ONLY — never clinical SVPT)
-        onProgress("8/9 Probing Micro-PWM Diagnostic…")
+        onProgress("9/10 Probing Micro-PWM Diagnostic…")
         if (vib != null && caps.hasVibrator) {
             results += runSweep(
                 pathId = "PATH_5_PWM_DIAGNOSTIC",
@@ -282,7 +318,7 @@ class MultiPathHapticProbe(
         }
 
         // 6. Raw DEFAULT_AMPLITUDE Motor Sanity Buzz
-        onProgress("9/9 Probing Raw Motor Buzz (DEFAULT)…")
+        onProgress("10/10 Probing Raw Motor Buzz (DEFAULT)…")
         if (vib != null && caps.hasVibrator) {
             results += runSingleRawBuzz()
         } else {
@@ -311,15 +347,26 @@ class MultiPathHapticProbe(
         )
     }
 
+    private fun readMediaVolumePct(): Int {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return -1
+        return runCatching {
+            val cur = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+            val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            (cur * 100f / max).roundToInt().coerceIn(0, 100)
+        }.getOrDefault(-1)
+    }
+
     private suspend fun runSweep(
         pathId: String,
         title: String,
         isPwm: Boolean,
         apiSupported: Boolean = true,
+        sweepAmps: IntArray = ClinicalConstants.SWEEP_AMPS,
         onMs: Int = ClinicalConstants.SWEEP_ON_MS,
         offMs: Int = 80,
         trimMs: Int = ClinicalConstants.SWEEP_TRIM_MS,
         note: String,
+        attrModeName: String? = null,
         fire: (cmdAmp: Int, durationMs: Int) -> Long,
         stop: () -> Unit
     ): HapticPathProbeResult {
@@ -327,11 +374,11 @@ class MultiPathHapticProbe(
         if (imuRes is Outcome.Unavailable) {
             return errorRow(pathId, title, "IMU unavailable: ${imuRes.code}")
         }
-        val pulseOnNs = LongArray(ClinicalConstants.SWEEP_AMPS.size)
+        val pulseOnNs = LongArray(sweepAmps.size)
         try {
             delay(160L)
-            for (slot in ClinicalConstants.SWEEP_AMPS.indices) {
-                val amp = ClinicalConstants.SWEEP_AMPS[slot]
+            for (slot in sweepAmps.indices) {
+                val amp = sweepAmps[slot]
                 pulseOnNs[slot] = if (amp == 0) {
                     SystemClock.elapsedRealtimeNanos()
                 } else {
@@ -342,7 +389,18 @@ class MultiPathHapticProbe(
             delay(80L)
             stop()
             return withContext(Dispatchers.Default) {
-                analyzeRingSweep(pathId, title, apiSupported, isPwm, note, imu.ring, pulseOnNs, trimMs)
+                analyzeRingSweep(
+                    pathId = pathId,
+                    title = title,
+                    apiSupported = apiSupported,
+                    isPwm = isPwm,
+                    note = note,
+                    ring = imu.ring,
+                    pulseOnNs = pulseOnNs,
+                    trimMs = trimMs,
+                    sweepAmps = sweepAmps,
+                    attrModeName = attrModeName
+                )
             }
         } catch (t: Throwable) {
             return errorRow(pathId, title, t.message ?: t.javaClass.simpleName)
@@ -508,8 +566,13 @@ class MultiPathHapticProbe(
         note: String,
         ring: ImuRing,
         pulseOnNs: LongArray,
-        trimMs: Int = ClinicalConstants.SWEEP_TRIM_MS
+        trimMs: Int = ClinicalConstants.SWEEP_TRIM_MS,
+        sweepAmps: IntArray = ClinicalConstants.SWEEP_AMPS,
+        attrModeName: String? = null
     ): HapticPathProbeResult {
+        if (sweepAmps.size != 8 || pulseOnNs.size != 8) {
+            return errorRow(pathId, title, "invalid sweep size")
+        }
         val fsHz = estimateFs(ring)
         if (!fsHz.isFinite() || fsHz < 50f) {
             return errorRow(pathId, title, "IMU rate too low ($fsHz Hz)")
@@ -562,7 +625,7 @@ class MultiPathHapticProbe(
         val gMin = rawG[dzIdx]
         val drRatio = if (dzIdx < 7 && gMin > 1e-6f) (gMax / gMin) else 1f
         val drDb = (20.0 * log10(max(drRatio.toDouble(), 1.0))).toFloat()
-        val fitR2 = linearR2(ClinicalConstants.SWEEP_AMPS, rawG, dzIdx, 7)
+        val fitR2 = linearR2(sweepAmps, rawG, dzIdx, 7)
         val rho = spearmanRho(rawG, 1, 7)
         val verdict = classifyVerdict(gMax, drRatio, fitR2, rho, isPwm)
 
@@ -581,7 +644,9 @@ class MultiPathHapticProbe(
             peakHz = peakHz,
             imuHz = fsHz,
             perStepG = rawG,
-            note = note
+            note = note,
+            sweepAmps = sweepAmps.copyOf(),
+            attrModeName = attrModeName
         )
     }
 
@@ -622,6 +687,48 @@ class MultiPathHapticProbe(
     )
 
     companion object {
+        const val PATH_2A_ID = "PATH_2A_AOSP_DEFAULT"
+        const val PATH_2B_ID = "PATH_2B_AOSP_ACCESSIBILITY"
+        const val PATH_2C_ID = "PATH_2C_AOSP_HW_FEEDBACK"
+        const val PATH_2D_ID = "PATH_2D_LOW_AMP_ZOOM"
+
+        fun canRunAttributeBypassProbe(hasVibratorService: Boolean, hasVibrator: Boolean, sdkInt: Int): Boolean =
+            hasVibratorService && hasVibrator && sdkInt >= Build.VERSION_CODES.TIRAMISU
+
+        fun attrModeForPath(pathId: String?): HapticAttrMode = when (pathId) {
+            PATH_2B_ID -> HapticAttrMode.USAGE_ACCESSIBILITY
+            PATH_2C_ID -> HapticAttrMode.USAGE_HARDWARE_FEEDBACK
+            else -> HapticAttrMode.DEFAULT
+        }
+
+        fun selectBestAttrModeForZoom(results: List<HapticPathProbeResult>): HapticAttrMode {
+            val candidates = results.filter {
+                it.pathId == PATH_2A_ID || it.pathId == PATH_2B_ID || it.pathId == PATH_2C_ID
+            }.filter { it.verdict != ProbeVerdict.API_UNSUPPORTED && it.verdict != ProbeVerdict.ERROR }
+            val best = candidates.sortedWith(
+                compareBy<HapticPathProbeResult> {
+                    when (it.verdict) {
+                        ProbeVerdict.CLINICAL_PASS -> 0
+                        ProbeVerdict.COMPRESSED_PASS -> 1
+                        ProbeVerdict.FLAT_NO_SCALING -> 2
+                        else -> 3
+                    }
+                }
+                    .thenByDescending { it.drDb }
+                    .thenByDescending { it.fitR2 }
+                    .thenBy {
+                        when (it.pathId) {
+                            PATH_2A_ID -> 0
+                            PATH_2B_ID -> 1
+                            PATH_2C_ID -> 2
+                            else -> 3
+                        }
+                    }
+            ).firstOrNull() ?: return HapticAttrMode.DEFAULT
+            return best.attrModeName?.let { name -> runCatching { HapticAttrMode.valueOf(name) }.getOrNull() }
+                ?: attrModeForPath(best.pathId)
+        }
+
         fun classifyVerdict(
             gMax: Float,
             drRatio: Float,

@@ -77,7 +77,8 @@ class CalibrationRunner(
     private val clockNs: () -> Long = { SystemClock.elapsedRealtimeNanos() },
     private val clockMs: () -> Long = { System.currentTimeMillis() },
     private val deviceModel: String = Build.MODEL ?: "Android",
-    private val androidApi: Int = Build.VERSION.SDK_INT
+    private val androidApi: Int = Build.VERSION.SDK_INT,
+    private val sweepAmps: IntArray = ClinicalConstants.SWEEP_AMPS
 ) {
     fun run(): Flow<CalibrationUiState> = flow {
         emit(CalibrationUiState.Loading)
@@ -106,9 +107,9 @@ class CalibrationRunner(
             }
             try {
                 delay(200L)
-                val pulseOnNs = LongArray(ClinicalConstants.SWEEP_AMPS.size)
-                for (slot in ClinicalConstants.SWEEP_AMPS.indices) {
-                    val amp = ClinicalConstants.SWEEP_AMPS[slot]
+                val pulseOnNs = LongArray(sweepAmps.size)
+                for (slot in sweepAmps.indices) {
+                    val amp = sweepAmps[slot]
                     emit(CalibrationUiState.Sweeping(slot, amp, cap.mode))
                     pulseOnNs[slot] = if (amp == 0) {
                         clockNs()
@@ -130,7 +131,8 @@ class CalibrationRunner(
                         androidApi = androidApi,
                         driver = cap.mode,
                         targetFreqHz = targetF,
-                        nowMs = clockMs()
+                        nowMs = clockMs(),
+                        sweepAmps = sweepAmps
                     )
                 }
                 when (res) {

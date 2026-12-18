@@ -214,4 +214,85 @@ class CoreSensorsUnitTest {
         assertTrue(json.contains("\"isHapticPlaybackSupported\": true"))
         assertTrue(json.contains("\"verdict\": \"CLINICAL_PASS\""))
     }
+
+    @Test
+    @DisplayName("Attribute bypass probes run when amp=false on API 33+ and Low-Amp Zoom selects best attr mode")
+    fun attributeBypassAndZoomSelection() {
+        assertTrue(MultiPathHapticProbe.canRunAttributeBypassProbe(hasVibratorService = true, hasVibrator = true, sdkInt = 36))
+        assertTrue(MultiPathHapticProbe.canRunAttributeBypassProbe(hasVibratorService = true, hasVibrator = true, sdkInt = 33))
+        assertFalse(MultiPathHapticProbe.canRunAttributeBypassProbe(hasVibratorService = true, hasVibrator = true, sdkInt = 32))
+        assertFalse(MultiPathHapticProbe.canRunAttributeBypassProbe(hasVibratorService = true, hasVibrator = false, sdkInt = 36))
+
+        val flat2a = HapticPathProbeResult(
+            pathId = MultiPathHapticProbe.PATH_2A_ID, title = "2A", apiSupported = false,
+            verdict = ProbeVerdict.FLAT_NO_SCALING, gMinAboveDz = 0.065f, gMax = 0.114f, noiseFloorG = 0.001f,
+            drRatio = 1.75f, drDb = 4.85f, fitR2 = 0.63f, spearmanRho = 0.93f, peakHz = 172.5f, imuHz = 405f,
+            perStepG = floatArrayOf(0f, 0.065f, 0.100f, 0.098f, 0.109f, 0.113f, 0.117f, 0.114f),
+            attrModeName = HapticAttrMode.DEFAULT.name
+        )
+        val comp2b = flat2a.copy(
+            pathId = MultiPathHapticProbe.PATH_2B_ID, title = "2B",
+            verdict = ProbeVerdict.COMPRESSED_PASS, drRatio = 2.4f, drDb = 7.6f, fitR2 = 0.72f,
+            attrModeName = HapticAttrMode.USAGE_ACCESSIBILITY.name
+        )
+        val pass2c = flat2a.copy(
+            pathId = MultiPathHapticProbe.PATH_2C_ID, title = "2C",
+            verdict = ProbeVerdict.CLINICAL_PASS, drRatio = 4.2f, drDb = 12.5f, fitR2 = 0.91f,
+            attrModeName = HapticAttrMode.USAGE_HARDWARE_FEEDBACK.name
+        )
+
+        assertEquals(HapticAttrMode.DEFAULT, MultiPathHapticProbe.selectBestAttrModeForZoom(listOf(flat2a)))
+        assertEquals(HapticAttrMode.USAGE_ACCESSIBILITY, MultiPathHapticProbe.selectBestAttrModeForZoom(listOf(flat2a, comp2b)))
+        assertEquals(HapticAttrMode.USAGE_HARDWARE_FEEDBACK, MultiPathHapticProbe.selectBestAttrModeForZoom(listOf(flat2a, comp2b, pass2c)))
+
+        // Low-amp zoom sweep R² and JSON serialization
+        val zoomG = floatArrayOf(0f, 0.02f, 0.03f, 0.045f, 0.06f, 0.075f, 0.095f, 0.115f)
+        val zoomR2 = MultiPathHapticProbe.linearR2(ClinicalConstants.LOW_AMP_SWEEP_AMPS, zoomG, 1, 7)
+        assertTrue(zoomR2 in 0.40f..0.75f, "expected compressed zoom R², got $zoomR2")
+        val zoomResult = flat2a.copy(
+            pathId = MultiPathHapticProbe.PATH_2D_ID,
+            title = "2D · Low-Amp Zoom",
+            perStepG = zoomG,
+            sweepAmps = ClinicalConstants.LOW_AMP_SWEEP_AMPS,
+            attrModeName = HapticAttrMode.USAGE_ACCESSIBILITY.name,
+            verdict = ProbeVerdict.COMPRESSED_PASS
+        )
+        val caps = DeviceCapabilities(
+            hasVibrator = true, hasAmplitudeControl = false, areEnvelopeEffectsSupported = false,
+            supportsPathA110Hz = false, resonantFreqHz = Float.NaN, foamMaxGs = Float.NaN, foam110HzGs = Float.NaN,
+            imuAccelMaxHz = 405f, imuGyroMaxHz = 405f, totalRamGb = 7.2f, deviceTier = DeviceTier.ERM_UNSUPPORTED_GUARD
+        )
+        val json = MultiPathProbeReport(
+            deviceManufacturer = "realme", deviceModel = "RMX3990", socModel = "SM7435", androidApi = 36,
+            capabilities = caps, results = listOf(zoomResult), bestClinicalPathId = MultiPathHapticProbe.PATH_2D_ID,
+            timestampMs = 999L
+        ).toJson()
+        assertTrue(json.contains("\"sweepAmps\": [0,3,6,10,16,24,45,255]"))
+        assertTrue(json.contains("\"attrMode\": \"USAGE_ACCESSIBILITY\""))
+    }
+
+    @Test
+    @DisplayName("VerifiedHapticOverride matches strictly by device model, API level, and clinical/compressed verdict")
+    fun verifiedOverrideMatchingAndLegacyMode() {
+        val ov = VerifiedHapticOverride(
+            deviceModel = "RMX3990",
+            androidApi = 36,
+            pathId = MultiPathHapticProbe.PATH_2D_ID,
+            attrMode = HapticAttrMode.USAGE_ACCESSIBILITY,
+            verdict = ProbeVerdict.COMPRESSED_PASS,
+            drDb = 11.2f,
+            lowAmpMode = true,
+            timestampMs = 1_797_620_000_000L
+        )
+        assertTrue(ov.matches("RMX3990", 36))
+        assertFalse(ov.matches("RMX3990", 35))
+        assertFalse(ov.matches("CPH2569", 36))
+        assertFalse(ov.copy(verdict = ProbeVerdict.FLAT_NO_SCALING).matches("RMX3990", 36))
+        assertFalse(ov.copy(verdict = ProbeVerdict.DIAGNOSTIC_SCALED).matches("RMX3990", 36))
+        assertFalse(ov.copy(verdict = ProbeVerdict.NO_SIGNAL).matches("RMX3990", 36))
+
+        assertEquals(LraDriverMode.UNSUPPORTED, RealHapticActuator.resolveLegacyAmpMode(false, false))
+        assertEquals(LraDriverMode.LEGACY_AMP_CONTROL, RealHapticActuator.resolveLegacyAmpMode(false, true))
+        assertEquals(LraDriverMode.LEGACY_AMP_CONTROL, RealHapticActuator.resolveLegacyAmpMode(true, false))
+    }
 }

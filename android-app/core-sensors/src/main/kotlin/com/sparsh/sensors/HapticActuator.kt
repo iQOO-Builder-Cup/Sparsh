@@ -18,6 +18,23 @@ enum class HapticAttrMode(val label: String) {
     USAGE_ALARM("Alarm")
 }
 
+data class VerifiedHapticOverride(
+    val deviceModel: String,
+    val androidApi: Int,
+    val pathId: String,
+    val attrMode: HapticAttrMode,
+    val verdict: ProbeVerdict,
+    val drDb: Float,
+    val lowAmpMode: Boolean,
+    val timestampMs: Long
+) {
+    val isUsableForSvpt: Boolean
+        get() = verdict == ProbeVerdict.CLINICAL_PASS || verdict == ProbeVerdict.COMPRESSED_PASS
+
+    fun matches(model: String, api: Int): Boolean =
+        isUsableForSvpt && deviceModel == model && androidApi == api
+}
+
 data class HapticCapability(
     val mode: LraDriverMode,
     val targetFreqHz: Float,
@@ -46,7 +63,8 @@ interface HapticActuator {
 class RealHapticActuator(
     context: Context,
     @Volatile var attrMode: HapticAttrMode = HapticAttrMode.DEFAULT,
-    vibratorId: Int? = null
+    vibratorId: Int? = null,
+    @Volatile var imuVerifiedLegacyAmp: Boolean = false
 ) : HapticActuator {
     private val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val mgr = context.getSystemService(VibratorManager::class.java)
@@ -64,6 +82,12 @@ class RealHapticActuator(
     private var cachedCap: HapticCapability? = null
 
     fun rawVibrator(): Vibrator? = vibrator
+
+    fun applyVerifiedOverride(imuVerifiedLegacyAmp: Boolean, attrMode: HapticAttrMode) {
+        this.imuVerifiedLegacyAmp = imuVerifiedLegacyAmp
+        this.attrMode = attrMode
+        this.cachedCap = null
+    }
 
     override fun probe(): HapticCapability {
         val vib = vibrator
@@ -140,7 +164,7 @@ class RealHapticActuator(
             }
         }
 
-        if (vib.hasAmplitudeControl()) {
+        if (resolveLegacyAmpMode(vib.hasAmplitudeControl(), imuVerifiedLegacyAmp) == LraDriverMode.LEGACY_AMP_CONTROL) {
             return HapticCapability(
                 mode = LraDriverMode.LEGACY_AMP_CONTROL,
                 targetFreqHz = Float.NaN,
@@ -271,6 +295,9 @@ class RealHapticActuator(
     }
 
     companion object {
+        fun resolveLegacyAmpMode(hasAmplitudeControl: Boolean, imuVerifiedLegacyAmp: Boolean): LraDriverMode =
+            if (hasAmplitudeControl || imuVerifiedLegacyAmp) LraDriverMode.LEGACY_AMP_CONTROL else LraDriverMode.UNSUPPORTED
+
         fun vibrateWithAttributes(vib: Vibrator, effect: VibrationEffect, mode: HapticAttrMode) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && mode != HapticAttrMode.DEFAULT) {
                 val usage = when (mode) {
