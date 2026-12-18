@@ -109,7 +109,7 @@ fun SensoryExamScreen(
 
     LaunchedEffect(volumeResponses) {
         volumeResponses.collect { felt ->
-            if (ui.phase == "RESPONSE") {
+            if (runner.ui.value.phase == "RESPONSE") {
                 container.voiceListener.stop()
                 runner.answer(felt, "VOL_KEY")
             }

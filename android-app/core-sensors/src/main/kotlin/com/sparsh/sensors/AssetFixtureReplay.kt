@@ -131,7 +131,7 @@ class AssetFixtureReplay(
             for (line in lines) {
                 if (first) {
                     first = false
-                    if (line.startsWith("timestamp_ns")) continue
+                    if (line.startsWith("timestamp_ns") || line.startsWith("t_ns")) continue
                 }
                 if (line.isBlank()) continue
                 val parts = line.split(',')

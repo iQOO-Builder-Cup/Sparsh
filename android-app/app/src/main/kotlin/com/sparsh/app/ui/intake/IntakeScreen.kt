@@ -3,6 +3,8 @@ package com.sparsh.app.ui.intake
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,6 +50,7 @@ import com.sparsh.dsp.model.PatientProfile
 import kotlinx.coroutines.launch
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun IntakeScreen(
     container: AppContainer,
@@ -221,25 +224,29 @@ fun IntakeScreen(
                     }
 
                     Text("Physical Activity", style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         listOf(0 to "Vigorous", 10 to "Moderate", 20 to "Mild", 30 to "Sedentary").forEach { (pts, lbl) ->
                             FilterChip(
                                 selected = activityPts == pts,
                                 onClick = { activityPts = pts },
-                                label = { Text(lbl, style = MaterialTheme.typography.labelSmall) },
-                                modifier = Modifier.weight(1f)
+                                label = { Text(lbl, style = MaterialTheme.typography.labelSmall) }
                             )
                         }
                     }
 
                     Text("Family History of Diabetes", style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         listOf(0 to "None", 10 to "One parent", 20 to "Both").forEach { (pts, lbl) ->
                             FilterChip(
                                 selected = familyPts == pts,
                                 onClick = { familyPts = pts },
-                                label = { Text(lbl, style = MaterialTheme.typography.labelSmall) },
-                                modifier = Modifier.weight(1f)
+                                label = { Text(lbl, style = MaterialTheme.typography.labelSmall) }
                             )
                         }
                     }

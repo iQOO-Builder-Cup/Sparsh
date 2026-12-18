@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -56,6 +58,7 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import java.util.UUID
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
     container: AppContainer,
@@ -182,18 +185,19 @@ fun HomeScreen(
                         style = MaterialTheme.typography.titleMedium,
                         color = c.textPrimary
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         FilterChip(
                             selected = selectedPosture == ExamPosture.FLOOR_REST_HOME,
                             onClick = { selectedPosture = ExamPosture.FLOOR_REST_HOME },
-                            label = { Text(stringResource(R.string.posture_floor_rest), style = MaterialTheme.typography.labelSmall) },
-                            modifier = Modifier.weight(1f)
+                            label = { Text(stringResource(R.string.posture_floor_rest), style = MaterialTheme.typography.labelSmall) }
                         )
                         FilterChip(
                             selected = selectedPosture == ExamPosture.CORNER_TOUCH_DEMO,
                             onClick = { selectedPosture = ExamPosture.CORNER_TOUCH_DEMO },
-                            label = { Text(stringResource(R.string.posture_corner_touch), style = MaterialTheme.typography.labelSmall) },
-                            modifier = Modifier.weight(1f)
+                            label = { Text(stringResource(R.string.posture_corner_touch), style = MaterialTheme.typography.labelSmall) }
                         )
                     }
 
