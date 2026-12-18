@@ -56,6 +56,9 @@ object Routes {
     const val PDF_VIEW = "pdf/{sessionId}"
     const val TRACES = "traces"
     const val HW_BENCH = "hw_bench"
+    const val HW_BENCH_ROUTE = "hw_bench?card={card}"
+
+    fun hwBenchRoute(card: Int = 0): String = if (card > 0) "hw_bench?card=$card" else HW_BENCH
 }
 
 @Composable
@@ -180,7 +183,12 @@ fun SparshNavHost(
                     onViewReport = { sid -> runOnMain { navController.navigate("results/$sid") } },
                     onOpenBench = {
                         runOnMain {
-                            navController.navigate(Routes.HW_BENCH) { launchSingleTop = true }
+                            navController.navigate(Routes.hwBenchRoute(0)) { launchSingleTop = true }
+                        }
+                    },
+                    onOpenBenchProbe = {
+                        runOnMain {
+                            navController.navigate(Routes.hwBenchRoute(2)) { launchSingleTop = true }
                         }
                     }
                 )
@@ -193,8 +201,7 @@ fun SparshNavHost(
                 onOpenHud = { showHud = true },
                 onBack = { showStopConfirm = true },
                 onProceedCalibration = {
-                    val skipSvpt = !container.settings.replayMode &&
-                        container.capabilities.deviceTier == com.sparsh.sensors.DeviceTier.ERM_UNSUPPORTED_GUARD
+                    val skipSvpt = !container.settings.replayMode && !container.isSvptSupportedLive()
                     runOnMain {
                         if (skipSvpt) {
                             navController.navigate(Routes.ROMBERG)
@@ -292,7 +299,11 @@ fun SparshNavHost(
                 )
             }
 
-            composable(Routes.HW_BENCH) {
+            composable(
+                route = Routes.HW_BENCH_ROUTE,
+                arguments = listOf(navArgument("card") { type = NavType.IntType; defaultValue = 0 })
+            ) { backStackEntry ->
+                val targetCard = backStackEntry.arguments?.getInt("card") ?: 0
                 HardwareBenchScreen(
                     container = container,
                     volumeResponses = volumeResponses,
@@ -316,7 +327,8 @@ fun SparshNavHost(
                                 }
                             }
                         }
-                    }
+                    },
+                    initialScrollToCard = targetCard
                 )
             }
         }

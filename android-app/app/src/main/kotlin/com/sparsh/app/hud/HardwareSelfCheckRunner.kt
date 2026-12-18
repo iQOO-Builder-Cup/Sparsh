@@ -62,7 +62,7 @@ class HardwareSelfCheckRunner(private val container: AppContainer) {
         val hal = container.halForNextExam()
         var calDetail = "Not run"
         var calStatus = CheckStatus.WARN
-        val calRunner = CalibrationRunner(hal.haptics, hal.imu, container.telemetry)
+        val calRunner = CalibrationRunner(hal.haptics, hal.imu, container.telemetry, sweepAmps = container.activeSweepAmps())
         calRunner.run().collect { st ->
             when (st) {
                 is CalibrationUiState.Result -> {

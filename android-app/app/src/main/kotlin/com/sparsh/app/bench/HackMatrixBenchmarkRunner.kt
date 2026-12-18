@@ -141,8 +141,7 @@ class HackMatrixBenchmarkRunner(private val container: AppContainer) {
         )
 
         // HM-04: Closed-loop LRA sweep latency & deadzone
-        val caps = container.capabilities
-        if (!container.settings.replayMode && caps.deviceTier == DeviceTier.ERM_UNSUPPORTED_GUARD) {
+        if (!container.settings.replayMode && !container.isSvptSupportedLive()) {
             runCatching { container.lifecycle.closePhaseA { container.releasePhaseAHardware() } }
             emit(
                 HackMatrixRow(
@@ -158,7 +157,7 @@ class HackMatrixBenchmarkRunner(private val container: AppContainer) {
             var calDetail = "Not completed"
             var calMeasured = "—"
             var calStatus = MetricStatus.WARN
-            CalibrationRunner(hal.haptics, hal.imu, container.telemetry).run().collect { st ->
+            CalibrationRunner(hal.haptics, hal.imu, container.telemetry, sweepAmps = container.activeSweepAmps()).run().collect { st ->
                 when (st) {
                     is CalibrationUiState.Result -> {
                         val p = st.profile

@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -50,6 +51,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -89,6 +92,7 @@ import com.sparsh.sensors.MultiPathProbeReport
 import com.sparsh.sensors.ProbeVerdict
 import com.sparsh.sensors.RealHapticActuator
 import com.sparsh.sensors.RealImuSource
+import com.sparsh.sensors.VerifiedHapticOverride
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharedFlow
@@ -110,7 +114,8 @@ fun HardwareBenchScreen(
     onOpenHud: () -> Unit,
     onOpenTraceCollector: () -> Unit,
     onLaunchAppWithOverlay: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    initialScrollToCard: Int = 0
 ) {
     val c = LocalSparshColors.current
     val context = LocalContext.current
@@ -118,13 +123,41 @@ fun HardwareBenchScreen(
     val telemetry by container.telemetry.state.collectAsState()
     val replayMode by container.settings.replayModeFlow.collectAsState()
     val liveOverlay by container.settings.liveOverlayFlow.collectAsState()
+    val verifiedOverrideRaw by container.settings.verifiedHapticOverrideFlow.collectAsState()
     val lang by container.settings.preferredLangFlow.collectAsState()
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var volCaptureEnabled by remember { mutableStateOf(false) }
+    val scrollState = rememberScrollState()
+    var card2Y by remember { mutableIntStateOf(0) }
+    var didAutoScroll by remember { mutableStateOf(false) }
 
-    val realHaptics = remember { RealHapticActuator(context) }
+    val activeOverride = remember(verifiedOverrideRaw) {
+        verifiedOverrideRaw?.takeIf { it.matches(Build.MODEL ?: "", Build.VERSION.SDK_INT) }
+    }
+    val realHaptics = remember {
+        val ov = container.activeHapticOverride()
+        RealHapticActuator(
+            context = context,
+            attrMode = ov?.attrMode ?: HapticAttrMode.DEFAULT,
+            imuVerifiedLegacyAmp = ov != null
+        )
+    }
     val realImu = remember { RealImuSource(context, container.telemetry) }
+
+    LaunchedEffect(activeOverride) {
+        realHaptics.applyVerifiedOverride(
+            imuVerifiedLegacyAmp = activeOverride != null,
+            attrMode = activeOverride?.attrMode ?: HapticAttrMode.DEFAULT
+        )
+    }
+
+    LaunchedEffect(initialScrollToCard, card2Y, selectedTab) {
+        if (initialScrollToCard == 2 && selectedTab == 0 && card2Y > 0 && !didAutoScroll) {
+            didAutoScroll = true
+            scrollState.animateScrollTo(card2Y)
+        }
+    }
 
     LaunchedEffect(volCaptureEnabled) {
         onBindVolumeCapture(volCaptureEnabled)
@@ -178,7 +211,7 @@ fun HardwareBenchScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -235,12 +268,19 @@ fun HardwareBenchScreen(
 
                 if (selectedTab == 0) {
                     HardwareCapabilityCard(container = container, telemetry = telemetry)
-                    LraHapticTesterCard(
-                        container = container,
-                        realHaptics = realHaptics,
-                        realImu = realImu,
-                        replayMode = replayMode
-                    )
+                    Box(
+                        modifier = Modifier.onGloballyPositioned { coords ->
+                            card2Y = coords.positionInParent().y.toInt()
+                        }
+                    ) {
+                        LraHapticTesterCard(
+                            container = container,
+                            realHaptics = realHaptics,
+                            realImu = realImu,
+                            replayMode = replayMode,
+                            activeOverride = activeOverride
+                        )
+                    }
                     ImuLiveStreamCard(
                         container = container,
                         realImu = realImu,
@@ -347,7 +387,8 @@ private fun LraHapticTesterCard(
     container: AppContainer,
     realHaptics: RealHapticActuator,
     realImu: RealImuSource,
-    replayMode: Boolean
+    replayMode: Boolean,
+    activeOverride: VerifiedHapticOverride?
 ) {
     val c = LocalSparshColors.current
     val context = LocalContext.current
@@ -362,10 +403,20 @@ private fun LraHapticTesterCard(
     var probeProgress by remember { mutableStateOf("") }
     var probeReport by remember { mutableStateOf<MultiPathProbeReport?>(null) }
     var sweepResult by remember { mutableStateOf<CalibrationProfile?>(null) }
-    var statusText by remember { mutableStateOf("Ready to pulse, sweep, or probe all 5 haptic paths") }
+    var statusText by remember { mutableStateOf("Ready to pulse, sweep, or probe all haptic paths") }
     var sweepBars by remember { mutableStateOf(FloatArray(8)) }
-    val cap = remember { realHaptics.probe() }
+    var cap by remember(activeOverride) { mutableStateOf(realHaptics.probe()) }
     val busy = sweepRunning || probeRunning
+    val testAmps = if (activeOverride?.lowAmpMode == true) {
+        listOf(3, 6, 10, 16, 24, 45, 120, 255)
+    } else {
+        listOf(20, 45, 80, 120, 165, 210, 255)
+    }
+
+    LaunchedEffect(activeOverride) {
+        attrMode = realHaptics.attrMode
+        cap = realHaptics.probe()
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -386,11 +437,56 @@ private fun LraHapticTesterCard(
                 color = c.accent
             )
 
+            activeOverride?.let { ov ->
+                Surface(
+                    color = (if (ov.verdict == ProbeVerdict.CLINICAL_PASS) c.emerald else c.amber).copy(alpha = 0.12f),
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, if (ov.verdict == ProbeVerdict.CLINICAL_PASS) c.emerald else c.amber),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = String.format(
+                                Locale.US,
+                                "Applied IMU-Verified Path: %s (%s · %.1f dB · %s · lowAmp=%s)",
+                                ov.pathId,
+                                ov.verdict.label,
+                                ov.drDb,
+                                ov.attrMode.label,
+                                ov.lowAmpMode
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (ov.verdict == ProbeVerdict.CLINICAL_PASS) c.emerald else c.amber,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        ClinicalSecondaryButton(
+                            text = "Reset Override",
+                            enabled = !busy,
+                            onClick = {
+                                container.settings.clearVerifiedHapticOverride()
+                                container.syncRealHapticOverride()
+                                realHaptics.applyVerifiedOverride(false, HapticAttrMode.DEFAULT)
+                                attrMode = HapticAttrMode.DEFAULT
+                                cap = realHaptics.probe()
+                                scope.launch {
+                                    container.reports.invalidateCalibrations()
+                                    container.updateSession { it.copy(calibration = null) }
+                                }
+                                statusText = "Cleared IMU-verified haptic override & calibration cache."
+                            }
+                        )
+                    }
+                }
+            }
+
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                listOf(20, 45, 80, 120, 165, 210, 255).forEach { a ->
+                testAmps.forEach { a ->
                     FilterChip(
                         selected = amp == a,
                         onClick = { amp = a },
@@ -480,14 +576,14 @@ private fun LraHapticTesterCard(
                 )
             }
 
+            val compareLevels = if (activeOverride?.lowAmpMode == true) intArrayOf(6, 24, 255) else intArrayOf(20, 120, 255)
             ClinicalSecondaryButton(
-                text = "Compare A20 → A120 → A255 (Corner-Touch)",
+                text = "Compare A${compareLevels[0]} → A${compareLevels[1]} → A${compareLevels[2]} (Corner-Touch)",
                 enabled = !busy,
                 onClick = {
                     scope.launch {
                         val hal = if (replayMode) container.halForNextExam().haptics else realHaptics
-                        val levels = intArrayOf(20, 120, 255)
-                        for (lv in levels) {
+                        for (lv in compareLevels) {
                             statusText = "Pulsing Corner-Touch amp=$lv ($durationMs ms, ${attrMode.label})…"
                             hal.pulse(lv, durationMs)
                             delay(durationMs.toLong() + 500L)
@@ -506,11 +602,12 @@ private fun LraHapticTesterCard(
                         sweepResult = null
                         val halHaptics = if (replayMode) container.halForNextExam().haptics else realHaptics
                         val halImu = if (replayMode) container.halForNextExam().imu else realImu
+                        val sweepAmps = container.activeSweepAmps()
                         statusText = "Hold phone lightly on 2 fingers for 2.2s LRA–IMU sweep…"
-                        CalibrationRunner(halHaptics, halImu, container.telemetry).run().collect { st ->
+                        CalibrationRunner(halHaptics, halImu, container.telemetry, sweepAmps = sweepAmps).run().collect { st ->
                             when (st) {
                                 is CalibrationUiState.Sweeping -> {
-                                    statusText = "Step ${st.stepIndex + 1}/8 (amp=${st.cmdAmp}, ${st.mode.name})"
+                                    statusText = "Step ${st.stepIndex + 1}/${sweepAmps.size} (amp=${st.cmdAmp}, ${st.mode.name})"
                                 }
                                 is CalibrationUiState.Result -> {
                                     sweepResult = st.profile
@@ -538,7 +635,7 @@ private fun LraHapticTesterCard(
             )
 
             ClinicalActionButton(
-                text = if (probeRunning) probeProgress.ifBlank { "Probing All 5 Haptic Paths…" } else "Run 5-Path Haptic HAL & IMU Probe (~14s)",
+                text = if (probeRunning) probeProgress.ifBlank { "Probing All Haptic Paths…" } else "Run 5-Path Haptic HAL & IMU Probe (~16s)",
                 enabled = !busy,
                 onClick = {
                     scope.launch {
@@ -546,9 +643,47 @@ private fun LraHapticTesterCard(
                         probeReport = null
                         probeProgress = "Hold phone lightly (do not grip) — starting probe…"
                         statusText = probeProgress
-                        probeReport = multiProbe.runAll { msg ->
+                        val rep = multiProbe.runAll { msg ->
                             probeProgress = msg
                             statusText = msg
+                        }
+                        probeReport = rep
+                        val winner = rep.bestClinicalPathId?.let { id -> rep.results.firstOrNull { it.pathId == id } }
+                        if (winner != null && (winner.verdict == ProbeVerdict.CLINICAL_PASS || winner.verdict == ProbeVerdict.COMPRESSED_PASS)) {
+                            val winAttr = winner.attrModeName
+                                ?.let { name -> runCatching { HapticAttrMode.valueOf(name) }.getOrNull() }
+                                ?: MultiPathHapticProbe.attrModeForPath(winner.pathId)
+                            val ov = VerifiedHapticOverride(
+                                deviceModel = rep.deviceModel,
+                                androidApi = rep.androidApi,
+                                pathId = winner.pathId,
+                                attrMode = winAttr,
+                                verdict = winner.verdict,
+                                drDb = winner.drDb,
+                                lowAmpMode = winner.pathId == MultiPathHapticProbe.PATH_2D_ID,
+                                timestampMs = rep.timestampMs
+                            )
+                            container.settings.saveVerifiedHapticOverride(ov)
+                            container.syncRealHapticOverride()
+                            realHaptics.applyVerifiedOverride(true, winAttr)
+                            attrMode = winAttr
+                            cap = realHaptics.probe()
+                            container.reports.invalidateCalibrations()
+                            container.updateSession { it.copy(calibration = null) }
+                            statusText = String.format(
+                                Locale.US,
+                                "Applied IMU-Verified Path: %s (%.1f dB, %s)",
+                                winner.pathId,
+                                winner.drDb,
+                                winAttr.label
+                            )
+                        } else {
+                            container.settings.clearVerifiedHapticOverride()
+                            container.syncRealHapticOverride()
+                            realHaptics.applyVerifiedOverride(false, HapticAttrMode.DEFAULT)
+                            attrMode = HapticAttrMode.DEFAULT
+                            cap = realHaptics.probe()
+                            statusText = "No path reached 1.8x dynamic range — ERM guard remains active."
                         }
                         probeRunning = false
                     }
@@ -628,14 +763,21 @@ private fun LraHapticTesterCard(
                                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                                             color = c.accent
                                         )
-                                        if (row.perStepG.size == 8 && row.gMax >= 0.02f) {
-                                            val amps = ClinicalConstants.SWEEP_AMPS
-                                            val stepsStr = (1..7).joinToString(" ") { idx ->
+                                        if (row.perStepG.size == row.sweepAmps.size && row.gMax >= 0.02f) {
+                                            val amps = row.sweepAmps
+                                            val stepsStr = (1 until row.perStepG.size).joinToString(" ") { idx ->
                                                 String.format(Locale.US, "A%d:%.2f", amps[idx], row.perStepG[idx])
                                             }
                                             Text(
                                                 text = stepsStr,
                                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                                                color = c.textSecondary
+                                            )
+                                        }
+                                        if (row.note.contains("mediaVol=")) {
+                                            Text(
+                                                text = row.note,
+                                                style = MaterialTheme.typography.labelSmall,
                                                 color = c.textSecondary
                                             )
                                         }

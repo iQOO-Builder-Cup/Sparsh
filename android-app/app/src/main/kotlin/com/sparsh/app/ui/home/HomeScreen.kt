@@ -1,5 +1,6 @@
 package com.sparsh.app.ui.home
 
+import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -55,6 +56,7 @@ import com.sparsh.dsp.model.ExamSite
 import com.sparsh.dsp.model.PatientProfile
 import com.sparsh.dsp.model.ScreeningReport
 import com.sparsh.sensors.DeviceTier
+import com.sparsh.sensors.ProbeVerdict
 import com.sparsh.vault.SampleHistorySeeder
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -68,7 +70,8 @@ fun HomeScreen(
     onStartIntake: () -> Unit,
     onStartQuickDemo: (hasCachedCalibration: Boolean) -> Unit,
     onViewReport: (String) -> Unit,
-    onOpenBench: () -> Unit = {}
+    onOpenBench: () -> Unit = {},
+    onOpenBenchProbe: () -> Unit = onOpenBench
 ) {
     val c = LocalSparshColors.current
     val scope = rememberCoroutineScope()
@@ -77,6 +80,7 @@ fun HomeScreen(
     val activeProfileId by container.settings.activeProfileIdFlow.collectAsState()
     val sampleHistory by container.settings.sampleHistoryFlow.collectAsState()
     val replayMode by container.settings.replayModeFlow.collectAsState()
+    val verifiedOverrideRaw by container.settings.verifiedHapticOverrideFlow.collectAsState()
     val lang by container.settings.preferredLangFlow.collectAsState()
 
     var selectedSite by remember { mutableStateOf(ExamSite.HALLUX_RIGHT) }
@@ -86,7 +90,11 @@ fun HomeScreen(
     var showSettingsDialog by remember { mutableStateOf(false) }
 
     val maskingState = remember(replayMode) { container.maskingController.probeMaskingState() }
-    val showErmBanner = !replayMode && container.capabilities.deviceTier == DeviceTier.ERM_UNSUPPORTED_GUARD
+    val activeOverride = remember(verifiedOverrideRaw) {
+        verifiedOverrideRaw?.takeIf { it.matches(Build.MODEL ?: "", Build.VERSION.SDK_INT) }
+    }
+    val showErmBanner = !replayMode && container.capabilities.deviceTier == DeviceTier.ERM_UNSUPPORTED_GUARD && activeOverride == null
+    val showVerifiedOverrideBanner = !replayMode && container.capabilities.deviceTier == DeviceTier.ERM_UNSUPPORTED_GUARD && activeOverride != null
 
     LaunchedEffect(sampleHistory) {
         if (sampleHistory) {
@@ -151,7 +159,7 @@ fun HomeScreen(
                             text = "Run 5-Path Haptic Probe",
                             borderColor = c.accent,
                             textColor = c.accent,
-                            onClick = onOpenBench
+                            onClick = onOpenBenchProbe
                         )
                         ClinicalSecondaryButton(
                             text = stringResource(R.string.erm_switch_replay),
@@ -159,6 +167,40 @@ fun HomeScreen(
                             textColor = c.coral,
                             onClick = { container.settings.replayMode = true }
                         )
+                    }
+                }
+            }
+
+            AnimatedExamBanner(visible = showVerifiedOverrideBanner) {
+                val ov = activeOverride
+                if (ov != null) {
+                    val isCompressed = ov.verdict == ProbeVerdict.COMPRESSED_PASS
+                    val badgeColor = if (isCompressed) c.amber else c.emerald
+                    val title = if (isCompressed) {
+                        String.format(Locale.US, "IMU-Verified · Compressed Range (%.1f dB) — OS reports amp=false", ov.drDb)
+                    } else {
+                        String.format(Locale.US, "IMU-Verified · %s (%.1f dB) — OS reports amp=false", ov.pathId, ov.drDb)
+                    }
+                    SparshCard(borderColor = badgeColor, backgroundColor = badgeColor.copy(alpha = 0.10f)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = title,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = badgeColor,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Attr: ${ov.attrMode.label} · Low-Amp Zoom: ${if (ov.lowAmpMode) "ON" else "OFF"}. Physical sweep passed >= 1.8x gate.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = c.textSecondary
+                            )
+                            ClinicalSecondaryButton(
+                                text = "Re-probe / Reset Override",
+                                borderColor = badgeColor,
+                                textColor = badgeColor,
+                                onClick = onOpenBenchProbe
+                            )
+                        }
                     }
                 }
             }

@@ -9,6 +9,7 @@ import com.sparsh.ai.OfflineTts
 import com.sparsh.ai.VoiceExamListener
 import com.sparsh.app.lifecycle.ExamLifecycleManager
 import com.sparsh.dsp.model.CalibrationProfile
+import com.sparsh.dsp.model.ClinicalConstants
 import com.sparsh.dsp.model.ExamPosture
 import com.sparsh.dsp.model.ExamSite
 import com.sparsh.dsp.model.RombergResult
@@ -18,10 +19,13 @@ import com.sparsh.sensors.AcousticMaskingController
 import com.sparsh.sensors.AssetFixtureReplay
 import com.sparsh.sensors.DeviceCapabilities
 import com.sparsh.sensors.DeviceCapabilityProfiler
+import com.sparsh.sensors.DeviceTier
 import com.sparsh.sensors.HapticActuator
+import com.sparsh.sensors.HapticAttrMode
 import com.sparsh.sensors.ImuSource
 import com.sparsh.sensors.RealHapticActuator
 import com.sparsh.sensors.RealImuSource
+import com.sparsh.sensors.VerifiedHapticOverride
 import com.sparsh.vault.PdfReportGenerator
 import com.sparsh.vault.QrEncoder
 import com.sparsh.vault.ReportRepository
@@ -75,12 +79,42 @@ class AppContainer(val app: Application) {
     val audioRecorder by lazy { AudioRecorder16k(app) }
     val offlineTts by lazy { OfflineTts(app) }
 
+    private val realHapticActuator: RealHapticActuator by lazy {
+        val ov = settings.activeVerifiedHapticOverride()
+        RealHapticActuator(
+            context = app,
+            attrMode = ov?.attrMode ?: HapticAttrMode.DEFAULT,
+            imuVerifiedLegacyAmp = ov != null
+        )
+    }
+
     private val realHal: SparshHal by lazy {
         object : SparshHal {
             override val kind = HalKind.REAL_ANDROID
-            override val haptics: HapticActuator = RealHapticActuator(app)
+            override val haptics: HapticActuator = realHapticActuator
             override val imu: ImuSource = RealImuSource(app, telemetry)
         }
+    }
+
+    fun activeHapticOverride(): VerifiedHapticOverride? =
+        settings.activeVerifiedHapticOverride()
+
+    fun isSvptSupportedLive(): Boolean =
+        capabilities.deviceTier != DeviceTier.ERM_UNSUPPORTED_GUARD || activeHapticOverride() != null
+
+    fun activeSweepAmps(): IntArray =
+        if (!settings.replayMode && activeHapticOverride()?.lowAmpMode == true) {
+            ClinicalConstants.LOW_AMP_SWEEP_AMPS
+        } else {
+            ClinicalConstants.SWEEP_AMPS
+        }
+
+    fun syncRealHapticOverride() {
+        val ov = activeHapticOverride()
+        realHapticActuator.applyVerifiedOverride(
+            imuVerifiedLegacyAmp = ov != null,
+            attrMode = ov?.attrMode ?: HapticAttrMode.DEFAULT
+        )
     }
 
     private val replayHal: SparshHal by lazy {

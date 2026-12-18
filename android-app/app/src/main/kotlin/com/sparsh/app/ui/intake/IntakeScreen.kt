@@ -294,8 +294,7 @@ fun IntakeScreen(
 
             errorMsg?.let { Text(it, color = c.coral, style = MaterialTheme.typography.bodyMedium) }
 
-            val skipSvptForErm = !container.settings.replayMode &&
-                container.capabilities.deviceTier == com.sparsh.sensors.DeviceTier.ERM_UNSUPPORTED_GUARD
+            val skipSvptForErm = !container.settings.replayMode && !container.isSvptSupportedLive()
             ClinicalActionButton(
                 text = if (skipSvptForErm) {
                     stringResource(R.string.intake_continue_balance)

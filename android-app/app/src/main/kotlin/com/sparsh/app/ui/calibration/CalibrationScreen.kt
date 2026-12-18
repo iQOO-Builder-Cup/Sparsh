@@ -80,7 +80,8 @@ fun CalibrationScreen(
             haptics = hal.haptics,
             imu = hal.imu,
             telemetry = container.telemetry,
-            deviceModel = calKey
+            deviceModel = calKey,
+            sweepAmps = container.activeSweepAmps()
         )
         runner.run().collect { state ->
             uiState = state
@@ -228,7 +229,7 @@ fun CalibrationScreen(
                                 }
                             }
                             val targetStr = if (p.lraDriverMode == com.sparsh.dsp.model.LraDriverMode.LEGACY_AMP_CONTROL) {
-                                "Legacy (est. 180 Hz)"
+                                if (p.lutAmps.getOrNull(1) == 3) "Legacy Low-Amp (est. 180 Hz)" else "Legacy (est. 180 Hz)"
                             } else {
                                 String.format(Locale.US, "%.1f Hz", p.targetFreqHz)
                             }
