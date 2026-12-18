@@ -67,6 +67,7 @@ class QuestPlusEngine(
     private val candidateLogG: DoubleArray
     private val candidateCount: Int
     private val psiTable: DoubleArray
+    private val psiNegH2Table: DoubleArray
 
     private val historyLogG = DoubleArray(64)
     private val historyYes = BooleanArray(64)
@@ -119,6 +120,7 @@ class QuestPlusEngine(
             candidateLogG[j] = log10(expectedG)
         }
         psiTable = DoubleArray(uCount * GRID_SIZE)
+        psiNegH2Table = DoubleArray(uCount * GRID_SIZE)
         rebuildPsiTable()
     }
 
@@ -132,7 +134,12 @@ class QuestPlusEngine(
                 val alpha = alphaGrid[a]
                 var b = 0
                 while (b < BETA_BINS) {
-                    psiTable[base + a * BETA_BINS + b] = psi(x, alpha, betaGrid[b], currentGamma, cfg.lambda)
+                    val idx = base + a * BETA_BINS + b
+                    val p = psi(x, alpha, betaGrid[b], currentGamma, cfg.lambda)
+                    psiTable[idx] = p
+                    val negH2 = (if (p > 1e-300) p * ln(p) else 0.0) +
+                        (if (1.0 - p > 1e-300) (1.0 - p) * ln(1.0 - p) else 0.0)
+                    psiNegH2Table[idx] = negH2
                     b++
                 }
                 a++
@@ -147,36 +154,31 @@ class QuestPlusEngine(
             return Calibrator.lutGToAmp(profile, warmG)
         }
         var bestIdx = 0
-        var bestEntropy = Double.POSITIVE_INFINITY
+        var bestDeltaH = Double.POSITIVE_INFINITY
         var j = 0
         while (j < candidateCount) {
             val base = j * GRID_SIZE
             var pYes = 0.0
-            var sumYLogY = 0.0
-            var sumNLogN = 0.0
+            var sumPostNegH2 = 0.0
             var i = 0
             while (i < GRID_SIZE) {
                 val post = posterior[i]
-                if (post > 0.0) {
-                    val psiVal = psiTable[base + i]
-                    val py = post * psiVal
-                    val pn = post * (1.0 - psiVal)
-                    pYes += py
-                    if (py > 1e-300) sumYLogY += py * ln(py)
-                    if (pn > 1e-300) sumNLogN += pn * ln(pn)
+                if (post > 1e-300) {
+                    pYes += post * psiTable[base + i]
+                    sumPostNegH2 += post * psiNegH2Table[base + i]
                 }
                 i++
             }
             val pNo = 1.0 - pYes
-            var expectedH = 0.0
+            var deltaH = -sumPostNegH2
             if (pYes > 1e-15) {
-                expectedH += pYes * ln(pYes) - sumYLogY
+                deltaH += pYes * ln(pYes)
             }
             if (pNo > 1e-15) {
-                expectedH += pNo * ln(pNo) - sumNLogN
+                deltaH += pNo * ln(pNo)
             }
-            if (expectedH < bestEntropy - 1e-12) {
-                bestEntropy = expectedH
+            if (deltaH < bestDeltaH - 1e-12) {
+                bestDeltaH = deltaH
                 bestIdx = j
             }
             j++
