@@ -404,14 +404,20 @@ fun SensoryExamScreen(
                     enabled = waitingResponse,
                     containerColor = c.emerald,
                     contentColor = c.bg,
-                    onClick = { runner.answer(true, "TOUCH") }
+                    onClick = {
+                        container.voiceListener.stop()
+                        runner.answer(true, "TOUCH")
+                    }
                 )
                 ClinicalSecondaryButton(
                     text = stringResource(R.string.sensory_no),
                     enabled = waitingResponse,
                     borderColor = c.accent,
                     textColor = c.accent,
-                    onClick = { runner.answer(false, "TOUCH") }
+                    onClick = {
+                        container.voiceListener.stop()
+                        runner.answer(false, "TOUCH")
+                    }
                 )
                 ClinicalSecondaryButton(
                     text = stringResource(R.string.sensory_skip),

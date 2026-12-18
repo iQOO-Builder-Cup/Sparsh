@@ -38,7 +38,7 @@ class RealImuSource(
     private val telemetry: TelemetrySink
 ) : ImuSource {
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-    override val ring: ImuRing = ImuRing(16384)
+    override val ring: ImuRing = ImuRing(32768)
 
     private var handlerThread: HandlerThread? = null
     private var handler: Handler? = null

@@ -163,7 +163,7 @@ class PdfReportGenerator(
             "${cal.deviceModel} · API ${cal.androidApi} · IMU ${"%.0f".format(Locale.US, cal.imuActualHz)} Hz · " +
                 "LRA ${cal.lraDriverMode.name} · DZ ${cal.deadzoneAmpMin} · Lat ${"%.0f".format(Locale.US, cal.actuatorLatencyMs)} ms"
         } else {
-            "Device calibration summary: ${report.calibrationSummaryJson.take(96)}"
+            "Calibration loaded from saved session record"
         }
         c.drawText(devLine, 60f, 164f, paint(COL_SECONDARY, 16f, sans))
     }
@@ -424,17 +424,8 @@ class PdfReportGenerator(
             c.drawOval(oval, ellFill)
             c.drawOval(oval, ellStroke)
             c.restore()
-            val tracePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = COL_TEXT; style = Paint.Style.STROKE; strokeWidth = 1.2f
-            }
-            val trace = Path()
-            for (i in 0..40) {
-                val t = i * 0.35f
-                val x = cx + (rx * 0.55f) * cos(t) * cos(t * 0.3f)
-                val y = cy + (ry * 0.55f) * sin(t * 1.1f)
-                if (i == 0) trace.moveTo(x, y) else trace.lineTo(x, y)
-            }
-            c.drawPath(trace, tracePaint)
+            val legPaint = paint(COL_SECONDARY, 12f, sans)
+            c.drawText(if (rb.eyesOpen != null) "Green: EO · Cyan: EC 95% ellipse" else "Cyan: EC 95% ellipse", 838f, 1060f, legPaint)
         } ?: run {
             c.drawText("Skipped", cx, cy + 6f, paint(COL_SECONDARY, 16f, sans).apply { textAlign = Paint.Align.CENTER })
         }
