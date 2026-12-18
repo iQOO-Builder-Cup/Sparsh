@@ -30,8 +30,17 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 class MainActivity : ComponentActivity() {
+
+    companion object {
+        private val nextInstanceId = AtomicInteger(0)
+        @Volatile
+        private var currentOwnerInstanceId: Int = 0
+    }
+
+    private val instanceId: Int = nextInstanceId.incrementAndGet()
 
     private val _volumeResponses = MutableSharedFlow<Boolean>(extraBufferCapacity = 8)
     val volumeResponses = _volumeResponses.asSharedFlow()
@@ -50,6 +59,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        currentOwnerInstanceId = instanceId
         enableEdgeToEdge()
         val sparshApp = application as SparshApp
         val container = sparshApp.container
@@ -148,14 +158,22 @@ class MainActivity : ComponentActivity() {
         }
     }.getOrDefault(60f)
 
+    override fun onResume() {
+        super.onResume()
+        currentOwnerInstanceId = instanceId
+    }
+
     override fun onStop() {
         super.onStop()
+        if (currentOwnerInstanceId != instanceId) return
         val container = (application as SparshApp).container
         runCatching { container.offlineTts.stop() }
         runCatching { container.audioRecorder.release() }
         if (container.lifecycle.currentPhase == com.sparsh.app.lifecycle.MemoryPhase.PHASE_A_SENSING) {
             lifecycleScope.launch {
-                container.lifecycle.closePhaseA { container.releasePhaseAHardware() }
+                if (currentOwnerInstanceId == instanceId) {
+                    container.lifecycle.closePhaseA { container.releasePhaseAHardware() }
+                }
             }
         } else {
             runCatching { container.releasePhaseAHardware() }
@@ -179,12 +197,14 @@ class MainActivity : ComponentActivity() {
         frameMetricsListener = null
         frameMetricsThread?.quitSafely()
         frameMetricsThread = null
-        if (isFinishing) {
+        if (isFinishing && currentOwnerInstanceId == instanceId) {
             val container = (application as SparshApp).container
             runCatching { container.offlineTts.shutdown() }
             runCatching { container.audioRecorder.release() }
             lifecycleScope.launch {
-                container.lifecycle.resetToIdle()
+                if (currentOwnerInstanceId == instanceId) {
+                    container.lifecycle.resetToIdle()
+                }
             }
         }
         super.onDestroy()

@@ -88,6 +88,7 @@ class ComposeUiAndAccessibilityTest {
         rule.runOnUiThread {
             app.container.settings.replayMode = true
             app.container.settings.sampleHistoryEnabled = true
+            app.container.settings.liveOverlayEnabled = false
         }
         rule.waitForIdle()
 
@@ -175,5 +176,8 @@ class ComposeUiAndAccessibilityTest {
             rule.onAllNodesWithText("Start 90s Full Screening").fetchSemanticsNodes().isNotEmpty()
         }
         rule.onNodeWithText("HM ", substring = true).assertIsDisplayed()
+        rule.runOnUiThread {
+            app.container.settings.liveOverlayEnabled = false
+        }
     }
 }
