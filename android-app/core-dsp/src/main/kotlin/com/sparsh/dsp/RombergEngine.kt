@@ -45,13 +45,13 @@ class RombergEngine(
     private var initMlDeg: Float = 0f
     private var initANorm: Double = ClinicalConstants.G0_MS2
 
-    private val rawT = LongArray(16384)
-    private val rawAx = FloatArray(16384)
-    private val rawAy = FloatArray(16384)
-    private val rawAz = FloatArray(16384)
-    private val rawGx = FloatArray(16384)
-    private val rawGy = FloatArray(16384)
-    private val rawGz = FloatArray(16384)
+    private val rawT = LongArray(32768)
+    private val rawAx = FloatArray(32768)
+    private val rawAy = FloatArray(32768)
+    private val rawAz = FloatArray(32768)
+    private val rawGx = FloatArray(32768)
+    private val rawGy = FloatArray(32768)
+    private val rawGz = FloatArray(32768)
 
     private val gridAx = FloatArray(750)
     private val gridAy = FloatArray(750)

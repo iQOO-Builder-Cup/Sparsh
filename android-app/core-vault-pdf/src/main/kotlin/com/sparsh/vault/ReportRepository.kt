@@ -2,6 +2,7 @@ package com.sparsh.vault
 
 import android.content.Context
 import android.os.Build
+import androidx.room.withTransaction
 import com.sparsh.dsp.ProfileValidator
 import com.sparsh.dsp.model.CalibrationProfile
 import com.sparsh.dsp.model.PatientProfile
@@ -40,7 +41,21 @@ class ReportRepository(
     suspend fun saveProfile(profile: PatientProfile) = withContext(Dispatchers.IO) {
         val errors = ProfileValidator.validate(profile)
         require(errors.isEmpty()) { "Invalid profile fields: ${errors.joinToString()}" }
-        db.profileDao().upsert(profile.toEntity())
+        // Never use INSERT OR REPLACE on profiles: SQLite DELETE+INSERT triggers ON DELETE CASCADE
+        // and wipes all screening_reports for this profile.
+        db.withTransaction {
+            val existing = db.profileDao().byId(profile.profileId)
+            if (existing != null) {
+                db.profileDao().update(
+                    profile.toEntity(
+                        consentAcceptedAtMs = existing.consentAcceptedAtMs,
+                        createdAtMs = existing.createdAtMs
+                    )
+                )
+            } else {
+                db.profileDao().insert(profile.toEntity())
+            }
+        }
     }
 
     suspend fun deleteProfile(profileId: String) = withContext(Dispatchers.IO) {

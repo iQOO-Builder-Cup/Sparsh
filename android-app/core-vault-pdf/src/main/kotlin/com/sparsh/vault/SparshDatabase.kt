@@ -136,7 +136,7 @@ interface ReportDao {
     @Query(
         "SELECT timestampMs, provisionalVeqv, ci95LowVeqv, ci95HighVeqv, reliabilityGrade, isSampleRecord " +
             "FROM screening_reports " +
-            "WHERE profileId = :profileId AND site != 'FINGERTIP_DEMO' AND timestampMs >= :sinceMs " +
+            "WHERE profileId = :profileId AND site != 'FINGERTIP_DEMO' AND reliabilityGrade != 'INCOMPLETE' AND timestampMs >= :sinceMs " +
             "ORDER BY timestampMs ASC"
     )
     fun trend(profileId: String, sinceMs: Long): Flow<List<TrendRow>>
@@ -144,7 +144,7 @@ interface ReportDao {
     @Query(
         "SELECT timestampMs, provisionalVeqv, ci95LowVeqv, ci95HighVeqv, reliabilityGrade, isSampleRecord " +
             "FROM screening_reports " +
-            "WHERE profileId = :profileId AND site != 'FINGERTIP_DEMO' AND timestampMs >= :sinceMs " +
+            "WHERE profileId = :profileId AND site != 'FINGERTIP_DEMO' AND reliabilityGrade != 'INCOMPLETE' AND timestampMs >= :sinceMs " +
             "ORDER BY timestampMs ASC"
     )
     suspend fun trendSnapshot(profileId: String, sinceMs: Long): List<TrendRow>
@@ -169,9 +169,6 @@ interface ReportDao {
 interface ProfileDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(row: ProfileEntity)
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsert(row: ProfileEntity)
 
     @Update
     suspend fun update(row: ProfileEntity): Int

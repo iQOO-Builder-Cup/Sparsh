@@ -292,6 +292,13 @@ class RombergAndFusionTest {
         // Fingertip demo is NEVER lopsProxy
         val fingerCore = ClinicalFusion.evaluate(highRisk.copy(sensory = baseSens.copy(site = ExamSite.FINGERTIP_DEMO, provisionalVeqv = 30f)))
         assertFalse(fingerCore.lopsProxy)
+
+        // INCOMPLETE sensory (e.g. ERM guard balance-only screening) must NOT emit BALANCE_WITHOUT_SENSORY_LOSS
+        val incompleteSensCore = ClinicalFusion.evaluate(
+            highRisk.copy(sensory = SensoryExamResult.incomplete(site = ExamSite.HALLUX_RIGHT))
+        )
+        assertFalse(incompleteSensCore.lopsProxy)
+        assertFalse(ClinicalFusion.FLAG_BALANCE_WITHOUT_SENSORY_LOSS in incompleteSensCore.discordanceFlags)
     }
 
     @Test

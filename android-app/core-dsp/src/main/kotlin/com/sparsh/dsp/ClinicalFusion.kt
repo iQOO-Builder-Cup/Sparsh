@@ -75,6 +75,7 @@ object ClinicalFusion {
         val flags = mutableListOf<String>()
 
         if (romberg != null && !lopsProxy &&
+            sensory.reliabilityGrade != ReliabilityGrade.INCOMPLETE &&
             (romberg.balanceStabilityPct < 60 || (romberg.rombergRatio ?: 0f) >= 1.8f)
         ) {
             flags += FLAG_BALANCE_WITHOUT_SENSORY_LOSS

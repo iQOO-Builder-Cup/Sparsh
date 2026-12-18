@@ -202,6 +202,38 @@ class VaultAndPdfInstrumentedTest {
         assertEquals(originalCanonical, CanonicalJson.payload(after.toDomain()))
     }
 
+    @Test
+    fun saveProfile_preservesReportHistoryAndExcludesIncompleteTrend(): Unit = runBlocking {
+        SampleHistorySeeder.seed(db, SampleHistorySeeder.REFERENCE_ANCHOR_MS)
+        val repo = ReportRepository(context, db)
+        val originalEntity = db.profileDao().byId(SampleHistorySeeder.SAMPLE_PROFILE_ID)!!
+        val originalReportsCount = db.reportDao().sessionIdsForProfile(SampleHistorySeeder.SAMPLE_PROFILE_ID).size
+        assertEquals(5, originalReportsCount)
+
+        // Updating profile via saveProfile() MUST NOT trigger ON DELETE CASCADE.
+        val updated = originalEntity.toDomain().copy(waistCm = 99f, activityLevel = 30)
+        repo.saveProfile(updated)
+        val afterEntity = db.profileDao().byId(SampleHistorySeeder.SAMPLE_PROFILE_ID)!!
+        assertEquals(99f, afterEntity.waistCm, 0.01f)
+        assertEquals(originalEntity.createdAtMs, afterEntity.createdAtMs)
+        assertEquals(originalEntity.consentAcceptedAtMs, afterEntity.consentAcceptedAtMs)
+        assertEquals(5, db.reportDao().sessionIdsForProfile(SampleHistorySeeder.SAMPLE_PROFILE_ID).size)
+
+        // INCOMPLETE (balance-only) report must NOT pollute the 6-month sensitivity trend.
+        val sampleLatest = db.reportDao().latest(SampleHistorySeeder.SAMPLE_PROFILE_ID)!!
+        db.reportDao().insert(
+            sampleLatest.copy(
+                sessionId = "incomplete-balance-only-1",
+                timestampMs = SampleHistorySeeder.REFERENCE_ANCHOR_MS + 1000L,
+                reliabilityGrade = "INCOMPLETE",
+                provisionalVeqv = 0f
+            )
+        )
+        val trendRows = repo.trendSnapshot(SampleHistorySeeder.SAMPLE_PROFILE_ID, 0L)
+        assertEquals(5, trendRows.size)
+        assertTrue(trendRows.none { it.reliabilityGrade == com.sparsh.dsp.model.ReliabilityGrade.INCOMPLETE })
+    }
+
     private fun countNonWhitePixels(bmp: Bitmap): Int {
         var count = 0
         for (y in 0 until bmp.height step 2) {
