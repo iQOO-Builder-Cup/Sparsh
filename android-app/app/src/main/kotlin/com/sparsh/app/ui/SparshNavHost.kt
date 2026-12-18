@@ -1,5 +1,7 @@
 package com.sparsh.app.ui
 
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,8 +32,10 @@ import com.sparsh.dsp.model.FusionInputs
 import com.sparsh.dsp.model.Outcome
 import com.sparsh.dsp.model.PriorExam
 import com.sparsh.dsp.model.SensoryExamResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 object Routes {
@@ -53,8 +57,17 @@ fun SparshNavHost(
 ) {
     val navController = rememberNavController()
     val scope = rememberCoroutineScope()
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
     var showHud by remember { mutableStateOf(false) }
     var showStopConfirm by remember { mutableStateOf(false) }
+
+    fun runOnMain(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            block()
+        } else {
+            mainHandler.post(block)
+        }
+    }
 
     suspend fun finalizeAndNavigateToResults() {
         container.lifecycle.closePhaseA {
@@ -62,11 +75,11 @@ fun SparshNavHost(
         }
         val currentSess = container.session.value
         val pid = currentSess.profileId ?: container.settings.activeProfileId ?: run {
-            navController.popBackStack(Routes.HOME, inclusive = false)
+            withContext(Dispatchers.Main.immediate) { navController.popBackStack(Routes.HOME, inclusive = false) }
             return
         }
         val loadedProfile = container.reports.getProfile(pid) ?: run {
-            navController.popBackStack(Routes.HOME, inclusive = false)
+            withContext(Dispatchers.Main.immediate) { navController.popBackStack(Routes.HOME, inclusive = false) }
             return
         }
 
@@ -108,11 +121,15 @@ fun SparshNavHost(
             val built = assembled.value
             container.reports.insertReport(built)
             container.updateSession { it.copy(activeReport = built, activeReportId = built.sessionId) }
-            navController.navigate("results/${built.sessionId}") {
-                popUpTo(Routes.HOME) { inclusive = false }
+            withContext(Dispatchers.Main.immediate) {
+                navController.navigate("results/${built.sessionId}") {
+                    popUpTo(Routes.HOME) { inclusive = false }
+                }
             }
         } else {
-            navController.popBackStack(Routes.HOME, inclusive = false)
+            withContext(Dispatchers.Main.immediate) {
+                navController.popBackStack(Routes.HOME, inclusive = false)
+            }
         }
     }
 
@@ -121,15 +138,17 @@ fun SparshNavHost(
             HomeScreen(
                 container = container,
                 onOpenHud = { showHud = true },
-                onStartIntake = { navController.navigate(Routes.INTAKE) },
+                onStartIntake = { runOnMain { navController.navigate(Routes.INTAKE) } },
                 onStartQuickDemo = { hasCachedCal ->
-                    if (hasCachedCal) {
-                        navController.navigate(Routes.SENSORY)
-                    } else {
-                        navController.navigate(Routes.CALIBRATION)
+                    runOnMain {
+                        if (hasCachedCal) {
+                            navController.navigate(Routes.SENSORY)
+                        } else {
+                            navController.navigate(Routes.CALIBRATION)
+                        }
                     }
                 },
-                onViewReport = { sid -> navController.navigate("results/$sid") }
+                onViewReport = { sid -> runOnMain { navController.navigate("results/$sid") } }
             )
         }
 
@@ -139,7 +158,7 @@ fun SparshNavHost(
                 container = container,
                 onOpenHud = { showHud = true },
                 onBack = { showStopConfirm = true },
-                onProceedCalibration = { navController.navigate(Routes.CALIBRATION) }
+                onProceedCalibration = { runOnMain { navController.navigate(Routes.CALIBRATION) } }
             )
         }
 
@@ -149,7 +168,7 @@ fun SparshNavHost(
                 container = container,
                 onOpenHud = { showHud = true },
                 onBack = { showStopConfirm = true },
-                onProceedSensory = { navController.navigate(Routes.SENSORY) }
+                onProceedSensory = { runOnMain { navController.navigate(Routes.SENSORY) } }
             )
         }
 
@@ -165,7 +184,7 @@ fun SparshNavHost(
                     if (container.session.value.demoMode) {
                         scope.launch { finalizeAndNavigateToResults() }
                     } else {
-                        navController.navigate(Routes.ROMBERG)
+                        runOnMain { navController.navigate(Routes.ROMBERG) }
                     }
                 }
             )
@@ -195,14 +214,16 @@ fun SparshNavHost(
                 onBackHome = {
                     scope.launch {
                         container.coPilot.release()
-                        navController.popBackStack(Routes.HOME, inclusive = false)
+                        withContext(Dispatchers.Main.immediate) {
+                            navController.popBackStack(Routes.HOME, inclusive = false)
+                        }
                     }
                 },
                 onAddBalance = {
-                    navController.navigate(Routes.ROMBERG)
+                    runOnMain { navController.navigate(Routes.ROMBERG) }
                 },
                 onOpenPdfPreview = { repId ->
-                    navController.navigate("pdf/$repId")
+                    runOnMain { navController.navigate("pdf/$repId") }
                 }
             )
         }
@@ -216,14 +237,14 @@ fun SparshNavHost(
                 container = container,
                 sessionId = sid,
                 onOpenHud = { showHud = true },
-                onBack = { navController.popBackStack() }
+                onBack = { runOnMain { navController.popBackStack() } }
             )
         }
 
         composable(Routes.TRACES) {
             TraceCollectorScreen(
                 container = container,
-                onBack = { navController.popBackStack() }
+                onBack = { runOnMain { navController.popBackStack() } }
             )
         }
     }
@@ -232,7 +253,7 @@ fun SparshNavHost(
         TelemetryHudSheet(
             container = container,
             onDismiss = { showHud = false },
-            onOpenTraceCollector = { navController.navigate(Routes.TRACES) }
+            onOpenTraceCollector = { runOnMain { navController.navigate(Routes.TRACES) } }
         )
     }
 
@@ -243,7 +264,9 @@ fun SparshNavHost(
                 scope.launch {
                     container.releasePhaseAHardware()
                     container.lifecycle.resetToIdle()
-                    navController.popBackStack(Routes.HOME, inclusive = false)
+                    withContext(Dispatchers.Main.immediate) {
+                        navController.popBackStack(Routes.HOME, inclusive = false)
+                    }
                 }
             },
             onDismiss = { showStopConfirm = false }

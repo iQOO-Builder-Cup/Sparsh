@@ -35,11 +35,11 @@ class ComposeUiAndAccessibilityTest {
     @Test
     fun homeScreenShowsCoreActionsPostureAndAccessibleTargets(): Unit = runBlocking {
         rule.waitForIdle()
-        rule.onNodeWithText("Start 90s Full Screening").assertIsDisplayed().assertHeightIsAtLeast(56.dp)
-        rule.onNodeWithText("30s Fingertip Stage Demo").assertIsDisplayed().assertHeightIsAtLeast(56.dp)
-        rule.onNodeWithText("Floor-Rest (Home Toe Exam)").assertIsDisplayed()
-        rule.onNodeWithText("Corner-Touch (Stage Demo)").assertIsDisplayed()
-        rule.onNodeWithText("Blood tests diagnose diabetes.", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Start 90s Full Screening").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(56.dp)
+        rule.onNodeWithText("30s Fingertip Stage Demo").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(56.dp)
+        rule.onNodeWithText("Floor-Rest (Home Toe Exam)").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Corner-Touch (Stage Demo)").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Blood tests diagnose diabetes.", substring = true).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -91,7 +91,6 @@ class ComposeUiAndAccessibilityTest {
         }
         rule.waitForIdle()
 
-        // Ensure Sample profile is loaded so CTA becomes enabled
         rule.waitUntil(timeoutMillis = 10_000L) {
             rule.onAllNodesWithText("Sample · Ramesh").fetchSemanticsNodes().isNotEmpty()
         }
@@ -99,7 +98,6 @@ class ComposeUiAndAccessibilityTest {
         rule.onNodeWithText("Start 90s Full Screening").performScrollTo().performClick()
         rule.waitForIdle()
 
-        // Verify all 4 activity chips are untruncated on IntakeScreen
         rule.onNodeWithText("Vigorous").assertIsDisplayed()
         rule.onNodeWithText("Moderate").assertIsDisplayed()
         rule.onNodeWithText("Mild").assertIsDisplayed()
@@ -111,7 +109,6 @@ class ComposeUiAndAccessibilityTest {
         }
         rule.onNodeWithText("Continue to Sensory Exam").performScrollTo().performClick()
 
-        // SensoryScreen shows pre-start readiness card for Hallux exam
         rule.waitUntil(timeoutMillis = 5_000L) {
             rule.onAllNodesWithText("Begin Sensory Exam").fetchSemanticsNodes().isNotEmpty()
         }
@@ -129,7 +126,6 @@ class ComposeUiAndAccessibilityTest {
         rule.onNodeWithText("Balance").assertIsDisplayed()
         rule.onNodeWithText("Catch Honesty").assertIsDisplayed()
 
-        // Export PDF, verify PdfPreview, press back, verify Results remains visible without crash
         rule.onNodeWithText("Export 1-Tap A4 Doctor PDF").performScrollTo().performClick()
         rule.waitUntil(timeoutMillis = 10_000L) {
             rule.onAllNodesWithText("Share A4 PDF").fetchSemanticsNodes().isNotEmpty()
