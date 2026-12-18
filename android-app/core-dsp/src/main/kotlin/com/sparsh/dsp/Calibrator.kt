@@ -14,7 +14,7 @@ import kotlin.math.sqrt
 
 class SweepCapture(
     val ring: ImuRing,
-    val pulseOnNs: LongArray // length 8, corresponding to ClinicalConstants.SWEEP_AMPS
+    val pulseOnNs: LongArray // length 8, corresponding to sweepAmps (default ClinicalConstants.SWEEP_AMPS)
 )
 
 /**
@@ -137,12 +137,13 @@ class Calibrator(
         driver: LraDriverMode,
         targetFreqHz: Float,
         nowMs: Long,
-        calibrationId: String = UUID.randomUUID().toString()
+        calibrationId: String = UUID.randomUUID().toString(),
+        sweepAmps: IntArray = ClinicalConstants.SWEEP_AMPS
     ): Outcome<CalibrationProfile> {
         if (driver == LraDriverMode.UNSUPPORTED) {
             return Outcome.Unavailable("LRA_UNSUPPORTED")
         }
-        if (capture.pulseOnNs.size != ClinicalConstants.SWEEP_AMPS.size) {
+        if (!isValidSweepAmps(sweepAmps) || capture.pulseOnNs.size != sweepAmps.size) {
             return Outcome.Unavailable("CAL_INVALID_SWEEP")
         }
         val ring = capture.ring
@@ -233,7 +234,8 @@ class Calibrator(
             targetFreqHz = targetFreqHz,
             nowMs = nowMs,
             calibrationId = calibrationId,
-            actuatorLatencyMs = latencyMs
+            actuatorLatencyMs = latencyMs,
+            sweepAmps = sweepAmps
         )
     }
 
@@ -250,11 +252,12 @@ class Calibrator(
         targetFreqHz: Float,
         nowMs: Long,
         calibrationId: String = UUID.randomUUID().toString(),
-        actuatorLatencyMs: Float = 0f
+        actuatorLatencyMs: Float = 0f,
+        sweepAmps: IntArray = ClinicalConstants.SWEEP_AMPS
     ): Outcome<CalibrationProfile> {
         if (driver == LraDriverMode.UNSUPPORTED) return Outcome.Unavailable("LRA_UNSUPPORTED")
         if (!fsHz.isFinite() || fsHz < 100f) return Outcome.Unavailable("CAL_LOW_IMU_RATE")
-        if (rawG.size != 8) return Outcome.Unavailable("CAL_INVALID_SWEEP")
+        if (rawG.size != 8 || !isValidSweepAmps(sweepAmps)) return Outcome.Unavailable("CAL_INVALID_SWEEP")
         if (!rawG[7].isFinite() || rawG[7] < ClinicalConstants.MIN_G_FREE_255) {
             return Outcome.Retry("CAL_WEAK_ACTUATOR")
         }
@@ -263,7 +266,7 @@ class Calibrator(
         lutG[0] = 0f
         pavaStrict(lutG, ClinicalConstants.LUT_EPS_G)
 
-        val amps = ClinicalConstants.SWEEP_AMPS.copyOf()
+        val amps = sweepAmps.copyOf()
         val nf = max(noiseFloorG.toDouble(), 1e-9)
 
         var deadzoneIdx = 7
@@ -384,6 +387,14 @@ class Calibrator(
     }
 
     companion object {
+        fun isValidSweepAmps(sweepAmps: IntArray): Boolean {
+            if (sweepAmps.size != 8 || sweepAmps[0] != 0 || sweepAmps[7] != 255) return false
+            for (i in 1 until sweepAmps.size) {
+                if (sweepAmps[i] <= sweepAmps[i - 1]) return false
+            }
+            return true
+        }
+
         fun pavaStrict(values: FloatArray, eps: Float = ClinicalConstants.LUT_EPS_G) {
             val n = values.size
             if (n <= 1) return

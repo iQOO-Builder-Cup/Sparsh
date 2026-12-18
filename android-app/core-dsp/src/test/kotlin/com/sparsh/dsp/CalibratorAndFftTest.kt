@@ -205,14 +205,63 @@ class CalibratorAndFftTest {
         assertTrue(resComp.dynamicRangeDb in 7.0f..9.0f, "got ${resComp.dynamicRangeDb}")
     }
 
-    private fun buildSyntheticSweep(gyroMag: Float, startupDelayMs: Long = 0L): SweepCapture {
+    @Test
+    @DisplayName("UT-CAL-10 Low-amp zoom sweep LUT, RMX3990 honesty gate, and sweep validation")
+    fun utCal10() {
+        val cal = Calibrator()
+        // Real RMX3990 default-sweep trace (drRatio ~1.747 < 1.8) MUST still reject honestly
+        val rmxDefault = floatArrayOf(0f, 0.0652f, 0.1003f, 0.0983f, 0.1092f, 0.1132f, 0.1169f, 0.1139f)
+        val rejDefault = cal.buildProfileFromRaw(
+            rmxDefault, 0.0010f, 405.1f, 0.02f, 172.47f, "RMX3990", 36, LraDriverMode.LEGACY_AMP_CONTROL, 180f, 1000L
+        )
+        assertTrue(rejDefault is Outcome.Unavailable && rejDefault.code == "CAL_FLAT_ACTUATOR")
+
+        // Low-amp zoom sweep resolves 3..45 weak-to-strong region cleanly
+        val lowAmp = ClinicalConstants.LOW_AMP_SWEEP_AMPS
+        val zoomRaw = floatArrayOf(0f, 0.020f, 0.032f, 0.046f, 0.060f, 0.075f, 0.100f, 0.114f)
+        val okZoom = (cal.buildProfileFromRaw(
+            zoomRaw, 0.0010f, 405.1f, 0.02f, 172.5f, "RMX3990", 36, LraDriverMode.LEGACY_AMP_CONTROL, 180f, 1000L, sweepAmps = lowAmp
+        ) as Outcome.Ok).value
+        assertEquals(3, okZoom.deadzoneAmpMin)
+        assertTrue(okZoom.lutAmps.contentEquals(lowAmp))
+        assertTrue(Calibrator.lutGToAmp(okZoom, 0.046f) in 9..11)
+        assertTrue(Calibrator.lutAmpToG(okZoom, 16) in 0.055f..0.065f)
+        assertTrue(okZoom.dynamicRangeDb > 14f)
+
+        // Compressed low-amp zoom (< 3.5x) keeps WARN_COMPRESSED_RANGE
+        val zoomComp = floatArrayOf(0f, 0.045f, 0.055f, 0.065f, 0.075f, 0.085f, 0.100f, 0.114f)
+        val okComp = (cal.buildProfileFromRaw(
+            zoomComp, 0.0010f, 405.1f, 0.02f, 172.5f, "RMX3990", 36, LraDriverMode.LEGACY_AMP_CONTROL, 180f, 1000L, sweepAmps = lowAmp
+        ) as Outcome.Ok).value
+        assertTrue((okComp.warningFlags and ClinicalConstants.WARN_COMPRESSED_RANGE) != 0)
+
+        // Invalid sweep arrays are rejected
+        val badNonMono = intArrayOf(0, 10, 8, 20, 40, 80, 120, 255)
+        val badRes = cal.buildProfileFromRaw(
+            zoomRaw, 0.0010f, 400f, 0.01f, 172.5f, "RMX3990", 36, LraDriverMode.LEGACY_AMP_CONTROL, 180f, 1000L, sweepAmps = badNonMono
+        )
+        assertTrue(badRes is Outcome.Unavailable && badRes.code == "CAL_INVALID_SWEEP")
+
+        // Full analyze() path with synthetic LOW_AMP_SWEEP_AMPS capture
+        val zoomCap = buildSyntheticSweep(gyroMag = 0.05f, sweepAmps = lowAmp)
+        val analyzed = (cal.analyze(
+            zoomCap, "RMX3990", 36, LraDriverMode.LEGACY_AMP_CONTROL, 180f, 1000L, sweepAmps = lowAmp
+        ) as Outcome.Ok).value
+        assertTrue(analyzed.lutAmps.contentEquals(lowAmp))
+        assertTrue(analyzed.lutGrms[7] > analyzed.lutGrms[1])
+    }
+
+    private fun buildSyntheticSweep(
+        gyroMag: Float,
+        startupDelayMs: Long = 0L,
+        sweepAmps: IntArray = ClinicalConstants.SWEEP_AMPS
+    ): SweepCapture {
         val ring = ImuRing(4096)
         val fs = 400.0
         val dtNs = (1e9 / fs).toLong()
-        val pulseOn = LongArray(8)
-        val amps = ClinicalConstants.SWEEP_AMPS
+        val pulseOn = LongArray(sweepAmps.size)
         val startNs = 1_000_000_000L
-        for (slot in 0 until 8) {
+        for (slot in sweepAmps.indices) {
             pulseOn[slot] = startNs + (200L + slot * 240L) * 1_000_000L
         }
         val delayNs = startupDelayMs * 1_000_000L
@@ -220,9 +269,9 @@ class CalibratorAndFftTest {
         for (i in 0 until totalSamples) {
             val tNs = startNs + i * dtNs
             var gAmp = 0.0
-            for (slot in 1 until 8) {
+            for (slot in 1 until sweepAmps.size) {
                 if (tNs >= pulseOn[slot] + delayNs && tNs < pulseOn[slot] + 140_000_000L) {
-                    gAmp = (amps[slot] / 255.0) * 0.45
+                    gAmp = (sweepAmps[slot] / 255.0) * 0.45
                 }
             }
             val ax = (gAmp * sqrt(2.0) * ClinicalConstants.G0_MS2 * sin(2.0 * PI * 170.0 * (i / fs))).toFloat()

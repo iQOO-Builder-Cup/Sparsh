@@ -28,6 +28,7 @@ object ClinicalConstants {
     const val FFT_N: Int = 256
     const val BAND_FLOOR_HZ: Double = 20.0
     val SWEEP_AMPS: IntArray = intArrayOf(0, 20, 45, 80, 120, 165, 210, 255)
+    val LOW_AMP_SWEEP_AMPS: IntArray = intArrayOf(0, 3, 6, 10, 16, 24, 45, 255)
     const val SWEEP_ON_MS: Int = 140
     const val SWEEP_OFF_MS: Int = 100
     const val SWEEP_TRIM_MS: Int = 20
