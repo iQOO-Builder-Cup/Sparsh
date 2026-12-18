@@ -1,0 +1,342 @@
+package com.sparsh.app.ui.intake
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.sparsh.app.AppContainer
+import com.sparsh.app.R
+import com.sparsh.app.ui.common.AnimatedExamBanner
+import com.sparsh.app.ui.common.ClinicalActionButton
+import com.sparsh.app.ui.common.SparshCard
+import com.sparsh.app.ui.common.SparshTopBar
+import com.sparsh.app.ui.theme.LocalSparshColors
+import com.sparsh.dsp.DnsSymptomChecker
+import com.sparsh.dsp.IdrsCalculator
+import com.sparsh.dsp.ProfileValidator
+import com.sparsh.dsp.model.DnsSymptoms
+import com.sparsh.dsp.model.IdrsBand
+import com.sparsh.dsp.model.PatientProfile
+import kotlinx.coroutines.launch
+import java.util.Locale
+
+@Composable
+fun IntakeScreen(
+    container: AppContainer,
+    onOpenHud: () -> Unit,
+    onBack: () -> Unit,
+    onProceedCalibration: () -> Unit
+) {
+    val c = LocalSparshColors.current
+    val scope = rememberCoroutineScope()
+    val session by container.session.collectAsState()
+    val lang by container.settings.preferredLangFlow.collectAsState()
+
+    var baseProfile by remember { mutableStateOf<PatientProfile?>(null) }
+    var ageText by remember { mutableStateOf("54") }
+    var sex by remember { mutableStateOf("M") }
+    var waistInput by remember { mutableStateOf("94") }
+    var useInches by remember { mutableStateOf(false) }
+    var activityPts by remember { mutableIntStateOf(20) }
+    var familyPts by remember { mutableIntStateOf(10) }
+    var isKnownDiabetic by remember { mutableStateOf(false) }
+
+    var pad by remember { mutableStateOf(false) }
+    var deformity by remember { mutableStateOf(false) }
+    var priorUlcer by remember { mutableStateOf(false) }
+    var esrd by remember { mutableStateOf(false) }
+
+    var dnsNumbness by remember { mutableStateOf(false) }
+    var dnsTingling by remember { mutableStateOf(false) }
+    var dnsBurning by remember { mutableStateOf(false) }
+    var dnsSore by remember { mutableStateOf(false) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(session.profileId) {
+        val pid = session.profileId ?: return@LaunchedEffect
+        val loaded = container.reports.getProfile(pid) ?: return@LaunchedEffect
+        baseProfile = loaded
+        ageText = loaded.ageYears.toString()
+        sex = loaded.sex
+        waistInput = String.format(Locale.US, "%.0f", loaded.waistCm)
+        useInches = false
+        activityPts = loaded.activityLevel
+        familyPts = loaded.familyHistoryPts
+        isKnownDiabetic = loaded.isKnownDiabetic
+        pad = loaded.hasKnownPadOrClaudication
+        deformity = loaded.hasVisibleFootDeformity
+        priorUlcer = loaded.hasPriorUlcerOrAmputation
+        esrd = loaded.hasEndStageRenalDisease
+        dnsNumbness = loaded.dnsSymptoms.hasNumbness
+        dnsTingling = loaded.dnsSymptoms.hasTingling
+        dnsBurning = loaded.dnsSymptoms.hasBurningOrNightPain
+        dnsSore = loaded.dnsSymptoms.hasActiveFootSore
+    }
+
+    val ageVal = (ageText.toIntOrNull() ?: 50).coerceIn(18, 110)
+    val waistCmVal = remember(waistInput, useInches) {
+        val raw = waistInput.toFloatOrNull() ?: 90f
+        if (useInches) IdrsCalculator.inchesToCm(raw) else raw
+    }.coerceIn(45f, 200f)
+
+    val liveIdrs = remember(ageVal, sex, waistCmVal, activityPts, familyPts) {
+        IdrsCalculator.score(ageVal, sex, waistCmVal, activityPts, familyPts)
+    }
+    val liveBand = remember(liveIdrs) { IdrsCalculator.band(liveIdrs) }
+    val dnsDraft = remember(dnsNumbness, dnsTingling, dnsBurning, dnsSore) {
+        DnsSymptoms(dnsNumbness, dnsTingling, dnsBurning, dnsSore)
+    }
+
+    Scaffold(
+        containerColor = c.bg,
+        topBar = {
+            SparshTopBar(
+                title = stringResource(R.string.intake_title),
+                profileLabel = baseProfile?.displayName,
+                lang = lang,
+                onOpenHud = onOpenHud,
+                onBack = onBack
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            SparshCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Already Diagnosed with Diabetes?", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+                        Text(
+                            text = if (isKnownDiabetic) stringResource(R.string.intake_idrs_known) else "No / Unknown — IDRS prompts confirmatory HbA1c if High",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = c.textSecondary
+                        )
+                    }
+                    Switch(checked = isKnownDiabetic, onCheckedChange = { isKnownDiabetic = it })
+                }
+            }
+
+            // MDRF IDRS Card
+            SparshCard {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.intake_idrs_prompt),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = c.textPrimary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        val bandColor = when (liveBand) {
+                            IdrsBand.LOW -> c.emerald
+                            IdrsBand.MODERATE -> c.amber
+                            IdrsBand.HIGH -> c.coral
+                        }
+                        Surface(
+                            color = bandColor.copy(alpha = 0.16f),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, bandColor)
+                        ) {
+                            Text(
+                                text = "IDRS $liveIdrs/100 · ${liveBand.name}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = bandColor,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = ageText,
+                            onValueChange = { ageText = it.filter(Char::isDigit).take(3); errorMsg = null },
+                            label = { Text("Age (18–110)") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = waistInput,
+                            onValueChange = { waistInput = it.filter { ch -> ch.isDigit() || ch == '.' }.take(5); errorMsg = null },
+                            label = { Text(if (useInches) "Waist (in)" else "Waist (cm)") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = sex == "M", onClick = { sex = "M" }, label = { Text("Male") })
+                        FilterChip(selected = sex == "F", onClick = { sex = "F" }, label = { Text("Female") })
+                        FilterChip(
+                            selected = useInches,
+                            onClick = {
+                                val raw = waistInput.toFloatOrNull()
+                                if (raw != null) {
+                                    val converted = if (!useInches) raw / 2.54f else raw * 2.54f
+                                    waistInput = String.format(Locale.US, "%.1f", converted)
+                                }
+                                useInches = !useInches
+                            },
+                            label = { Text(if (useInches) "Unit: inches" else "Unit: cm") }
+                        )
+                    }
+
+                    Text("Physical Activity", style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(0 to "Vigorous", 10 to "Moderate", 20 to "Mild", 30 to "Sedentary").forEach { (pts, lbl) ->
+                            FilterChip(
+                                selected = activityPts == pts,
+                                onClick = { activityPts = pts },
+                                label = { Text(lbl, style = MaterialTheme.typography.labelSmall) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    Text("Family History of Diabetes", style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(0 to "None", 10 to "One parent", 20 to "Both").forEach { (pts, lbl) ->
+                            FilterChip(
+                                selected = familyPts == pts,
+                                onClick = { familyPts = pts },
+                                label = { Text(lbl, style = MaterialTheme.typography.labelSmall) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 4 IWGDF Foot-History Checkboxes
+            SparshCard {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.intake_foot_history), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+                    CheckRow("Leg pain on walking / known PAD", pad) { pad = it }
+                    CheckRow("Visible foot deformity or hammertoes", deformity) { deformity = it }
+                    CheckRow("Prior foot ulcer or amputation", priorUlcer) { priorUlcer = it }
+                    CheckRow("End-stage renal disease (dialysis)", esrd) { esrd = it }
+                }
+            }
+
+            // 4 DNS Symptom Override Checkboxes
+            SparshCard(borderColor = if (DnsSymptomChecker.hasAnyActiveSymptom(dnsDraft)) c.coral else c.border) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.intake_dns_symptoms), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+                    Text(stringResource(R.string.intake_dns_note), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+                    CheckRow("Foot numbness", dnsNumbness) { dnsNumbness = it }
+                    CheckRow("Tingling or pins-and-needles", dnsTingling) { dnsTingling = it }
+                    CheckRow("Burning or aching pain at night", dnsBurning) { dnsBurning = it }
+                    CheckRow("Active unhealed foot sore or blister", dnsSore) { dnsSore = it }
+
+                    AnimatedExamBanner(visible = DnsSymptomChecker.hasAnyActiveSymptom(dnsDraft)) {
+                        Surface(
+                            color = c.coral.copy(alpha = 0.16f),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, c.coral),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "SYMPTOM_OVERRIDE_REVIEW active — report will advise prompt clinician foot exam even if vibration passes.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = c.coral,
+                                modifier = Modifier.padding(10.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            errorMsg?.let { Text(it, color = c.coral, style = MaterialTheme.typography.bodyMedium) }
+
+            ClinicalActionButton(
+                text = stringResource(R.string.intake_continue),
+                onClick = {
+                    val cur = baseProfile ?: return@ClinicalActionButton
+                    val rawAge = ageText.toIntOrNull() ?: 0
+                    val rawWaist = waistInput.toFloatOrNull()?.let { if (useInches) IdrsCalculator.inchesToCm(it) else it } ?: 0f
+                    val updated = cur.copy(
+                        ageYears = rawAge,
+                        sex = sex,
+                        waistCm = rawWaist,
+                        activityLevel = activityPts,
+                        familyHistoryPts = familyPts,
+                        isKnownDiabetic = isKnownDiabetic,
+                        hasKnownPadOrClaudication = pad,
+                        hasVisibleFootDeformity = deformity,
+                        hasPriorUlcerOrAmputation = priorUlcer,
+                        hasEndStageRenalDisease = esrd,
+                        dnsSymptoms = dnsDraft
+                    )
+                    val errors = ProfileValidator.validate(updated)
+                    if (errors.isNotEmpty()) {
+                        errorMsg = "Check age (18–110) and waist (45–200 cm): ${errors.joinToString()}"
+                        return@ClinicalActionButton
+                    }
+                    scope.launch {
+                        container.reports.saveProfile(updated)
+                        onProceedCalibration()
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun CheckRow(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(checked = checked, onCheckedChange = onCheckedChange)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = LocalSparshColors.current.textPrimary,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}

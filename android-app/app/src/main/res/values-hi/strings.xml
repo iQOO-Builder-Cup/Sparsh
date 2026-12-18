@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">स्पर्श (Sparsh)</string>
+    <string name="app_subtitle">पॉकेट बायोथिसियोमीटर और संतुलन स्क्रीनर</string>
+
+    <string name="clinical_disclaimer_full">डायबिटीज़ की पुष्टि रक्त जाँच से होती है। स्पर्श कंपन संवेदना, संतुलन और पैर के जोखिम की ऑफ़लाइन स्क्रीनिंग व ट्रेंड टूल है — यह चिकित्सीय निदान नहीं है।</string>
+
+    <string name="cd_back">वापस जाएँ</string>
+    <string name="cd_open_hud">टेलीमेट्री HUD खोलें</string>
+
+    <string name="home_title">स्पर्श कोर स्क्रीनर</string>
+    <string name="home_start_full">90 सेकंड पूर्ण जाँच शुरू करें</string>
+    <string name="home_start_demo">30 सेकंड फ़िंगरटिप स्टेज डेमो</string>
+    <string name="home_posture_label">कंपन जाँच मुद्रा</string>
+    <string name="posture_floor_rest">फ़्लोर-रेस्ट (घर पर पैर जाँच)</string>
+    <string name="posture_corner_touch">कॉर्नर-टच (स्टेज डेमो)</string>
+    <string name="masking_earphones_active">ईयरफ़ोन: पिंक-नॉइज़ मास्किंग तैयार</string>
+    <string name="masking_quiet_room">ईयरफ़ोन नहीं: शांत कमरे में जाँच करें (स्पीकर बंद)</string>
+    <string name="erm_guard_title">हार्डवेयर सीमा: कैलिब्रेशन समर्थित नहीं</string>
+    <string name="erm_guard_body">इस फ़ोन में एम्पलीट्यूड-नियंत्रित LRA मोटर नहीं है। पूरी जाँच देखने के लिए HUD में Replay मोड चालू करें।</string>
+    <string name="erm_switch_replay">रीप्ले मोड चालू करें</string>
+    <string name="home_add_profile">+ नई प्रोफ़ाइल जोड़ें</string>
+    <string name="home_last_report">ताज़ा रिपोर्ट</string>
+    <string name="home_no_reports">इस प्रोफ़ाइल के लिए अभी कोई जाँच दर्ज नहीं है।</string>
+    <string name="home_consent_text">100% ऑफ़लाइन: 0 बाइट्स बाहर भेजे जाते हैं। सभी डेटा व ऑडियो नोट केवल फ़ोन में रहते हैं।</string>
+
+    <string name="intake_title">क्लिनिकल और जोखिम जानकारी</string>
+    <string name="intake_idrs_known">ज्ञात डायबिटीज़: MDRF IDRS रिकॉर्ड हेतु सहेजा गया</string>
+    <string name="intake_idrs_prompt">MDRF भारतीय डायबिटीज़ जोखिम स्कोर (IDRS)</string>
+    <string name="intake_foot_history">IWGDF पैर का इतिहास</string>
+    <string name="intake_dns_symptoms">सक्रिय न्यूरोपैथी लक्षण (DNS 4-जाँच)</string>
+    <string name="intake_dns_note">किसी भी लक्षण पर कंपन स्कोर सामान्य होने पर भी SYMPTOM_OVERRIDE_REVIEW अलर्ट सक्रिय होगा।</string>
+    <string name="intake_continue">सहेजें और कैलिब्रेशन शुरू करें</string>
+
+    <string name="cal_title">2 सेकंड LRA–IMU कैलिब्रेशन</string>
+    <string name="cal_reuse_title">वैध कैलिब्रेशन सहेजा हुआ है (&lt; 24 घंटे)</string>
+    <string name="cal_start">2 सेकंड कैलिब्रेशन चलाएँ</string>
+    <string name="cal_recalibrate">दोबारा कैलिब्रेट करें</string>
+    <string name="cal_proceed">संवेदना जाँच पर आगे बढ़ें</string>
+
+    <string name="sensory_title">कंपन संवेदना सीमा जाँच</string>
+    <string name="sensory_yes">हाँ — कंपन महसूस हुआ (Vol +)</string>
+    <string name="sensory_no">नहीं — कुछ महसूस नहीं (Vol -)</string>
+    <string name="sensory_overdamped">ज़्यादा दबाव पड़ रहा है — फ़ोन को हल्के से छूने दें।</string>
+    <string name="sensory_free_air">फ़ोन त्वचा से ठीक से नहीं छू रहा — हल्के संपर्क में रखें।</string>
+    <string name="sensory_resume">संपर्क तैयार — आगे बढ़ें</string>
+    <string name="sensory_skip">संवेदना चरण छोड़ें</string>
+    <string name="sensory_voice_toggle">ऑफ़लाइन आवाज़ से उत्तर (हाँ / नहीं)</string>
+
+    <string name="romberg_title">रॉमबर्ग संतुलन जाँच</string>
+    <string name="romberg_paired_btn">15s आँखें खुली + 15s आँखें बंद जाँच शुरू करें</string>
+    <string name="romberg_ec_btn">15s केवल आँखें बंद त्वरित डेमो</string>
+    <string name="romberg_skip_btn">छोड़ें (खड़े होने में असुविधा)</string>
+    <string name="romberg_switch_msg">आँखें खुली चरण पूरा। अब धीरे से आँखें बंद करें — अगला चरण शुरू होगा।</string>
+    <string name="romberg_continue">परिणाम देखें</string>
+    <string name="romberg_retry">संतुलन जाँच फिर से करें</string>
+
+    <string name="results_title">स्क्रीनिंग सारांश</string>
+    <string name="results_add_balance">संतुलन जाँच जोड़ें</string>
+    <string name="results_export_pdf">1-टैप A4 डॉक्टर PDF बनाएँ</string>
+    <string name="results_copilot_title">ऑफ़लाइन AI देखभाल सहायक (Gemma 3n E2B)</string>
+    <string name="results_run_ai">ऑन-डिवाइस AI से सलाह सँवारें</string>
+    <string name="results_read_aloud">देखभाल योजना सुनें</string>
+    <string name="results_ptt_hold">20s लक्षण नोट रिकॉर्ड करें (केवल RAM में)</string>
+    <string name="results_ptt_stop">रिकॉर्डिंग रोकें</string>
+
+    <string name="pdf_title">A4 डॉक्टर रिपोर्ट पूर्वावलोकन</string>
+    <string name="pdf_share">A4 PDF साझा करें</string>
+
+    <string name="ring_sensitivity">संवेदना</string>
+    <string name="ring_balance">संतुलन</string>
+    <string name="ring_honesty">ईमानदारी</string>
+    <string name="ring_balance_not_run">छोड़ा गया</string>
+    <string name="state_skipped_short">छोड़ा</string>
+
+    <string name="tier_0_title">IWGDF स्तर 0 · अति निम्न जोखिम</string>
+    <string name="tier_1_title">IWGDF स्तर 1 · निम्न जोखिम</string>
+    <string name="tier_2_title">IWGDF स्तर 2 · मध्यम जोखिम</string>
+    <string name="tier_3_title">IWGDF स्तर 3 · उच्च जोखिम</string>
+
+    <string name="hud_title">जज सिलिकॉन टेलीमेट्री HUD</string>
+    <string name="trace_collector_title">रॉ IMU व LRA ट्रेस कलेक्टर</string>
+</resources>

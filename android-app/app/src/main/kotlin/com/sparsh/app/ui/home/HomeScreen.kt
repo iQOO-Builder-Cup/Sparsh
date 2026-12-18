@@ -1,0 +1,422 @@
+package com.sparsh.app.ui.home
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.sparsh.app.AppContainer
+import com.sparsh.app.R
+import com.sparsh.app.ui.common.AnimatedExamBanner
+import com.sparsh.app.ui.common.ClinicalActionButton
+import com.sparsh.app.ui.common.ClinicalDisclaimerStrip
+import com.sparsh.app.ui.common.ClinicalSecondaryButton
+import com.sparsh.app.ui.common.SparshCard
+import com.sparsh.app.ui.common.SparshTopBar
+import com.sparsh.app.ui.common.TierBadge
+import com.sparsh.app.ui.theme.LocalSparshColors
+import com.sparsh.dsp.ProfileValidator
+import com.sparsh.dsp.model.AcousticMaskingState
+import com.sparsh.dsp.model.DnsSymptoms
+import com.sparsh.dsp.model.ExamPosture
+import com.sparsh.dsp.model.ExamSite
+import com.sparsh.dsp.model.PatientProfile
+import com.sparsh.dsp.model.ScreeningReport
+import com.sparsh.sensors.DeviceTier
+import com.sparsh.vault.SampleHistorySeeder
+import kotlinx.coroutines.launch
+import java.util.Locale
+import java.util.UUID
+
+@Composable
+fun HomeScreen(
+    container: AppContainer,
+    onOpenHud: () -> Unit,
+    onStartIntake: () -> Unit,
+    onStartQuickDemo: (hasCachedCalibration: Boolean) -> Unit,
+    onViewReport: (String) -> Unit
+) {
+    val c = LocalSparshColors.current
+    val scope = rememberCoroutineScope()
+
+    val profiles by container.reports.observeProfiles().collectAsState(initial = emptyList())
+    val activeProfileId by container.settings.activeProfileIdFlow.collectAsState()
+    val sampleHistory by container.settings.sampleHistoryFlow.collectAsState()
+    val replayMode by container.settings.replayModeFlow.collectAsState()
+    val lang by container.settings.preferredLangFlow.collectAsState()
+
+    var selectedSite by remember { mutableStateOf(ExamSite.HALLUX_RIGHT) }
+    var selectedPosture by remember { mutableStateOf(ExamPosture.FLOOR_REST_HOME) }
+    var latestReport by remember { mutableStateOf<ScreeningReport?>(null) }
+    var showAddDialog by remember { mutableStateOf(false) }
+
+    val maskingState = remember(replayMode) { container.maskingController.probeMaskingState() }
+    val showErmBanner = !replayMode && container.capabilities.deviceTier == DeviceTier.ERM_UNSUPPORTED_GUARD
+
+    LaunchedEffect(sampleHistory) {
+        if (sampleHistory) {
+            val existing = container.reports.getProfile(SampleHistorySeeder.SAMPLE_PROFILE_ID)
+            if (existing == null) {
+                SampleHistorySeeder.seed(container.database)
+            }
+        } else {
+            SampleHistorySeeder.clear(container.database)
+        }
+    }
+
+    val activeProfile = remember(profiles, activeProfileId) {
+        profiles.firstOrNull { it.profileId == activeProfileId } ?: profiles.firstOrNull()
+    }
+
+    LaunchedEffect(activeProfile?.profileId) {
+        val pid = activeProfile?.profileId
+        if (pid != null) {
+            container.settings.activeProfileId = pid
+            container.updateSession { it.copy(profileId = pid) }
+            latestReport = container.reports.latestReport(pid)
+        } else {
+            latestReport = null
+        }
+    }
+
+    Scaffold(
+        containerColor = c.bg,
+        topBar = {
+            SparshTopBar(
+                title = stringResource(R.string.home_title),
+                profileLabel = activeProfile?.displayName ?: stringResource(R.string.app_subtitle),
+                lang = lang,
+                onToggleLang = { container.settings.preferredLang = if (lang == "hi") "en" else "hi" },
+                onOpenHud = onOpenHud
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            AnimatedExamBanner(visible = showErmBanner) {
+                SparshCard(borderColor = c.coral, backgroundColor = c.coral.copy(alpha = 0.12f)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = stringResource(R.string.erm_guard_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = c.coral
+                        )
+                        Text(
+                            text = stringResource(R.string.erm_guard_body),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = c.textPrimary
+                        )
+                        ClinicalSecondaryButton(
+                            text = stringResource(R.string.erm_switch_replay),
+                            borderColor = c.coral,
+                            textColor = c.coral,
+                            onClick = { container.settings.replayMode = true }
+                        )
+                    }
+                }
+            }
+
+            // Profile selector row
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                profiles.forEach { prof ->
+                    FilterChip(
+                        selected = prof.profileId == activeProfile?.profileId,
+                        onClick = {
+                            container.settings.activeProfileId = prof.profileId
+                            container.updateSession { it.copy(profileId = prof.profileId) }
+                        },
+                        label = { Text(prof.displayName, style = MaterialTheme.typography.labelLarge) }
+                    )
+                }
+                FilterChip(
+                    selected = false,
+                    onClick = { showAddDialog = true },
+                    label = { Text(stringResource(R.string.home_add_profile), style = MaterialTheme.typography.labelLarge) }
+                )
+            }
+
+            // Primary Exam Card
+            SparshCard {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = stringResource(R.string.home_posture_label),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = c.textPrimary
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = selectedPosture == ExamPosture.FLOOR_REST_HOME,
+                            onClick = { selectedPosture = ExamPosture.FLOOR_REST_HOME },
+                            label = { Text(stringResource(R.string.posture_floor_rest), style = MaterialTheme.typography.labelSmall) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        FilterChip(
+                            selected = selectedPosture == ExamPosture.CORNER_TOUCH_DEMO,
+                            onClick = { selectedPosture = ExamPosture.CORNER_TOUCH_DEMO },
+                            label = { Text(stringResource(R.string.posture_corner_touch), style = MaterialTheme.typography.labelSmall) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = selectedSite == ExamSite.HALLUX_RIGHT,
+                            onClick = { selectedSite = ExamSite.HALLUX_RIGHT },
+                            label = { Text("Right Hallux", style = MaterialTheme.typography.labelLarge) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        FilterChip(
+                            selected = selectedSite == ExamSite.HALLUX_LEFT,
+                            onClick = { selectedSite = ExamSite.HALLUX_LEFT },
+                            label = { Text("Left Hallux", style = MaterialTheme.typography.labelLarge) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    Surface(
+                        color = c.surfaceAlt,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(
+                            1.dp,
+                            if (maskingState == AcousticMaskingState.EARPHONES_ACTIVE) c.emerald else c.border
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = if (maskingState == AcousticMaskingState.EARPHONES_ACTIVE) {
+                                stringResource(R.string.masking_earphones_active)
+                            } else {
+                                stringResource(R.string.masking_quiet_room)
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (maskingState == AcousticMaskingState.EARPHONES_ACTIVE) c.emerald else c.textSecondary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                        )
+                    }
+
+                    ClinicalActionButton(
+                        text = stringResource(R.string.home_start_full),
+                        enabled = !showErmBanner && activeProfile != null,
+                        onClick = {
+                            container.resetExamOutputs(keepCalibration = true)
+                            container.updateSession {
+                                it.copy(
+                                    profileId = activeProfile?.profileId,
+                                    site = selectedSite,
+                                    posture = selectedPosture,
+                                    demoMode = false
+                                )
+                            }
+                            onStartIntake()
+                        }
+                    )
+
+                    ClinicalSecondaryButton(
+                        text = stringResource(R.string.home_start_demo),
+                        enabled = !showErmBanner && activeProfile != null,
+                        borderColor = c.accent,
+                        textColor = c.accent,
+                        onClick = {
+                            scope.launch {
+                                val cached = container.reports.latestValidCalibration()
+                                container.resetExamOutputs(keepCalibration = false)
+                                container.updateSession {
+                                    it.copy(
+                                        profileId = activeProfile?.profileId,
+                                        site = ExamSite.FINGERTIP_DEMO,
+                                        posture = ExamPosture.CORNER_TOUCH_DEMO,
+                                        demoMode = true,
+                                        calibration = cached
+                                    )
+                                }
+                                onStartQuickDemo(cached != null)
+                            }
+                        }
+                    )
+                }
+            }
+
+            // Latest report snapshot
+            SparshCard {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.home_last_report),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = c.textPrimary
+                    )
+                    val rep = latestReport
+                    if (rep == null) {
+                        Text(
+                            text = stringResource(R.string.home_no_reports),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = c.textSecondary
+                        )
+                    } else {
+                        TierBadge(tier = rep.iwgdfTier)
+                        Text(
+                            text = String.format(
+                                Locale.US,
+                                "Threshold: %.1f V-eqv* (%.1f dB · %.3fg) · Honesty %d%% · IDRS %d/100",
+                                rep.sensory.provisionalVeqv,
+                                rep.sensory.isoDb,
+                                rep.sensory.thresholdGrms,
+                                rep.sensory.catchHonestyPct,
+                                rep.idrsScore
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = c.textPrimary,
+                            fontWeight = FontWeight.Medium
+                        )
+                        ClinicalSecondaryButton(
+                            text = "Open Full Report & 6-Month Trend",
+                            onClick = { onViewReport(rep.sessionId) }
+                        )
+                    }
+                }
+            }
+
+            // Local privacy & disclaimer
+            SparshCard(backgroundColor = c.surfaceAlt) {
+                Text(
+                    text = stringResource(R.string.home_consent_text),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = c.textPrimary
+                )
+            }
+            ClinicalDisclaimerStrip()
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+    }
+
+    if (showAddDialog) {
+        AddProfileDialog(
+            defaultLang = lang,
+            onDismiss = { showAddDialog = false },
+            onSave = { profile ->
+                scope.launch {
+                    container.reports.saveProfile(profile)
+                    container.settings.activeProfileId = profile.profileId
+                    showAddDialog = false
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun AddProfileDialog(
+    defaultLang: String,
+    onDismiss: () -> Unit,
+    onSave: (PatientProfile) -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    var ageText by remember { mutableStateOf("50") }
+    var waistText by remember { mutableStateOf("92") }
+    var sex by remember { mutableStateOf("M") }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Create Local Profile") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(24); errorMsg = null },
+                    label = { Text("Name (1–24 chars)") },
+                    singleLine = true
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = ageText,
+                        onValueChange = { ageText = it.filter(Char::isDigit).take(3) },
+                        label = { Text("Age (18–110)") },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = waistText,
+                        onValueChange = { waistText = it.filter { ch -> ch.isDigit() || ch == '.' }.take(5) },
+                        label = { Text("Waist (cm)") },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = sex == "M", onClick = { sex = "M" }, label = { Text("Male") })
+                    FilterChip(selected = sex == "F", onClick = { sex = "F" }, label = { Text("Female") })
+                }
+                errorMsg?.let { Text(it, color = LocalSparshColors.current.coral, style = MaterialTheme.typography.labelSmall) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val draft = PatientProfile(
+                    profileId = UUID.randomUUID().toString(),
+                    displayName = name.trim(),
+                    ageYears = ageText.toIntOrNull() ?: 0,
+                    sex = sex,
+                    waistCm = waistText.toFloatOrNull() ?: 0f,
+                    activityLevel = 20,
+                    familyHistoryPts = 0,
+                    isKnownDiabetic = false,
+                    hasKnownPadOrClaudication = false,
+                    hasVisibleFootDeformity = false,
+                    hasPriorUlcerOrAmputation = false,
+                    hasEndStageRenalDisease = false,
+                    dnsSymptoms = DnsSymptoms(),
+                    preferredLang = defaultLang,
+                    isSampleDemoProfile = false
+                )
+                val errs = ProfileValidator.validate(draft)
+                if (errs.isEmpty()) {
+                    onSave(draft)
+                } else {
+                    errorMsg = "Invalid fields: ${errs.joinToString()}"
+                }
+            }) { Text("Save") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}

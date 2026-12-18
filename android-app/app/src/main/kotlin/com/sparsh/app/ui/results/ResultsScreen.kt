@@ -1,0 +1,503 @@
+package com.sparsh.app.ui.results
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.sparsh.ai.CarePlanRequest
+import com.sparsh.ai.CoPilotEvent
+import com.sparsh.ai.DeterministicCarePlan
+import com.sparsh.app.AppContainer
+import com.sparsh.app.R
+import com.sparsh.app.ui.common.ClinicalActionButton
+import com.sparsh.app.ui.common.ClinicalDisclaimerStrip
+import com.sparsh.app.ui.common.ClinicalSecondaryButton
+import com.sparsh.app.ui.common.SparshCard
+import com.sparsh.app.ui.common.SparshTopBar
+import com.sparsh.app.ui.common.ThreeRingHero
+import com.sparsh.app.ui.common.TierBadge
+import com.sparsh.app.ui.theme.LocalSparshColors
+import com.sparsh.dsp.ClinicalFusion
+import com.sparsh.dsp.DnsSymptomChecker
+import com.sparsh.dsp.model.ExamSite
+import com.sparsh.dsp.model.FusionInputs
+import com.sparsh.dsp.model.Outcome
+import com.sparsh.dsp.model.PatientProfile
+import com.sparsh.dsp.model.PriorExam
+import com.sparsh.dsp.model.ScreeningReport
+import com.sparsh.dsp.model.SensoryExamResult
+import com.sparsh.dsp.model.TrendPoint
+import kotlinx.coroutines.launch
+import java.util.Locale
+import java.util.UUID
+
+private val SYMPTOM_CHIPS = listOf(
+    "Pins & needles",
+    "Burning at night",
+    "Numbness",
+    "Cold feet",
+    "Foot swelling"
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ResultsScreen(
+    container: AppContainer,
+    viewSessionId: String?,
+    onOpenHud: () -> Unit,
+    onBackHome: () -> Unit,
+    onAddBalance: () -> Unit,
+    onOpenPdfPreview: () -> Unit
+) {
+    val c = LocalSparshColors.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val lang by container.settings.preferredLangFlow.collectAsState()
+    val session by container.session.collectAsState()
+
+    var report by remember { mutableStateOf<ScreeningReport?>(null) }
+    var profile by remember { mutableStateOf<PatientProfile?>(null) }
+    var trend by remember { mutableStateOf<List<TrendPoint>>(emptyList()) }
+
+    var selectedChips by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var recordedWav by remember { mutableStateOf<ByteArray?>(null) }
+    var isRecordingAudio by remember { mutableStateOf(false) }
+    var aiStatusText by remember { mutableStateOf<String?>(null) }
+    var aiStreamingText by remember { mutableStateOf<String?>(null) }
+    var isGeneratingAi by remember { mutableStateOf(false) }
+    var ttsNote by remember { mutableStateOf<String?>(null) }
+    var pdfBusy by remember { mutableStateOf(false) }
+    var pdfError by remember { mutableStateOf<String?>(null) }
+
+    val micPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            when (val res = container.audioRecorder.start()) {
+                is Outcome.Ok -> {
+                    isRecordingAudio = true
+                    aiStatusText = "Recording symptom note (max 20s, RAM only)…"
+                }
+                is Outcome.Retry -> aiStatusText = "Audio busy (${res.code})"
+                is Outcome.Unavailable -> aiStatusText = "Microphone unavailable: ${res.code}"
+            }
+        } else {
+            aiStatusText = "Microphone permission declined — text chips work offline."
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            runCatching { container.audioRecorder.stop() }
+            runCatching { container.offlineTts.stop() }
+        }
+    }
+
+    // 2-Phase Barrier + Deterministic Clinical Safety Firewall before any Phase B UI or VLM runs
+    LaunchedEffect(viewSessionId) {
+        container.lifecycle.closePhaseA {
+            container.releasePhaseAHardware()
+        }
+        if (viewSessionId != null) {
+            val loaded = container.reports.reportById(viewSessionId)
+            if (loaded != null) {
+                report = loaded
+                profile = container.reports.getProfile(loaded.profileId)
+                trend = container.reports.trendSnapshot(loaded.profileId)
+                container.updateSession { it.copy(activeReport = loaded, activeReportId = loaded.sessionId) }
+            }
+            return@LaunchedEffect
+        }
+
+        val currentSess = container.session.value
+        val pid = currentSess.profileId ?: container.settings.activeProfileId ?: return@LaunchedEffect
+        val loadedProfile = container.reports.getProfile(pid) ?: return@LaunchedEffect
+        profile = loadedProfile
+
+        val nowMs = System.currentTimeMillis()
+        val sensory = currentSess.sensory ?: SensoryExamResult.incomplete(
+            site = currentSess.site,
+            posture = currentSess.posture
+        )
+        val existingTrend = container.reports.trendSnapshot(pid, nowMs)
+        val prior = existingTrend.map {
+            PriorExam(it.timestampMs, it.provisionalVeqv, ExamSite.HALLUX_RIGHT, it.reliabilityGrade, it.isSampleRecord)
+        }
+        val fusionInputs = FusionInputs(
+            profile = loadedProfile,
+            sensory = sensory,
+            romberg = currentSess.romberg,
+            priorExams = prior,
+            nowMs = nowMs
+        )
+        val core = ClinicalFusion.evaluate(fusionInputs)
+        val templatePlan = DeterministicCarePlan.render(core, core.borderlineSensory)
+        val calJson = currentSess.calibration?.let { container.calibrationSummaryJson(it) } ?: "{}"
+        val sid = UUID.randomUUID().toString()
+        val assembled = ClinicalFusion.assemble(
+            sessionId = sid,
+            inputs = fusionInputs,
+            core = core,
+            carePlan = templatePlan,
+            calibrationSummaryJson = calJson,
+            telemetrySnapshotJson = container.telemetry.state.value.toCompactJson(),
+            symptomChips = emptyList()
+        )
+        if (assembled is Outcome.Ok) {
+            val built = assembled.value
+            container.reports.insertReport(built)
+            report = built
+            trend = container.reports.trendSnapshot(pid, nowMs)
+            container.updateSession { it.copy(activeReport = built, activeReportId = built.sessionId) }
+        }
+    }
+
+    Scaffold(
+        containerColor = c.bg,
+        topBar = {
+            SparshTopBar(
+                title = stringResource(R.string.results_title),
+                profileLabel = profile?.displayName,
+                lang = lang,
+                onToggleLang = { container.settings.preferredLang = if (lang == "hi") "en" else "hi" },
+                onOpenHud = onOpenHud,
+                onBack = onBackHome
+            )
+        }
+    ) { innerPadding ->
+        val rep = report
+        if (rep == null) {
+            Column(modifier = Modifier.fillMaxSize().padding(innerPadding).padding(16.dp)) {
+                Text("Assembling deterministic screening report…", style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
+            }
+            return@Scaffold
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            TierBadge(tier = rep.iwgdfTier)
+
+            SparshCard {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ThreeRingHero(sensory = rep.sensory, romberg = rep.romberg)
+                    Text(
+                        text = String.format(
+                            Locale.US,
+                            "Threshold: %.4fg RMS · %.2f μm · %.1f dB · 95%% CI [%.1f, %.1f] V-eqv* · Reliability: %s",
+                            rep.sensory.thresholdGrms,
+                            rep.sensory.estimatedDisplacementUm,
+                            rep.sensory.isoDb,
+                            rep.sensory.ci95LowVeqv,
+                            rep.sensory.ci95HighVeqv,
+                            rep.sensory.reliabilityGrade.name
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = c.textPrimary
+                    )
+                    Text(
+                        text = "Unvalidated provisional V-eqv index (pending OPD biothesiometer study); raw physical threshold shown in g RMS, μm & ISO dB.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = c.textSecondary
+                    )
+                }
+            }
+
+            if (session.demoMode && rep.romberg == null && viewSessionId == null) {
+                ClinicalSecondaryButton(
+                    text = stringResource(R.string.results_add_balance),
+                    borderColor = c.accent,
+                    textColor = c.accent,
+                    onClick = onAddBalance
+                )
+            }
+
+            // Discordance & Safety Flags
+            if (rep.discordanceFlags.isNotEmpty() || DnsSymptomChecker.hasAnyActiveSymptom(rep.dnsSymptoms)) {
+                SparshCard(borderColor = c.amber, backgroundColor = c.amber.copy(alpha = 0.10f)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Clinical Safety Flags (${rep.discordanceFlags.size})", style = MaterialTheme.typography.titleMedium, color = c.amber)
+                        rep.discordanceFlags.forEach { flag ->
+                            val desc = if (lang == "hi") ClinicalFusion.flagTextHi(flag) else ClinicalFusion.flagTextEn(flag)
+                            Text("• [$flag] $desc", style = MaterialTheme.typography.bodyMedium, color = c.textPrimary)
+                        }
+                    }
+                }
+            }
+
+            // 6-Month Longitudinal Trend Chart
+            if (trend.isNotEmpty()) {
+                SparshCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("6-Month Hallux Sensitivity Trend (${trend.size} visits)", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+                        TrendSparkline(points = trend, modifier = Modifier.fillMaxWidth().height(110.dp))
+                    }
+                }
+            }
+
+            // Offline Multimodal Co-Pilot Card
+            SparshCard {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(stringResource(R.string.results_copilot_title), style = MaterialTheme.typography.titleMedium, color = c.textPrimary, modifier = Modifier.weight(1f))
+                        Surface(
+                            color = c.surfaceAlt,
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, c.border)
+                        ) {
+                            Text(
+                                text = rep.carePlanSource,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = c.accent,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        SYMPTOM_CHIPS.forEach { chip ->
+                            FilterChip(
+                                selected = chip in selectedChips,
+                                onClick = {
+                                    selectedChips = if (chip in selectedChips) selectedChips - chip else selectedChips + chip
+                                },
+                                label = { Text(chip, style = MaterialTheme.typography.labelSmall) }
+                            )
+                        }
+                    }
+
+                    ClinicalSecondaryButton(
+                        text = if (isRecordingAudio) stringResource(R.string.results_ptt_stop) else stringResource(R.string.results_ptt_hold),
+                        onClick = {
+                            if (isRecordingAudio) {
+                                recordedWav = container.audioRecorder.stop()
+                                isRecordingAudio = false
+                                aiStatusText = if (recordedWav != null) {
+                                    "Audio symptom note captured in RAM (${recordedWav!!.size / 1024} KB)."
+                                } else {
+                                    "Audio too short or silent — ignored safely."
+                                }
+                            } else {
+                                val granted = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.RECORD_AUDIO
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (granted) {
+                                    when (val r = container.audioRecorder.start()) {
+                                        is Outcome.Ok -> {
+                                            isRecordingAudio = true
+                                            aiStatusText = "Recording symptom note (max 20s, RAM only)…"
+                                        }
+                                        is Outcome.Retry -> aiStatusText = "Audio busy (${r.code})"
+                                        is Outcome.Unavailable -> aiStatusText = "Microphone unavailable: ${r.code}"
+                                    }
+                                } else {
+                                    micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                }
+                            }
+                        }
+                    )
+
+                    ClinicalSecondaryButton(
+                        text = if (isGeneratingAi) "Generating on-device explanation…" else stringResource(R.string.results_run_ai),
+                        enabled = !isGeneratingAi && !isRecordingAudio,
+                        borderColor = c.accent,
+                        textColor = c.accent,
+                        onClick = {
+                            val prof = profile ?: return@ClinicalSecondaryButton
+                            scope.launch {
+                                isGeneratingAi = true
+                                aiStreamingText = null
+                                val req = CarePlanRequest(
+                                    report = rep,
+                                    isKnownDiabetic = prof.isKnownDiabetic,
+                                    audioWav = recordedWav,
+                                    symptomChips = selectedChips.toList(),
+                                    preferredLang = lang
+                                )
+                                container.coPilot.generate(req).collect { ev ->
+                                    when (ev) {
+                                        is CoPilotEvent.Loading -> aiStatusText = "Loading Gemma 3n E2B (${ev.backend})…"
+                                        is CoPilotEvent.Partial -> aiStreamingText = ev.textSoFar
+                                        is CoPilotEvent.Done -> {
+                                            aiStreamingText = null
+                                            aiStatusText = "Verified via ${ev.backend} · ${ev.ttftMs} ms TTFT · ${String.format(Locale.US, "%.1f", ev.tokensPerSecond)} tok/s"
+                                            val updated = rep.withCarePlan(ev.plan.en, ev.plan.hi, ev.plan.source)
+                                            report = updated
+                                            container.reports.updateCarePlan(rep.sessionId, ev.plan.en, ev.plan.hi, ev.plan.source)
+                                            container.updateSession { it.copy(activeReport = updated) }
+                                        }
+                                        is CoPilotEvent.Fallback -> {
+                                            aiStreamingText = null
+                                            aiStatusText = "Showing curated bilingual template (${ev.reason})."
+                                        }
+                                    }
+                                }
+                                isGeneratingAi = false
+                            }
+                        }
+                    )
+
+                    aiStatusText?.let {
+                        Text(text = it, style = MaterialTheme.typography.labelSmall, color = c.textSecondary)
+                    }
+
+                    val displayedPlan = if (aiStreamingText != null) {
+                        aiStreamingText!!
+                    } else if (lang == "hi") {
+                        rep.carePlanHi
+                    } else {
+                        rep.carePlanEn
+                    }
+                    Surface(
+                        color = c.surfaceAlt,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, c.border),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = displayedPlan,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = c.textPrimary,
+                            fontWeight = FontWeight.Normal,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+
+                    ClinicalSecondaryButton(
+                        text = stringResource(R.string.results_read_aloud),
+                        onClick = {
+                            val hiLines = rep.carePlanHi.lines().filter { it.isNotBlank() }
+                            val enLines = rep.carePlanEn.lines().filter { it.isNotBlank() }
+                            val out = container.offlineTts.speak(
+                                lines = if (lang == "hi") hiLines else enLines,
+                                lang = lang,
+                                fallbackEnglishLines = enLines
+                            )
+                            ttsNote = when (out) {
+                                is Outcome.Ok -> null
+                                is Outcome.Retry -> "Offline Hindi voice pack missing — playing offline English voice."
+                                is Outcome.Unavailable -> "Offline speech engine unavailable: ${out.code}"
+                            }
+                        }
+                    )
+                    ttsNote?.let { Text(text = it, style = MaterialTheme.typography.labelSmall, color = c.amber) }
+                }
+            }
+
+            pdfError?.let { Text(text = it, style = MaterialTheme.typography.bodyMedium, color = c.coral) }
+
+            ClinicalActionButton(
+                text = if (pdfBusy) "Generating A4 Doctor PDF…" else stringResource(R.string.results_export_pdf),
+                enabled = !pdfBusy,
+                onClick = {
+                    val prof = profile ?: return@ClinicalActionButton
+                    scope.launch {
+                        pdfBusy = true
+                        pdfError = null
+                        val pdfOut = container.pdfGenerator.generate(
+                            report = rep,
+                            profile = prof,
+                            calibration = session.calibration,
+                            trend = trend
+                        )
+                        when (pdfOut) {
+                            is Outcome.Ok -> {
+                                val updated = rep.withPdfUri(pdfOut.value.absolutePath)
+                                report = updated
+                                container.reports.updatePdfUri(rep.sessionId, pdfOut.value.absolutePath)
+                                container.updateSession { it.copy(activeReport = updated) }
+                                onOpenPdfPreview()
+                            }
+                            is Outcome.Retry -> pdfError = "PDF retry: ${pdfOut.code}"
+                            is Outcome.Unavailable -> pdfError = "PDF generation failed: ${pdfOut.detail}"
+                        }
+                        pdfBusy = false
+                    }
+                }
+            )
+
+            ClinicalDisclaimerStrip()
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun TrendSparkline(points: List<TrendPoint>, modifier: Modifier = Modifier) {
+    val c = LocalSparshColors.current
+    Canvas(modifier = modifier) {
+        if (points.isEmpty()) return@Canvas
+        val maxV = maxOf(35f, points.maxOf { it.ci95HighVeqv } + 2f)
+        fun yFor(v: Float): Float = size.height - ((v / maxV).coerceIn(0f, 1f) * size.height)
+
+        // 15V and 25V screening reference lines
+        drawLine(c.amber.copy(alpha = 0.5f), Offset(0f, yFor(15f)), Offset(size.width, yFor(15f)), strokeWidth = 1.5f)
+        drawLine(c.coral.copy(alpha = 0.5f), Offset(0f, yFor(25f)), Offset(size.width, yFor(25f)), strokeWidth = 1.5f)
+
+        val stepX = if (points.size > 1) size.width / (points.size - 1).toFloat() else size.width / 2f
+        val linePath = Path()
+        points.forEachIndexed { i, pt ->
+            val x = if (points.size > 1) i * stepX else size.width / 2f
+            val y = yFor(pt.provisionalVeqv)
+            val yLo = yFor(pt.ci95LowVeqv)
+            val yHi = yFor(pt.ci95HighVeqv)
+            drawLine(c.accent.copy(alpha = 0.35f), Offset(x, yHi), Offset(x, yLo), strokeWidth = 4f)
+            if (i == 0) linePath.moveTo(x, y) else linePath.lineTo(x, y)
+        }
+        if (points.size > 1) {
+            drawPath(linePath, color = c.accent, style = Stroke(width = 4f))
+        }
+        points.forEachIndexed { i, pt ->
+            val x = if (points.size > 1) i * stepX else size.width / 2f
+            drawCircle(c.emerald, radius = 6.dp.toPx(), center = Offset(x, yFor(pt.provisionalVeqv)))
+        }
+    }
+}
