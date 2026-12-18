@@ -1,0 +1,252 @@
+package com.sparsh.app.ui.exam
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.sparsh.app.AppContainer
+import com.sparsh.app.R
+import com.sparsh.app.ui.common.AnimatedExamBanner
+import com.sparsh.app.ui.common.ClinicalActionButton
+import com.sparsh.app.ui.common.ClinicalSecondaryButton
+import com.sparsh.app.ui.common.SparshCard
+import com.sparsh.app.ui.common.SparshTopBar
+import com.sparsh.app.ui.theme.LocalSparshColors
+import com.sparsh.dsp.model.Outcome
+import com.sparsh.dsp.model.RombergResult
+import com.sparsh.sensors.RombergRunner
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import java.util.Locale
+
+@Composable
+fun RombergScreen(
+    container: AppContainer,
+    onOpenHud: () -> Unit,
+    onBack: () -> Unit,
+    onComplete: (RombergResult?) -> Unit
+) {
+    val c = LocalSparshColors.current
+    val scope = rememberCoroutineScope()
+    val lang by container.settings.preferredLangFlow.collectAsState()
+
+    val hal = remember { container.halForNextExam() }
+    val runner = remember(hal) { RombergRunner(hal.imu) }
+    val ui by runner.ui.collectAsState()
+    var activeJob by remember { mutableStateOf<Job?>(null) }
+
+    DisposableEffect(runner) {
+        onDispose {
+            activeJob?.cancel()
+            runner.cancel()
+        }
+    }
+
+    fun startBalance(paired: Boolean) {
+        activeJob?.cancel()
+        activeJob = scope.launch {
+            container.lifecycle.enterPhaseA()
+            val outcome = if (paired) runner.runPaired() else runner.runEcOnly()
+            if (outcome is Outcome.Ok) {
+                container.updateSession { it.copy(romberg = outcome.value) }
+                onComplete(outcome.value)
+            }
+        }
+    }
+
+    Scaffold(
+        containerColor = c.bg,
+        topBar = {
+            SparshTopBar(
+                title = stringResource(R.string.romberg_title),
+                profileLabel = "${ui.segment} · ${ui.phase}",
+                lang = lang,
+                onOpenHud = onOpenHud,
+                onBack = onBack
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            SparshCard {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = when (ui.phase) {
+                            "IDLE" -> "Stand near a wall for safety, holding phone vertically flat against sternum."
+                            "COUNTDOWN" -> "${ui.segment.replace('_', ' ')} starting in ${ui.countdownSec}…"
+                            "SWITCH_EYES_CLOSED" -> stringResource(R.string.romberg_switch_msg)
+                            "CAPTURING" -> "Recording ${ui.segment.replace('_', ' ')} (${String.format(Locale.US, "%.1f", ui.elapsedSec)} / 15.0 s)"
+                            "ABORTED" -> "Sway / stumble threshold exceeded (${ui.errorCode}). Hold steady near a wall and retry."
+                            "ERROR" -> "Sensor error: ${ui.errorCode}"
+                            else -> "Balance complete"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (ui.phase == "ABORTED" || ui.phase == "ERROR") c.coral else c.textPrimary
+                    )
+
+                    if (ui.phase == "CAPTURING") {
+                        LinearProgressIndicator(
+                            progress = { (ui.elapsedSec / 15f).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = String.format(Locale.US, "AP: %.2f°", ui.currentApDeg),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = c.accent
+                            )
+                            Text(
+                                text = String.format(Locale.US, "ML: %.2f°", ui.currentMlDeg),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = c.emerald
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Stabilogram Canvas
+            SparshCard {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Live AP/ML Sway Stabilogram (±10°)", style = MaterialTheme.typography.labelLarge, color = c.textPrimary)
+                    SwayCanvas(
+                        points = ui.pathPoints,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp)
+                    )
+                }
+            }
+
+            AnimatedExamBanner(visible = ui.phase == "SWITCH_EYES_CLOSED") {
+                SparshCard(borderColor = c.amber, backgroundColor = c.amber.copy(alpha = 0.14f)) {
+                    Text(
+                        text = stringResource(R.string.romberg_switch_msg),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = c.amber
+                    )
+                }
+            }
+
+            if (ui.phase == "IDLE") {
+                ClinicalActionButton(
+                    text = stringResource(R.string.romberg_paired_btn),
+                    onClick = { startBalance(paired = true) }
+                )
+                ClinicalSecondaryButton(
+                    text = stringResource(R.string.romberg_ec_btn),
+                    borderColor = c.accent,
+                    textColor = c.accent,
+                    onClick = { startBalance(paired = false) }
+                )
+            } else if (ui.phase == "ABORTED" || ui.phase == "ERROR") {
+                ClinicalActionButton(
+                    text = stringResource(R.string.romberg_retry),
+                    onClick = { startBalance(paired = true) }
+                )
+            }
+
+            ui.result?.let { res ->
+                SparshCard(borderColor = c.emerald) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "Stability ${res.balanceStabilityPct}% · 95% Ellipse ${String.format(Locale.US, "%.2f", res.ellipseArea95Deg2)} deg²",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = c.emerald
+                        )
+                        res.rombergRatio?.let { ratio ->
+                            Text(
+                                text = String.format(Locale.US, "EO/EC Romberg Ratio: %.2fx", ratio),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = c.textPrimary
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        ClinicalActionButton(
+                            text = stringResource(R.string.romberg_continue),
+                            onClick = { onComplete(res) }
+                        )
+                    }
+                }
+            }
+
+            ClinicalSecondaryButton(
+                text = stringResource(R.string.romberg_skip_btn),
+                onClick = {
+                    activeJob?.cancel()
+                    runner.cancel()
+                    container.updateSession { it.copy(romberg = null) }
+                    onComplete(null)
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun SwayCanvas(points: List<Pair<Float, Float>>, modifier: Modifier = Modifier) {
+    val c = LocalSparshColors.current
+    Canvas(modifier = modifier) {
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val radius = minOf(cx, cy) * 0.9f
+
+        drawLine(c.border, Offset(cx, 0f), Offset(cx, size.height), strokeWidth = 1.5f)
+        drawLine(c.border, Offset(0f, cy), Offset(size.width, cy), strokeWidth = 1.5f)
+        drawCircle(c.border, radius = radius, center = Offset(cx, cy), style = Stroke(width = 1.5f))
+
+        if (points.size >= 2) {
+            val scale = radius / 10f // 10 deg full scale
+            val path = Path()
+            points.forEachIndexed { idx, (ap, ml) ->
+                val x = (cx + ml * scale).coerceIn(0f, size.width)
+                val y = (cy - ap * scale).coerceIn(0f, size.height)
+                if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            drawPath(path = path, color = c.accent, style = Stroke(width = 3f))
+            val (lastAp, lastMl) = points.last()
+            drawCircle(
+                color = c.emerald,
+                radius = 6.dp.toPx(),
+                center = Offset(
+                    (cx + lastMl * scale).coerceIn(0f, size.width),
+                    (cy - lastAp * scale).coerceIn(0f, size.height)
+                )
+            )
+        }
+    }
+}

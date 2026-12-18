@@ -1,4 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Sparsh</string>
-    <string name="screening_disclaimer">Blood tests diagnose diabetes. Sparsh is an offline preventive screening and longitudinal trend tool for vibrotactile sensitivity and postural balance — not a clinical diagnosis.</string>
+    <string name="app_subtitle">Pocket Biothesiometer &amp; Balance Screener</string>
+
+    <string name="clinical_disclaimer_full">Blood tests diagnose diabetes. Sparsh is an offline preventive screening and longitudinal trend tool for vibrotactile sensitivity, postural sway, and neuropathic foot risk — not a clinical diagnosis.</string>
+
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_open_hud">Open telemetry HUD</string>
+
+    <string name="home_title">Sparsh Core Screener</string>
+    <string name="home_start_full">Start 90s Full Screening</string>
+    <string name="home_start_demo">30s Fingertip Stage Demo</string>
+    <string name="home_posture_label">Sensory Posture Mode</string>
+    <string name="posture_floor_rest">Floor-Rest (Home Toe Exam)</string>
+    <string name="posture_corner_touch">Corner-Touch (Stage Demo)</string>
+    <string name="masking_earphones_active">Earphones: Pink-noise masking ready</string>
+    <string name="masking_quiet_room">No Earphones: Test in quiet room (speaker locked off)</string>
+    <string name="erm_guard_title">Hardware Limit: Non-Calibratable Actuator</string>
+    <string name="erm_guard_body">This phone lacks amplitude-controlled LRA hardware. Enable Asset Fixture Replay in HUD to test the full DSP, QUEST+, and PDF pipeline safely.</string>
+    <string name="erm_switch_replay">Enable Replay Mode</string>
+    <string name="home_add_profile">+ Add Profile</string>
+    <string name="home_last_report">Latest Report</string>
+    <string name="home_no_reports">No screenings recorded yet for this profile.</string>
+    <string name="home_consent_text">100% Offline: 0 bytes leave this phone. All screening metrics, PDF exports, and optional audio notes stay in local RAM and Room vault.</string>
+
+    <string name="intake_title">Clinical &amp; Risk Intake</string>
+    <string name="intake_idrs_known">Known Diabetes: MDRF IDRS kept for baseline record</string>
+    <string name="intake_idrs_prompt">MDRF Indian Diabetes Risk Score (IDRS)</string>
+    <string name="intake_foot_history">IWGDF Foot History</string>
+    <string name="intake_dns_symptoms">Active Neuropathy Symptoms (DNS 4-Check)</string>
+    <string name="intake_dns_note">Checking any symptom activates mandatory SYMPTOM_OVERRIDE_REVIEW regardless of vibration score.</string>
+    <string name="intake_continue">Save &amp; Start Calibration</string>
+
+    <string name="cal_title">2s Closed-Loop LRA–IMU Calibration</string>
+    <string name="cal_reuse_title">Valid Calibration Cached (&lt; 24h)</string>
+    <string name="cal_start">Run 2s Calibration Sweep</string>
+    <string name="cal_recalibrate">Re-calibrate Now</string>
+    <string name="cal_proceed">Continue to Sensory Exam</string>
+
+    <string name="sensory_title">Vibrotactile Threshold Exam</string>
+    <string name="sensory_yes">YES — I Felt It (Vol +)</string>
+    <string name="sensory_no">NO — Nothing (Vol -)</string>
+    <string name="sensory_overdamped">Pressing too hard on skin — lighten touch so the motor can vibrate freely.</string>
+    <string name="sensory_free_air">Phone may not be touching skin — rest lightly before continuing.</string>
+    <string name="sensory_resume">Touch Ready — Resume</string>
+    <string name="sensory_skip">Skip Sensory Step</string>
+    <string name="sensory_voice_toggle">Offline Voice Answers (Haan / Nahi)</string>
+
+    <string name="romberg_title">Romberg Balance Sway Exam</string>
+    <string name="romberg_paired_btn">Start Paired 15s Eyes-Open + 15s Eyes-Closed</string>
+    <string name="romberg_ec_btn">Start 15s Eyes-Closed Quick Demo</string>
+    <string name="romberg_skip_btn">Skip (Cannot Stand Safely)</string>
+    <string name="romberg_switch_msg">Eyes-Open baseline complete. Close eyes gently now — Eyes-Closed starts next.</string>
+    <string name="romberg_continue">View Screening Results</string>
+    <string name="romberg_retry">Retry Balance Step</string>
+
+    <string name="results_title">Screening Summary</string>
+    <string name="results_add_balance">Add Balance Check</string>
+    <string name="results_export_pdf">Export 1-Tap A4 Doctor PDF</string>
+    <string name="results_copilot_title">Offline AI Care Co-Pilot (Gemma 3n E2B)</string>
+    <string name="results_run_ai">Refine Plan with On-Device AI</string>
+    <string name="results_read_aloud">Read Care Plan Aloud</string>
+    <string name="results_ptt_hold">Hold to Record 20s Symptom Note (RAM Only)</string>
+    <string name="results_ptt_stop">Stop Recording</string>
+
+    <string name="pdf_title">A4 Doctor Report Preview</string>
+    <string name="pdf_share">Share A4 PDF</string>
+
+    <string name="ring_sensitivity">Sensitivity</string>
+    <string name="ring_balance">Balance</string>
+    <string name="ring_honesty">Catch Honesty</string>
+    <string name="ring_balance_not_run">Balance skipped</string>
+    <string name="state_skipped_short">Skipped</string>
+
+    <string name="tier_0_title">IWGDF Tier 0 · Very Low Risk</string>
+    <string name="tier_1_title">IWGDF Tier 1 · Low Risk</string>
+    <string name="tier_2_title">IWGDF Tier 2 · Moderate Risk</string>
+    <string name="tier_3_title">IWGDF Tier 3 · High Risk</string>
+
+    <string name="hud_title">Judge Silicon Telemetry HUD</string>
+    <string name="trace_collector_title">Raw IMU &amp; LRA Trace Collector</string>
 </resources>
