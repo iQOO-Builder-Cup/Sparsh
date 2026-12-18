@@ -1,0 +1,24 @@
+# Android & Gradle
+local.properties
+.gradle/
+**/build/
+.idea/
+*.iml
+*.apk
+*.aab
+*.ap_
+*.dex
+captures/
+*.hprof
+
+# Large offline VLM / ML weights (sideloaded via scripts/push_model.sh)
+*.litertlm
+*.pt
+*.onnx
+*.tflite
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+*~

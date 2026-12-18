@@ -1,0 +1,2 @@
+-keep class com.sparsh.vault.** { *; }
+-keep class com.sparsh.dsp.model.** { *; }

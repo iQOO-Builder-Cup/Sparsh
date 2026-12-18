@@ -1,0 +1,7 @@
+Blood tests diagnose diabetes. Sparsh is an offline preventive screening and longitudinal trend tool
+"diagnoses diabetes", "diagnoses neuropathy", "clinically validated VPT", "AI doctor", "AI diagnosis", "bloodless glucose", "mg/dL", "HbA1c %", "SpO2", "StO2", "°C"
+Never write "diagnoses diabetes", "diagnoses neuropathy"
+Never say
+Prohibition list
+forbidden_claims_allowlist.txt
+grep_forbidden_claims.sh
