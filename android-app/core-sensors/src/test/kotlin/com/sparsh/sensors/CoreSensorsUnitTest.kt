@@ -136,4 +136,82 @@ class CoreSensorsUnitTest {
         assertEquals(170f, result.profile.targetFreqHz, 1f)
         assertEquals(0, result.profile.warningFlags and ClinicalConstants.WARN_ALIAS_EDGE)
     }
+
+    @Test
+    @DisplayName("MultiPathHapticProbe classifies clinical, compressed, flat, PWM, and silent sweeps cleanly")
+    fun multiPathProbeMathAndVerdicts() {
+        val ramp = floatArrayOf(0f, 0.04f, 0.09f, 0.16f, 0.24f, 0.33f, 0.42f, 0.52f)
+        val rho = MultiPathHapticProbe.spearmanRho(ramp, 1, 7)
+        val r2 = MultiPathHapticProbe.linearR2(ClinicalConstants.SWEEP_AMPS, ramp, 1, 7)
+        assertEquals(1.0f, rho, 1e-4f)
+        assertTrue(r2 > 0.99f)
+        assertEquals(
+            ProbeVerdict.CLINICAL_PASS,
+            MultiPathHapticProbe.classifyVerdict(0.52f, 13.0f, r2, rho, isPwm = false)
+        )
+        assertEquals(
+            ProbeVerdict.COMPRESSED_PASS,
+            MultiPathHapticProbe.classifyVerdict(0.30f, 2.5f, 0.72f, 0.95f, isPwm = false)
+        )
+        assertEquals(
+            ProbeVerdict.FLAT_NO_SCALING,
+            MultiPathHapticProbe.classifyVerdict(0.30f, 1.1f, 0.1f, 0.2f, isPwm = false)
+        )
+        assertEquals(
+            ProbeVerdict.DIAGNOSTIC_SCALED,
+            MultiPathHapticProbe.classifyVerdict(0.35f, 4.0f, 0.95f, 0.96f, isPwm = true)
+        )
+        assertEquals(
+            ProbeVerdict.NO_SIGNAL,
+            MultiPathHapticProbe.classifyVerdict(0.01f, 5.0f, 0.99f, 1.0f, isPwm = false)
+        )
+
+        val caps = DeviceCapabilities(
+            hasVibrator = true,
+            hasAmplitudeControl = false,
+            areEnvelopeEffectsSupported = false,
+            supportsPathA110Hz = false,
+            resonantFreqHz = Float.NaN,
+            foamMaxGs = Float.NaN,
+            foam110HzGs = Float.NaN,
+            imuAccelMaxHz = 400f,
+            imuGyroMaxHz = 400f,
+            totalRamGb = 7.2f,
+            deviceTier = DeviceTier.ERM_UNSUPPORTED_GUARD,
+            vibratorIds = intArrayOf(0),
+            isHapticPlaybackSupported = true,
+            supportedPrimitives = listOf("CLICK", "LOW_TICK")
+        )
+        val report = MultiPathProbeReport(
+            deviceManufacturer = "realme",
+            deviceModel = "RMX3990",
+            socModel = "SM7435",
+            androidApi = 36,
+            capabilities = caps,
+            results = listOf(
+                HapticPathProbeResult(
+                    pathId = "PATH_3_AUDIO_HAPTIC_110HZ",
+                    title = "3 · Audio-Haptic 110Hz OGG",
+                    apiSupported = true,
+                    verdict = ProbeVerdict.CLINICAL_PASS,
+                    gMinAboveDz = 0.05f,
+                    gMax = 0.42f,
+                    noiseFloorG = 0.002f,
+                    drRatio = 8.4f,
+                    drDb = 18.5f,
+                    fitR2 = 0.97f,
+                    spearmanRho = 1.0f,
+                    peakHz = 110f,
+                    imuHz = 400f,
+                    perStepG = ramp
+                )
+            ),
+            bestClinicalPathId = "PATH_3_AUDIO_HAPTIC_110HZ",
+            timestampMs = 123456L
+        )
+        val json = report.toJson()
+        assertTrue(json.contains("\"bestClinicalPath\": \"PATH_3_AUDIO_HAPTIC_110HZ\""))
+        assertTrue(json.contains("\"isHapticPlaybackSupported\": true"))
+        assertTrue(json.contains("\"verdict\": \"CLINICAL_PASS\""))
+    }
 }

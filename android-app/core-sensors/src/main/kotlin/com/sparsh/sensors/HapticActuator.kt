@@ -3,12 +3,20 @@ package com.sparsh.sensors
 import android.content.Context
 import android.os.Build
 import android.os.SystemClock
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import com.sparsh.dsp.model.ClinicalConstants
 import com.sparsh.dsp.model.LraDriverMode
 import kotlin.math.ceil
+
+enum class HapticAttrMode(val label: String) {
+    DEFAULT("Default"),
+    USAGE_ACCESSIBILITY("Accessibility"),
+    USAGE_HARDWARE_FEEDBACK("HW Feedback"),
+    USAGE_ALARM("Alarm")
+}
 
 data class HapticCapability(
     val mode: LraDriverMode,
@@ -32,12 +40,21 @@ interface HapticActuator {
 }
 
 /**
- * FR-01: Runtime capability-probed Android 16 WaveformEnvelopeBuilder (110 Hz Path A when FOAM >= 0.8g)
- * + legacy amplitude fallback (Path B).
+ * FR-01: Runtime capability-probed Android 16 WaveformEnvelopeBuilder (Path 1A, 110 Hz FOAM >= 0.8g),
+ * BasicEnvelopeBuilder (Path 1B), and legacy amplitude fallback (Path 2) with optional API 33+ VibrationAttributes.
  */
-class RealHapticActuator(context: Context) : HapticActuator {
+class RealHapticActuator(
+    context: Context,
+    @Volatile var attrMode: HapticAttrMode = HapticAttrMode.DEFAULT,
+    vibratorId: Int? = null
+) : HapticActuator {
     private val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+        val mgr = context.getSystemService(VibratorManager::class.java)
+        if (vibratorId != null && mgr != null) {
+            runCatching { mgr.getVibrator(vibratorId) }.getOrElse { mgr.defaultVibrator }
+        } else {
+            mgr?.defaultVibrator
+        }
     } else {
         @Suppress("DEPRECATION")
         context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
@@ -45,6 +62,8 @@ class RealHapticActuator(context: Context) : HapticActuator {
 
     @Volatile
     private var cachedCap: HapticCapability? = null
+
+    fun rawVibrator(): Vibrator? = vibrator
 
     override fun probe(): HapticCapability {
         val vib = vibrator
@@ -101,6 +120,20 @@ class RealHapticActuator(context: Context) : HapticActuator {
                             ).also { cachedCap = it }
                         }
                     }
+                    // Path 1B: BasicEnvelopeBuilder supported even without full FOAM WaveformEnvelopeBuilder profile
+                    return HapticCapability(
+                        mode = LraDriverMode.API_36_BASIC_ENVELOPE,
+                        targetFreqHz = if (resonant.isFinite() && resonant > 0f) resonant else ClinicalConstants.F_EST_DEFAULT_HZ,
+                        resonantFreqHz = resonant,
+                        minFreqHz = Float.NaN,
+                        maxFreqHz = Float.NaN,
+                        maxOutputAccelerationGs = Float.NaN,
+                        foam110HzGs = Float.NaN,
+                        envelopeMaxPoints = 16,
+                        envelopeMinPointMs = 15L,
+                        envelopeMaxPointMs = 1000L,
+                        envelopeMaxDurationMs = 2000L
+                    ).also { cachedCap = it }
                 }
             } catch (_: Throwable) {
                 // Fall back safely to legacy amplitude control
@@ -157,25 +190,100 @@ class RealHapticActuator(context: Context) : HapticActuator {
                 builder.addControlPoint(0f, freq, rampMs)
                 val effect = builder.build()
                 val fireNs = SystemClock.elapsedRealtimeNanos()
-                vib.vibrate(effect)
+                vibrateWithAttributes(vib, effect, attrMode)
                 return fireNs
             } catch (_: Throwable) {
-                // Fall through to legacy waveform
+                // Fall through to BasicEnvelope or legacy waveform
+            }
+        }
+
+        if (cap.mode == LraDriverMode.API_36_BASIC_ENVELOPE && Build.VERSION.SDK_INT >= 36) {
+            try {
+                val fireNs = pulseBasicEnvelope(ampClamped, durationMs, attrMode)
+                if (fireNs > 0L) return fireNs
+            } catch (_: Throwable) {
+                // Fall through to legacy waveform if available
             }
         }
 
         if (cap.mode != LraDriverMode.UNSUPPORTED) {
             val fireNs = SystemClock.elapsedRealtimeNanos()
-            vib.vibrate(VibrationEffect.createOneShot(durationMs.toLong(), ampClamped))
+            vibrateWithAttributes(vib, VibrationEffect.createOneShot(durationMs.toLong(), ampClamped), attrMode)
             return fireNs
         }
         return tNs
+    }
+
+    /** Path 1B helper (API 36+ BasicEnvelopeBuilder). Returns fireNs or -1L if unsupported. */
+    fun pulseBasicEnvelope(
+        cmdAmp: Int,
+        durationMs: Int,
+        mode: HapticAttrMode = attrMode,
+        sharpness: Float = 0.5f
+    ): Long {
+        if (Build.VERSION.SDK_INT < 36 || cmdAmp <= 0 || durationMs <= 0) return -1L
+        val vib = vibrator ?: return -1L
+        if (!runCatching { vib.areEnvelopeEffectsSupported() }.getOrDefault(false)) return -1L
+        val intensity = (cmdAmp.coerceIn(1, 255) / 255f).coerceIn(0.01f, 1.0f)
+        val rampMs = 15L.coerceAtMost((durationMs / 3).toLong().coerceAtLeast(10L))
+        val holdMs = (durationMs.toLong() - 2L * rampMs).coerceAtLeast(15L)
+        val effect = VibrationEffect.BasicEnvelopeBuilder()
+            .setInitialSharpness(sharpness)
+            .addControlPoint(intensity, sharpness, rampMs)
+            .addControlPoint(intensity, sharpness, holdMs)
+            .addControlPoint(0f, sharpness, rampMs)
+            .build()
+        val fireNs = SystemClock.elapsedRealtimeNanos()
+        vibrateWithAttributes(vib, effect, mode)
+        return fireNs
+    }
+
+    /** Path 2 direct one-shot with explicit VibrationAttributes (for multi-usage benchmarking). */
+    fun pulseAospAmp(cmdAmp: Int, durationMs: Int, mode: HapticAttrMode): Long {
+        val tNs = SystemClock.elapsedRealtimeNanos()
+        if (cmdAmp <= 0 || durationMs <= 0) return tNs
+        val vib = vibrator ?: return tNs
+        val ampClamped = cmdAmp.coerceIn(1, 255)
+        val fireNs = SystemClock.elapsedRealtimeNanos()
+        vibrateWithAttributes(vib, VibrationEffect.createOneShot(durationMs.toLong(), ampClamped), mode)
+        return fireNs
+    }
+
+    /** Hardware Bench sanity test: fires DEFAULT_AMPLITUDE even when amp=false to confirm physical motor works. */
+    fun rawBuzzDefault(durationMs: Int = 200): Long {
+        val tNs = SystemClock.elapsedRealtimeNanos()
+        val vib = vibrator ?: return tNs
+        if (!vib.hasVibrator() || durationMs <= 0) return tNs
+        val fireNs = SystemClock.elapsedRealtimeNanos()
+        vibrateWithAttributes(
+            vib,
+            VibrationEffect.createOneShot(durationMs.toLong(), VibrationEffect.DEFAULT_AMPLITUDE),
+            HapticAttrMode.DEFAULT
+        )
+        return fireNs
     }
 
     override fun cancel() {
         try {
             vibrator?.cancel()
         } catch (_: Throwable) {
+        }
+    }
+
+    companion object {
+        fun vibrateWithAttributes(vib: Vibrator, effect: VibrationEffect, mode: HapticAttrMode) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && mode != HapticAttrMode.DEFAULT) {
+                val usage = when (mode) {
+                    HapticAttrMode.USAGE_ACCESSIBILITY -> VibrationAttributes.USAGE_ACCESSIBILITY
+                    HapticAttrMode.USAGE_HARDWARE_FEEDBACK -> VibrationAttributes.USAGE_HARDWARE_FEEDBACK
+                    HapticAttrMode.USAGE_ALARM -> VibrationAttributes.USAGE_ALARM
+                    HapticAttrMode.DEFAULT -> VibrationAttributes.USAGE_UNKNOWN
+                }
+                val attrs = VibrationAttributes.Builder().setUsage(usage).build()
+                vib.vibrate(effect, attrs)
+            } else {
+                vib.vibrate(effect)
+            }
         }
     }
 
