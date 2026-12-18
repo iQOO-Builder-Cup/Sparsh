@@ -43,7 +43,8 @@ import java.util.Locale
 fun TelemetryHudSheet(
     container: AppContainer,
     onDismiss: () -> Unit,
-    onOpenTraceCollector: () -> Unit
+    onOpenTraceCollector: () -> Unit,
+    onOpenHardwareBench: () -> Unit = {}
 ) {
     val c = LocalSparshColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -51,6 +52,7 @@ fun TelemetryHudSheet(
     val replayMode by container.settings.replayModeFlow.collectAsState()
     val daylight by container.settings.daylightThemeFlow.collectAsState()
     val sampleHistory by container.settings.sampleHistoryFlow.collectAsState()
+    val liveOverlay by container.settings.liveOverlayFlow.collectAsState()
 
     val scope = rememberCoroutineScope()
     var selfCheckRunning by remember { mutableStateOf(false) }
@@ -98,12 +100,18 @@ fun TelemetryHudSheet(
                     HudMetricRow("Deadzone / Peak Hz / Latency", "${telemetry.deadzoneAmpMin} / ${String.format(Locale.US, "%.1f", telemetry.lraPeakOrAliasHz)} Hz / ${String.format(Locale.US, "%.1f", telemetry.actuatorLatencyMs)} ms")
                     HudMetricRow("IMU Sample Rate / Jitter", String.format(Locale.US, "%.1f Hz / %.2f ms", telemetry.imuActualHz, telemetry.imuJitterMs))
                     HudMetricRow("Acoustic Masking", telemetry.acousticMasking.name)
+                    HudMetricRow("UI FPS / P95 / Jank", String.format(Locale.US, "%.1f / %.0f Hz · %.1f ms · %.1f%%", telemetry.uiFps, telemetry.displayMaxHz, telemetry.uiFrameP95Ms, telemetry.uiJankPct))
                     HudMetricRow("Co-Pilot Backend / TTFT / Speed", "${telemetry.vlmBackend} · ${telemetry.vlmTtftMs} ms · ${String.format(Locale.US, "%.1f", telemetry.vlmTokensPerSec)} tok/s")
                 }
             }
 
             HorizontalDivider(color = c.border)
 
+            HudToggleRow(
+                label = "Floating Live HackMatrix Overlay",
+                checked = liveOverlay,
+                onCheckedChange = { container.settings.liveOverlayEnabled = it }
+            )
             HudToggleRow(
                 label = "Asset Fixture Replay Mode (HAL Swap)",
                 checked = replayMode,
@@ -175,6 +183,14 @@ fun TelemetryHudSheet(
                     }
                 }
             }
+
+            ClinicalSecondaryButton(
+                text = "Open Hardware & HackMatrix Bench",
+                onClick = {
+                    onDismiss()
+                    onOpenHardwareBench()
+                }
+            )
 
             ClinicalSecondaryButton(
                 text = "Reset Cached 24h Calibration",

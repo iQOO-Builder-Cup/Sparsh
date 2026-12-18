@@ -67,7 +67,8 @@ fun HomeScreen(
     onOpenHud: () -> Unit,
     onStartIntake: () -> Unit,
     onStartQuickDemo: (hasCachedCalibration: Boolean) -> Unit,
-    onViewReport: (String) -> Unit
+    onViewReport: (String) -> Unit,
+    onOpenBench: () -> Unit = {}
 ) {
     val c = LocalSparshColors.current
     val scope = rememberCoroutineScope()
@@ -183,6 +184,11 @@ fun HomeScreen(
                     selected = false,
                     onClick = { showSettingsDialog = true },
                     label = { Text("Settings", style = MaterialTheme.typography.labelLarge) }
+                )
+                FilterChip(
+                    selected = false,
+                    onClick = onOpenBench,
+                    label = { Text("HW Bench", style = MaterialTheme.typography.labelLarge) }
                 )
             }
 
@@ -388,6 +394,7 @@ private fun HomeSettingsDialog(
     val daylight by container.settings.daylightThemeFlow.collectAsState()
     val sampleHistory by container.settings.sampleHistoryFlow.collectAsState()
     val replayMode by container.settings.replayModeFlow.collectAsState()
+    val liveOverlay by container.settings.liveOverlayFlow.collectAsState()
     var feedback by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
@@ -395,6 +402,9 @@ private fun HomeSettingsDialog(
         title = { Text("App Settings") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SettingSwitchRow("Floating Live HackMatrix Overlay", liveOverlay) {
+                    container.settings.liveOverlayEnabled = it
+                }
                 SettingSwitchRow("High-Contrast Daylight Theme", daylight) {
                     container.settings.daylightTheme = it
                 }

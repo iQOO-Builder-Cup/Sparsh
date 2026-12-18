@@ -137,4 +137,43 @@ class ComposeUiAndAccessibilityTest {
             rule.onAllNodesWithText("Screening Summary").fetchSemanticsNodes().isNotEmpty()
         }
     }
+
+    @Test
+    fun hardwareBenchRunsHackMatrixSuiteAndFloatingOverlayWorksAcrossScreens(): Unit = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<SparshApp>()
+        rule.runOnUiThread {
+            app.container.settings.replayMode = true
+            app.container.settings.liveOverlayEnabled = false
+        }
+        rule.waitForIdle()
+
+        // Verify standalone HardwareBenchLauncher activity-alias is registered in PackageManager
+        val pm = app.packageManager
+        val benchComponent = android.content.ComponentName(app.packageName, "com.sparsh.app.HardwareBenchLauncher")
+        val benchInfo = pm.getActivityInfo(benchComponent, 0)
+        assertTrue("HardwareBenchLauncher must be exported", benchInfo.exported)
+
+        rule.onNodeWithText("HW Bench").performScrollTo().performClick()
+        rule.waitUntil(timeoutMillis = 5_000L) {
+            rule.onAllNodesWithText("Hardware & HackMatrix").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("1. Physical Silicon & Sensor Capabilities").assertIsDisplayed()
+
+        // Switch to HackMatrix Metrics tab and execute live HM-01..HM-09 suite
+        rule.onNodeWithText("HackMatrix Metrics").performClick()
+        rule.onNodeWithText("Run Full HackMatrix Benchmark").performScrollTo().performClick()
+        rule.waitUntil(timeoutMillis = 20_000L) {
+            rule.onAllNodesWithText("Share HackMatrix Report JSON").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("HM-01", substring = true).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("HM-08", substring = true).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("HM-09", substring = true).performScrollTo().assertIsDisplayed()
+
+        // Launch normal app flow with Floating Live HackMatrix Overlay enabled
+        rule.onNodeWithText("Run Sparsh App w/ Live Overlay →").performScrollTo().performClick()
+        rule.waitUntil(timeoutMillis = 5_000L) {
+            rule.onAllNodesWithText("Start 90s Full Screening").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("HM ", substring = true).assertIsDisplayed()
+    }
 }

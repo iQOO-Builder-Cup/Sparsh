@@ -2,13 +2,19 @@ package com.sparsh.app.ui
 
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -16,6 +22,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.sparsh.ai.DeterministicCarePlan
 import com.sparsh.app.AppContainer
+import com.sparsh.app.bench.HardwareBenchScreen
+import com.sparsh.app.bench.LiveMetricsOverlay
 import com.sparsh.app.dev.TraceCollectorScreen
 import com.sparsh.app.hud.TelemetryHudSheet
 import com.sparsh.app.ui.calibration.CalibrationScreen
@@ -47,26 +55,46 @@ object Routes {
     const val RESULTS_VIEW = "results/{sessionId}"
     const val PDF_VIEW = "pdf/{sessionId}"
     const val TRACES = "traces"
+    const val HW_BENCH = "hw_bench"
 }
 
 @Composable
 fun SparshNavHost(
     container: AppContainer,
     volumeResponses: SharedFlow<Boolean>,
-    onBindVolumeCapture: (Boolean) -> Unit
+    onBindVolumeCapture: (Boolean) -> Unit,
+    initialRoute: String = Routes.HOME,
+    externalRoute: String? = null,
+    onExternalRouteConsumed: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val scope = rememberCoroutineScope()
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
+    val liveOverlay by container.settings.liveOverlayFlow.collectAsState()
     var showHud by remember { mutableStateOf(false) }
     var showStopConfirm by remember { mutableStateOf(false) }
 
     fun runOnMain(block: () -> Unit) {
-        if (Looper.myLooper() == Looper.getMainLooper()) {
+        val t0 = SystemClock.elapsedRealtime()
+        val wrapped = {
             block()
-        } else {
-            mainHandler.post(block)
+            container.telemetry.recordRouteLatencyMs(SystemClock.elapsedRealtime() - t0)
         }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            wrapped()
+        } else {
+            mainHandler.post(wrapped)
+        }
+    }
+
+    LaunchedEffect(externalRoute) {
+        val target = externalRoute ?: return@LaunchedEffect
+        runOnMain {
+            navController.navigate(target) {
+                launchSingleTop = true
+            }
+        }
+        onExternalRouteConsumed()
     }
 
     suspend fun finalizeAndNavigateToResults() {
@@ -133,24 +161,30 @@ fun SparshNavHost(
         }
     }
 
-    NavHost(navController = navController, startDestination = Routes.HOME) {
-        composable(Routes.HOME) {
-            HomeScreen(
-                container = container,
-                onOpenHud = { showHud = true },
-                onStartIntake = { runOnMain { navController.navigate(Routes.INTAKE) } },
-                onStartQuickDemo = { hasCachedCal ->
-                    runOnMain {
-                        if (hasCachedCal) {
-                            navController.navigate(Routes.SENSORY)
-                        } else {
-                            navController.navigate(Routes.CALIBRATION)
+    Box(modifier = Modifier.fillMaxSize()) {
+        NavHost(navController = navController, startDestination = initialRoute) {
+            composable(Routes.HOME) {
+                HomeScreen(
+                    container = container,
+                    onOpenHud = { showHud = true },
+                    onStartIntake = { runOnMain { navController.navigate(Routes.INTAKE) } },
+                    onStartQuickDemo = { hasCachedCal ->
+                        runOnMain {
+                            if (hasCachedCal) {
+                                navController.navigate(Routes.SENSORY)
+                            } else {
+                                navController.navigate(Routes.CALIBRATION)
+                            }
+                        }
+                    },
+                    onViewReport = { sid -> runOnMain { navController.navigate("results/$sid") } },
+                    onOpenBench = {
+                        runOnMain {
+                            navController.navigate(Routes.HW_BENCH) { launchSingleTop = true }
                         }
                     }
-                },
-                onViewReport = { sid -> runOnMain { navController.navigate("results/$sid") } }
-            )
-        }
+                )
+            }
 
         composable(Routes.INTAKE) {
             BackHandler { showStopConfirm = true }
@@ -241,10 +275,51 @@ fun SparshNavHost(
             )
         }
 
-        composable(Routes.TRACES) {
-            TraceCollectorScreen(
+            composable(Routes.TRACES) {
+                TraceCollectorScreen(
+                    container = container,
+                    onBack = { runOnMain { navController.popBackStack() } }
+                )
+            }
+
+            composable(Routes.HW_BENCH) {
+                HardwareBenchScreen(
+                    container = container,
+                    volumeResponses = volumeResponses,
+                    onBindVolumeCapture = onBindVolumeCapture,
+                    onOpenHud = { showHud = true },
+                    onOpenTraceCollector = { runOnMain { navController.navigate(Routes.TRACES) } },
+                    onLaunchAppWithOverlay = {
+                        runOnMain {
+                            navController.navigate(Routes.HOME) {
+                                popUpTo(0) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
+                    },
+                    onBack = {
+                        runOnMain {
+                            if (!navController.popBackStack()) {
+                                navController.navigate(Routes.HOME) {
+                                    popUpTo(0) { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            }
+                        }
+                    }
+                )
+            }
+        }
+
+        if (liveOverlay) {
+            LiveMetricsOverlay(
                 container = container,
-                onBack = { runOnMain { navController.popBackStack() } }
+                onOpenBench = {
+                    runOnMain {
+                        navController.navigate(Routes.HW_BENCH) { launchSingleTop = true }
+                    }
+                },
+                onHide = { container.settings.liveOverlayEnabled = false }
             )
         }
     }
@@ -253,7 +328,12 @@ fun SparshNavHost(
         TelemetryHudSheet(
             container = container,
             onDismiss = { showHud = false },
-            onOpenTraceCollector = { runOnMain { navController.navigate(Routes.TRACES) } }
+            onOpenTraceCollector = { runOnMain { navController.navigate(Routes.TRACES) } },
+            onOpenHardwareBench = {
+                runOnMain {
+                    navController.navigate(Routes.HW_BENCH) { launchSingleTop = true }
+                }
+            }
         )
     }
 
