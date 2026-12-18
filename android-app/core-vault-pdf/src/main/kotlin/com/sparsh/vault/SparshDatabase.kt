@@ -221,7 +221,7 @@ abstract class SparshDatabase : RoomDatabase() {
 
     companion object {
         fun build(context: Context): SparshDatabase =
-            Room.databaseBuilder(context.applicationContext, SparshDatabase::class.java, "sparsh.db")
+            Room.databaseBuilder(context.applicationContext, SparshDatabase::class.java, "sparsh_core.db")
                 .build()
     }
 }
