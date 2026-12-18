@@ -251,6 +251,7 @@ fun HardwareBenchScreen(
                         onOpenTraceCollector = onOpenTraceCollector
                     )
                 }
+                Spacer(modifier = Modifier.height(56.dp))
             }
         }
     }
@@ -390,6 +391,23 @@ private fun LraHapticTesterCard(
                 )
             }
 
+            ClinicalSecondaryButton(
+                text = "Compare A20 → A120 → A255 (Corner-Touch)",
+                enabled = !sweepRunning,
+                onClick = {
+                    scope.launch {
+                        val hal = if (replayMode) container.halForNextExam().haptics else realHaptics
+                        val levels = intArrayOf(20, 120, 255)
+                        for (lv in levels) {
+                            statusText = "Pulsing Corner-Touch amp=$lv ($durationMs ms)…"
+                            hal.pulse(lv, durationMs)
+                            delay(durationMs.toLong() + 500L)
+                        }
+                        statusText = "Compare ramp complete (touch one bottom corner lightly to compare levels)."
+                    }
+                }
+            )
+
             ClinicalActionButton(
                 text = if (sweepRunning) "Sweeping 8 Levels…" else "Run 2s Closed-Loop LRA–IMU Sweep",
                 enabled = !sweepRunning,
@@ -429,7 +447,7 @@ private fun LraHapticTesterCard(
                 }
             )
 
-            if (sweepResult != null) {
+            sweepResult?.let { res ->
                 Canvas(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -447,6 +465,14 @@ private fun LraHapticTesterCard(
                         )
                     }
                 }
+                val lutText = res.lutAmps.indices.joinToString(" · ") { idx ->
+                    String.format(Locale.US, "A%d:%.3fg", res.lutAmps[idx], res.lutGrms[idx])
+                }
+                Text(
+                    text = "IMU LUT: $lutText",
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                    color = c.accent
+                )
             }
 
             Text(text = statusText, style = MaterialTheme.typography.labelSmall, color = c.textSecondary)
@@ -469,6 +495,7 @@ private fun ImuLiveStreamCard(
     var samplesCount by remember { mutableIntStateOf(0) }
     var accelReadout by remember { mutableStateOf("ax=0.00  ay=0.00  az=0.00 m/s²") }
     var gyroReadout by remember { mutableStateOf("gx=0.000 gy=0.000 gz=0.000 rad/s") }
+    var swayDeltaReadout by remember { mutableStateOf("Sway delta (auto-zeroed, ±3.0 m/s²): 0.00 m/s²") }
     val wavePoints = remember { mutableStateListOf<Float>() }
     var streamJob by remember { mutableStateOf<Job?>(null) }
 
@@ -483,21 +510,23 @@ private fun ImuLiveStreamCard(
             BenchKvRow("Sample Rate / Jitter", String.format(Locale.US, "%.1f Hz / %.2f ms", actualHz, jitterMs))
             Text(text = accelReadout, style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace), color = c.accent)
             Text(text = gyroReadout, style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace), color = c.textSecondary)
+            Text(text = swayDeltaReadout, style = MaterialTheme.typography.labelSmall, color = c.emerald)
 
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(68.dp)
+                    .height(84.dp)
             ) {
+                val midY = size.height / 2f
+                drawLine(c.border, Offset(0f, midY), Offset(size.width, midY), strokeWidth = 1f)
                 if (wavePoints.size > 1) {
                     val path = Path()
                     val stepX = size.width / (wavePoints.size - 1).coerceAtLeast(1)
-                    val midY = size.height / 2f
                     wavePoints.forEachIndexed { idx, v ->
-                        val normY = (midY - (v / 15f).coerceIn(-1f, 1f) * (midY * 0.85f))
+                        val normY = (midY - (v / 3.0f).coerceIn(-1f, 1f) * (midY * 0.90f))
                         if (idx == 0) path.moveTo(0f, normY) else path.lineTo(idx * stepX, normY)
                     }
-                    drawPath(path = path, color = c.emerald, style = Stroke(width = 3f))
+                    drawPath(path = path, color = c.emerald, style = Stroke(width = 3.5f))
                 }
             }
 
@@ -512,14 +541,19 @@ private fun ImuLiveStreamCard(
                         streaming = false
                         imuStatus = "Stopped"
                     } else {
+                        wavePoints.clear()
                         val activeImu = if (replayMode) container.halForNextExam().imu else realImu
                         when (val startRes = activeImu.start()) {
                             is Outcome.Ok -> {
                                 streaming = true
                                 imuStatus = "Active (${startRes.value.grantedRate.name})"
                                 streamJob = scope.launch {
+                                    var baseInit = false
+                                    var baseAx = 0f
+                                    var baseAy = 0f
+                                    var baseAz = 0f
                                     while (isActive && streaming) {
-                                        delay(100L)
+                                        delay(80L)
                                         val ring = activeImu.ring
                                         val stats = HackMatrixDspBenchmark.measureRingStats(ring)
                                         val n = stats.sampleCount
@@ -535,10 +569,19 @@ private fun ImuLiveStreamCard(
                                             val gx = ring.gxAt(last)
                                             val gy = ring.gyAt(last)
                                             val gz = ring.gzAt(last)
+                                            if (!baseInit) {
+                                                baseAx = ax; baseAy = ay; baseAz = az
+                                                baseInit = true
+                                            }
+                                            val dax = ax - baseAx
+                                            val day = ay - baseAy
+                                            val daz = az - baseAz
+                                            val mag = kotlin.math.sqrt((dax * dax + day * day + daz * daz).toDouble()).toFloat()
+                                            val signedDelta = if (abs(dax) >= abs(daz)) dax else daz
                                             accelReadout = String.format(Locale.US, "ax=%.2f  ay=%.2f  az=%.2f m/s²", ax, ay, az)
                                             gyroReadout = String.format(Locale.US, "gx=%.3f gy=%.3f gz=%.3f rad/s", gx, gy, gz)
-                                            val dyn = az - ClinicalConstants.G0_MS2.toFloat()
-                                            wavePoints.add(dyn)
+                                            swayDeltaReadout = String.format(Locale.US, "Sway delta (auto-zeroed, ±3.0 m/s²): %.2f m/s²", mag)
+                                            wavePoints.add(signedDelta)
                                             if (wavePoints.size > 90) wavePoints.removeAt(0)
                                         }
                                     }
@@ -891,12 +934,14 @@ private fun HackMatrixSuiteTab(
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = "${row.code} · ${row.title}",
                         style = MaterialTheme.typography.labelLarge,
-                        color = c.textPrimary
+                        color = c.textPrimary,
+                        modifier = Modifier.weight(1f)
                     )
                     Text(
                         text = row.status.name,

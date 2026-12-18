@@ -40,6 +40,13 @@ class RombergAndFusionTest {
         assertEquals(0.0f, rZero.ellipseArea95Deg2, 0.02f)
         assertEquals(0.0f, rZero.pathVelocityDegPerSec, 0.01f)
 
+        // Verify live relative sway centers at (0, 0) even with tilted baseline posture
+        engine.reset(2.2f, 9.3f, 1.5f)
+        val rel = FloatArray(2)
+        engine.currentRelativeApMlDeg(rel)
+        assertEquals(0.0f, rel[0], 0.5f)
+        assertEquals(0.0f, rel[1], 0.5f)
+
         val apSin = DoubleArray(n) { 2.0 * sin(2.0 * PI * 1.0 * it / 50.0) }
         val mlCos = DoubleArray(n) { 1.0 * cos(2.0 * PI * 1.0 * it / 50.0) }
         val rSin = engine.analyzeAngles(apSin, mlCos, n)

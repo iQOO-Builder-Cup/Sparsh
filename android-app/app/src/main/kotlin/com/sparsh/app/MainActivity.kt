@@ -107,12 +107,22 @@ class MainActivity : ComponentActivity() {
 
     private fun attachFrameMetricsMonitor(container: AppContainer) {
         val displayHz = readDisplayRefreshHz()
+        val attachElapsedMs = SystemClock.elapsedRealtime()
         val thread = HandlerThread("sparsh-frame-metrics").apply { start() }
         frameMetricsThread = thread
         val handler = Handler(thread.looper)
         val listener = Window.OnFrameMetricsAvailableListener { _, frameMetrics, _ ->
             if (frameMetrics.getMetric(FrameMetrics.FIRST_DRAW_FRAME) == 1L) return@OnFrameMetricsAvailableListener
-            val renderMs = frameMetrics.getMetric(FrameMetrics.TOTAL_DURATION) / 1_000_000f
+            if (SystemClock.elapsedRealtime() - attachElapsedMs < 1200L) return@OnFrameMetricsAvailableListener
+            val totalNs = frameMetrics.getMetric(FrameMetrics.TOTAL_DURATION)
+            val swapNs = frameMetrics.getMetric(FrameMetrics.SWAP_BUFFERS_DURATION).coerceAtLeast(0L)
+            val appWorkMs = ((totalNs - swapNs).coerceAtLeast(1L)) / 1_000_000f
+            val isJanky = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val deadlineNs = frameMetrics.getMetric(FrameMetrics.DEADLINE)
+                deadlineNs > 0L && totalNs > deadlineNs
+            } else {
+                appWorkMs > (1000f / displayHz)
+            }
             val vsyncNs = frameMetrics.getMetric(FrameMetrics.VSYNC_TIMESTAMP)
             val vsyncDeltaMs = if (lastVsyncNs > 0L && vsyncNs > lastVsyncNs) {
                 (vsyncNs - lastVsyncNs) / 1_000_000f
@@ -120,7 +130,7 @@ class MainActivity : ComponentActivity() {
                 0f
             }
             if (vsyncNs > 0L) lastVsyncNs = vsyncNs
-            container.telemetry.recordFrameSample(renderMs, vsyncDeltaMs, displayHz)
+            container.telemetry.recordFrameSample(appWorkMs, vsyncDeltaMs, displayHz, isJanky)
         }
         frameMetricsListener = listener
         window.addOnFrameMetricsAvailableListener(listener, handler)

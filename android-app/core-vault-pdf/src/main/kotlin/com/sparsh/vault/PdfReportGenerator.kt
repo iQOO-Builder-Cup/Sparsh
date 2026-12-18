@@ -447,14 +447,19 @@ class PdfReportGenerator(
             c.drawText("None", 78f, 1144f, paint(COL_SECONDARY, 15f, sans))
             return
         }
-        val flagPaint = paint(COL_CORAL, 14f, sans)
-        report.discordanceFlags.take(6).forEachIndexed { idx, flag ->
-            val col = idx % 2
-            val row = idx / 2
-            val x = if (col == 0) 78f else 630f
-            val y = 1134f + row * 16f
-            val desc = ClinicalFusion.flagTextEn(flag)
-            c.drawText("• ${desc.take(68)}", x, y, flagPaint)
+        val flagsToShow = report.discordanceFlags.take(4)
+        if (flagsToShow.size == 1) {
+            val desc = ClinicalFusion.flagTextEn(flagsToShow[0])
+            drawMultiline(c, "• $desc", 78f, 1122f, 1080, 14f, COL_CORAL, sans, maxLines = 2)
+        } else {
+            flagsToShow.forEachIndexed { idx, flag ->
+                val col = idx % 2
+                val row = idx / 2
+                val x = if (col == 0) 78f else 630f
+                val y = 1120f + row * 26f
+                val desc = ClinicalFusion.flagTextEn(flag)
+                drawMultiline(c, "• $desc", x, y, 520, 12.5f, COL_CORAL, sans, maxLines = 2)
+            }
         }
     }
 

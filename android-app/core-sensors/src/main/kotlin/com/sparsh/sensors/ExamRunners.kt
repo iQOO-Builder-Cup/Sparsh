@@ -454,7 +454,7 @@ class RombergRunner(
                         _ui.value = _ui.value.copy(phase = "ABORTED", segment = segment, errorCode = "ROMBERG_MOVEMENT_TOO_LARGE")
                         return Outcome.Retry("ROMBERG_MOVEMENT_TOO_LARGE")
                     }
-                    engine.currentApMlDeg(apMl)
+                    engine.currentRelativeApMlDeg(apMl)
                     pts += (apMl[0] to apMl[1])
                 }
                 lastWritten = curWritten

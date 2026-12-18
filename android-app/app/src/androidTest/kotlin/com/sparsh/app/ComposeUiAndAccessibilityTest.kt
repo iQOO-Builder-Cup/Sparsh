@@ -113,6 +113,14 @@ class ComposeUiAndAccessibilityTest {
         rule.waitUntil(timeoutMillis = 5_000L) {
             rule.onAllNodesWithText("Begin Sensory Exam").fetchSemanticsNodes().isNotEmpty()
         }
+        rule.onNodeWithText("Begin Sensory Exam").performScrollTo().performClick()
+        rule.waitUntil(timeoutMillis = 10_000L) {
+            rule.onAllNodesWithText("Trial 1 /", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.waitUntil(timeoutMillis = 10_000L) {
+            rule.onAllNodesWithText("YES — I Felt It (Vol +)").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("YES — I Felt It (Vol +)").performScrollTo().performClick()
         rule.onNodeWithText("Skip Sensory Step").performScrollTo().performClick()
 
         rule.waitUntil(timeoutMillis = 5_000L) {

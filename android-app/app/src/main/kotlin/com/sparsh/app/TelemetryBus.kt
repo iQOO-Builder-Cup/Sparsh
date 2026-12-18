@@ -31,6 +31,7 @@ class TelemetryBus(context: Context) : TelemetrySink {
     private val renderRing = FloatArray(120)
     private val renderScratch = FloatArray(120)
     private val vsyncGapRing = FloatArray(120)
+    private val jankRing = BooleanArray(120)
     private var frameWriteIdx = 0
     private var frameCount = 0
     @Volatile private var displayRefreshHz: Float = 60f
@@ -54,12 +55,13 @@ class TelemetryBus(context: Context) : TelemetrySink {
         _state.update(transform)
     }
 
-    fun recordFrameSample(renderMs: Float, vsyncDeltaMs: Float, refreshHz: Float) {
+    fun recordFrameSample(renderMs: Float, vsyncDeltaMs: Float, refreshHz: Float, isJanky: Boolean = false) {
         if (!renderMs.isFinite() || renderMs <= 0f || renderMs > 1000f) return
         displayRefreshHz = refreshHz.coerceAtLeast(30f)
         synchronized(renderRing) {
             renderRing[frameWriteIdx] = renderMs
             vsyncGapRing[frameWriteIdx] = vsyncDeltaMs
+            jankRing[frameWriteIdx] = isJanky
             frameWriteIdx = (frameWriteIdx + 1) % renderRing.size
             if (frameCount < renderRing.size) frameCount++
         }
@@ -104,7 +106,7 @@ class TelemetryBus(context: Context) : TelemetrySink {
                         sumVsync += g
                         activeVsyncCount++
                     }
-                    if (r > frameBudgetMs) jankCount++
+                    if (jankRing[i]) jankCount++
                 }
                 Arrays.sort(renderScratch, 0, n)
                 p95 = renderScratch[((n * 0.95f).toInt()).coerceIn(0, n - 1)]

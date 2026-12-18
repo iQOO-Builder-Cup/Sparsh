@@ -104,12 +104,17 @@ fun SensoryExamScreen(
         voiceEnabled = granted && container.voiceListener.isAvailable()
     }
 
-    DisposableEffect(runner, started) {
+    DisposableEffect(runner) {
+        onDispose {
+            container.voiceListener.stop()
+            runner.abort()
+        }
+    }
+
+    DisposableEffect(started) {
         onBindVolumeCapture(started)
         onDispose {
             onBindVolumeCapture(false)
-            container.voiceListener.stop()
-            runner.abort()
         }
     }
 

@@ -41,6 +41,8 @@ class RombergEngine(
     private var initVx: Double = 0.0
     private var initVy: Double = 1.0
     private var initVz: Double = 0.0
+    private var initApDeg: Float = 0f
+    private var initMlDeg: Float = 0f
     private var initANorm: Double = ClinicalConstants.G0_MS2
 
     private val rawT = LongArray(16384)
@@ -78,6 +80,8 @@ class RombergEngine(
         initVx = 2.0 * (q1 * q3 - q0 * q2)
         initVy = 2.0 * (q0 * q1 + q2 * q3)
         initVz = q0 * q0 - q1 * q1 - q2 * q2 + q3 * q3
+        initApDeg = (atan2(initVz, initVy) * (180.0 / PI)).toFloat()
+        initMlDeg = (atan2(initVx, initVy) * (180.0 / PI)).toFloat()
         initANorm = ClinicalConstants.G0_MS2
     }
 
@@ -158,6 +162,20 @@ class RombergEngine(
         val vz = q0 * q0 - q1 * q1 - q2 * q2 + q3 * q3
         out[0] = (atan2(vz, vy) * (180.0 / PI)).toFloat()
         out[1] = (atan2(vx, vy) * (180.0 / PI)).toFloat()
+    }
+
+    /** Writes sway [deltaApDeg, deltaMlDeg] centered on the initial sternum baseline into out[0..1]. */
+    fun currentRelativeApMlDeg(out: FloatArray) {
+        currentApMlDeg(out)
+        out[0] = wrapDeltaDeg(out[0] - initApDeg)
+        out[1] = wrapDeltaDeg(out[1] - initMlDeg)
+    }
+
+    private fun wrapDeltaDeg(delta: Float): Float {
+        var d = delta
+        while (d > 180f) d -= 360f
+        while (d < -180f) d += 360f
+        return d
     }
 
     fun deviationFromStartDeg(): Float {
