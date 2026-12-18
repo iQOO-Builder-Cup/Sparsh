@@ -4,16 +4,19 @@ import android.content.ComponentCallbacks2
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.HandlerThread
 import android.os.SystemClock
 import android.util.Log
+import android.view.FrameMetrics
 import android.view.KeyEvent
+import android.view.Window
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.lifecycle.lifecycleScope
 import com.sparsh.app.ui.Routes
 import com.sparsh.app.ui.SparshNavHost
@@ -41,6 +44,10 @@ class MainActivity : ComponentActivity() {
     private val soakStarted = AtomicBoolean(false)
     private val firstFrameRecorded = AtomicBoolean(false)
 
+    private var frameMetricsThread: HandlerThread? = null
+    private var frameMetricsListener: Window.OnFrameMetricsAvailableListener? = null
+    private var lastVsyncNs: Long = 0L
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -51,6 +58,8 @@ class MainActivity : ComponentActivity() {
         if (initialRoute == Routes.HW_BENCH && !container.settings.liveOverlayEnabled) {
             container.settings.liveOverlayEnabled = true
         }
+
+        attachFrameMetricsMonitor(container)
 
         lifecycleScope.launch {
             while (isActive) {
@@ -65,23 +74,11 @@ class MainActivity : ComponentActivity() {
             val daylight by container.settings.daylightThemeFlow.collectAsState()
             val externalRoute by _externalRoute.collectAsState()
 
-            // Zero-alloc live UI frame timing sampler + cold-start marker
             LaunchedEffect(Unit) {
-                var prevNs = 0L
-                val maxRefreshHz = readDisplayRefreshHz()
-                while (isActive) {
-                    withFrameNanos { frameNs ->
-                        if (firstFrameRecorded.compareAndSet(false, true)) {
-                            val coldMs = (SystemClock.elapsedRealtime() - sparshApp.appCreateElapsedMs).coerceAtLeast(1L)
-                            container.telemetry.recordColdStartMs(coldMs)
-                            runCatching { reportFullyDrawn() }
-                        }
-                        if (prevNs != 0L) {
-                            val deltaMs = (frameNs - prevNs) / 1_000_000f
-                            container.telemetry.recordFrameDeltaMs(deltaMs, maxRefreshHz)
-                        }
-                        prevNs = frameNs
-                    }
+                if (firstFrameRecorded.compareAndSet(false, true)) {
+                    val coldMs = (SystemClock.elapsedRealtime() - sparshApp.appCreateElapsedMs).coerceAtLeast(1L)
+                    container.telemetry.recordColdStartMs(coldMs)
+                    runCatching { reportFullyDrawn() }
                 }
             }
 
@@ -96,6 +93,27 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    private fun attachFrameMetricsMonitor(container: AppContainer) {
+        val displayHz = readDisplayRefreshHz()
+        val thread = HandlerThread("sparsh-frame-metrics").apply { start() }
+        frameMetricsThread = thread
+        val handler = Handler(thread.looper)
+        val listener = Window.OnFrameMetricsAvailableListener { _, frameMetrics, _ ->
+            if (frameMetrics.getMetric(FrameMetrics.FIRST_DRAW_FRAME) == 1L) return@OnFrameMetricsAvailableListener
+            val renderMs = frameMetrics.getMetric(FrameMetrics.TOTAL_DURATION) / 1_000_000f
+            val vsyncNs = frameMetrics.getMetric(FrameMetrics.VSYNC_TIMESTAMP)
+            val vsyncDeltaMs = if (lastVsyncNs > 0L && vsyncNs > lastVsyncNs) {
+                (vsyncNs - lastVsyncNs) / 1_000_000f
+            } else {
+                0f
+            }
+            if (vsyncNs > 0L) lastVsyncNs = vsyncNs
+            container.telemetry.recordFrameSample(renderMs, vsyncDeltaMs, displayHz)
+        }
+        frameMetricsListener = listener
+        window.addOnFrameMetricsAvailableListener(listener, handler)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -155,6 +173,12 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        frameMetricsListener?.let { listener ->
+            runCatching { window.removeOnFrameMetricsAvailableListener(listener) }
+        }
+        frameMetricsListener = null
+        frameMetricsThread?.quitSafely()
+        frameMetricsThread = null
         if (isFinishing) {
             val container = (application as SparshApp).container
             runCatching { container.offlineTts.shutdown() }

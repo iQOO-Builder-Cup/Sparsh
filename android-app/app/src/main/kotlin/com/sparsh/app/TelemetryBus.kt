@@ -27,9 +27,10 @@ class TelemetryBus(context: Context) : TelemetrySink {
         mi.totalMem / (1024f * 1024f * 1024f)
     }.getOrDefault(0f)
 
-    // Pre-allocated 120-frame sliding ring buffer for zero-GC UI frame pacing stats
-    private val frameRing = FloatArray(120)
-    private val frameScratch = FloatArray(120)
+    // Pre-allocated 120-frame sliding rings for zero-GC FrameMetrics collection
+    private val renderRing = FloatArray(120)
+    private val renderScratch = FloatArray(120)
+    private val vsyncGapRing = FloatArray(120)
     private var frameWriteIdx = 0
     private var frameCount = 0
     @Volatile private var displayRefreshHz: Float = 60f
@@ -53,13 +54,14 @@ class TelemetryBus(context: Context) : TelemetrySink {
         _state.update(transform)
     }
 
-    fun recordFrameDeltaMs(deltaMs: Float, refreshHz: Float) {
-        if (!deltaMs.isFinite() || deltaMs <= 0.1f || deltaMs > 1000f) return
+    fun recordFrameSample(renderMs: Float, vsyncDeltaMs: Float, refreshHz: Float) {
+        if (!renderMs.isFinite() || renderMs <= 0f || renderMs > 1000f) return
         displayRefreshHz = refreshHz.coerceAtLeast(30f)
-        synchronized(frameRing) {
-            frameRing[frameWriteIdx] = deltaMs
-            frameWriteIdx = (frameWriteIdx + 1) % frameRing.size
-            if (frameCount < frameRing.size) frameCount++
+        synchronized(renderRing) {
+            renderRing[frameWriteIdx] = renderMs
+            vsyncGapRing[frameWriteIdx] = vsyncDeltaMs
+            frameWriteIdx = (frameWriteIdx + 1) % renderRing.size
+            if (frameCount < renderRing.size) frameCount++
         }
     }
 
@@ -85,23 +87,34 @@ class TelemetryBus(context: Context) : TelemetrySink {
         var fps = 0f
         var p95 = 0f
         var jankPct = 0f
-        val jankThresholdMs = if (displayRefreshHz >= 100f) 11.5f else 18.0f
-        synchronized(frameRing) {
+        val frameBudgetMs = (1000f / displayRefreshHz).coerceAtLeast(5f)
+        synchronized(renderRing) {
             val n = frameCount
             if (n > 0) {
-                var sum = 0.0
+                var sumRender = 0.0
+                var sumVsync = 0.0
+                var activeVsyncCount = 0
                 var jankCount = 0
                 for (i in 0 until n) {
-                    val v = frameRing[i]
-                    frameScratch[i] = v
-                    sum += v
-                    if (v > jankThresholdMs) jankCount++
+                    val r = renderRing[i]
+                    val g = vsyncGapRing[i]
+                    renderScratch[i] = r
+                    sumRender += r
+                    if (g in 1f..200f) {
+                        sumVsync += g
+                        activeVsyncCount++
+                    }
+                    if (r > frameBudgetMs) jankCount++
                 }
-                Arrays.sort(frameScratch, 0, n)
-                val avgMs = (sum / n).toFloat().coerceAtLeast(0.5f)
-                fps = (1000f / avgMs).coerceAtMost(displayRefreshHz)
-                p95 = frameScratch[((n * 0.95f).toInt()).coerceIn(0, n - 1)]
+                Arrays.sort(renderScratch, 0, n)
+                p95 = renderScratch[((n * 0.95f).toInt()).coerceIn(0, n - 1)]
                 jankPct = (jankCount * 100f) / n.toFloat()
+                val avgRenderMs = (sumRender / n).toFloat().coerceAtLeast(1f)
+                fps = if (activeVsyncCount >= 5) {
+                    (1000.0 / (sumVsync / activeVsyncCount)).toFloat().coerceAtMost(displayRefreshHz)
+                } else {
+                    (1000f / avgRenderMs).coerceAtMost(displayRefreshHz)
+                }
             }
         }
 
