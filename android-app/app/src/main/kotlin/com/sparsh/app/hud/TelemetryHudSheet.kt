@@ -177,6 +177,16 @@ fun TelemetryHudSheet(
             }
 
             ClinicalSecondaryButton(
+                text = "Reset Cached 24h Calibration",
+                onClick = {
+                    scope.launch {
+                        container.reports.invalidateCalibrations()
+                        container.updateSession { it.copy(calibration = null) }
+                    }
+                }
+            )
+
+            ClinicalSecondaryButton(
                 text = "Open Raw IMU & LRA Trace Collector",
                 onClick = {
                     onDismiss()

@@ -170,7 +170,7 @@ fun ClinicalActionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     containerColor: Color = LocalSparshColors.current.accent,
-    contentColor: Color = Color(0xFF041016)
+    contentColor: Color = if (LocalSparshColors.current.isDark) Color(0xFF041016) else Color.White
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Button(
@@ -458,4 +458,26 @@ fun ClinicalDisclaimerStrip(modifier: Modifier = Modifier) {
             modifier = Modifier.padding(12.dp)
         )
     }
+}
+
+@Composable
+fun StopScreeningDialog(
+    onConfirmStop: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Exit Screening?") },
+        text = { Text("Current sensor measurements from this screening will be discarded.") },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = onConfirmStop) {
+                Text("Exit", color = LocalSparshColors.current.coral)
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                Text("Continue")
+            }
+        }
+    )
 }

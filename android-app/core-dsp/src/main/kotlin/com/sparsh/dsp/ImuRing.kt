@@ -55,6 +55,10 @@ class ImuRing(capacityPow2: Int = 16384) {
         return if (w >= capacity.toLong()) capacity else w.toInt()
     }
 
+    fun totalSamplesWritten(): Long = totalWritten
+
+    fun latestSampleIndex(): Int = size() - 1
+
     private fun slotOf(logicalIndex: Int): Int {
         val w = totalWritten
         val count = if (w >= capacity.toLong()) capacity else w.toInt()

@@ -1,5 +1,7 @@
 package com.sparsh.app.ui.calibration
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -8,20 +10,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sparsh.app.AppContainer
@@ -34,7 +41,6 @@ import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.model.CalibrationProfile
 import com.sparsh.sensors.CalibrationRunner
 import com.sparsh.sensors.CalibrationUiState
-import kotlinx.coroutines.launch
 import java.util.Locale
 
 @Composable
@@ -45,21 +51,23 @@ fun CalibrationScreen(
     onProceedSensory: () -> Unit
 ) {
     val c = LocalSparshColors.current
-    val scope = rememberCoroutineScope()
     val lang by container.settings.preferredLangFlow.collectAsState()
+    val replayMode by container.settings.replayModeFlow.collectAsState()
 
     var uiState by remember { mutableStateOf<CalibrationUiState>(CalibrationUiState.Loading) }
     var cachedProfile by remember { mutableStateOf<CalibrationProfile?>(null) }
-    var runTrigger by remember { mutableStateOf(0) }
+    var runTrigger by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(replayMode) {
         container.lifecycle.enterPhaseA()
-        val cached = container.reports.latestValidCalibration()
+        val calKey = container.calibrationDeviceKey()
+        val cached = container.reports.latestValidCalibration(deviceModel = calKey)
         if (cached != null) {
             cachedProfile = cached
             container.updateSession { it.copy(calibration = cached) }
             uiState = CalibrationUiState.Result(cached)
         } else {
+            cachedProfile = null
             runTrigger++
         }
     }
@@ -67,7 +75,13 @@ fun CalibrationScreen(
     LaunchedEffect(runTrigger) {
         if (runTrigger == 0) return@LaunchedEffect
         val hal = container.halForNextExam()
-        val runner = CalibrationRunner(hal.haptics, hal.imu, container.telemetry)
+        val calKey = container.calibrationDeviceKey()
+        val runner = CalibrationRunner(
+            haptics = hal.haptics,
+            imu = hal.imu,
+            telemetry = container.telemetry,
+            deviceModel = calKey
+        )
         runner.run().collect { state ->
             uiState = state
             if (state is CalibrationUiState.Result) {
@@ -83,7 +97,7 @@ fun CalibrationScreen(
         topBar = {
             SparshTopBar(
                 title = stringResource(R.string.cal_title),
-                profileLabel = container.capabilities.deviceTier.name,
+                profileLabel = "${container.capabilities.deviceTier.name} · ${if (replayMode) "REPLAY" else "LIVE"}",
                 lang = lang,
                 onOpenHud = onOpenHud,
                 onBack = onBack
@@ -116,6 +130,32 @@ fun CalibrationScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = c.accent
                             )
+                            Surface(
+                                color = c.surfaceAlt,
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, c.border),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Canvas(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(120.dp)
+                                        .padding(14.dp)
+                                ) {
+                                    val barW = size.width / 8f
+                                    for (i in 0..7) {
+                                        val hFrac = (i + 1) / 8f
+                                        val col = if (i <= st.stepIndex) c.accent else c.border
+                                        val barH = size.height * hFrac
+                                        drawLine(
+                                            color = col,
+                                            start = Offset(i * barW + barW / 2f, size.height),
+                                            end = Offset(i * barW + barW / 2f, size.height - barH),
+                                            strokeWidth = barW * 0.55f
+                                        )
+                                    }
+                                }
+                            }
                             LinearProgressIndicator(
                                 progress = { (st.stepIndex + 1) / 8f },
                                 modifier = Modifier.fillMaxWidth()
@@ -136,8 +176,8 @@ fun CalibrationScreen(
                                 color = c.coral
                             )
                             Text(
-                                text = if (st.code == "PHONE_MOVED") {
-                                    "Hold phone steadier in the hand (not flat on a hard desk) and retry."
+                                text = if (st.code == "PHONE_MOVED" || st.code == "CAL_MOTION") {
+                                    "Hold phone steadier in free air (not flat on a hard desk) and retry."
                                 } else {
                                     "Device hardware check returned ${st.code}. You can retry or switch to Fixture Replay."
                                 },
@@ -150,10 +190,7 @@ fun CalibrationScreen(
                             )
                             ClinicalSecondaryButton(
                                 text = stringResource(R.string.erm_switch_replay),
-                                onClick = {
-                                    container.settings.replayMode = true
-                                    runTrigger++
-                                }
+                                onClick = { container.settings.replayMode = true }
                             )
                         }
                         is CalibrationUiState.Result -> {
@@ -163,6 +200,33 @@ fun CalibrationScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 color = c.emerald
                             )
+                            Surface(
+                                color = c.surfaceAlt,
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, c.emerald.copy(alpha = 0.6f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Canvas(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(140.dp)
+                                        .padding(14.dp)
+                                ) {
+                                    val maxG = (p.lutGrms.maxOrNull() ?: 0.5f).coerceAtLeast(0.05f)
+                                    val path = Path()
+                                    p.lutAmps.forEachIndexed { idx, amp ->
+                                        val x = (amp / 255f) * size.width
+                                        val y = size.height - (p.lutGrms[idx] / maxG) * size.height
+                                        if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                                        drawCircle(
+                                            color = if (amp >= p.deadzoneAmpMin) c.emerald else c.amber,
+                                            radius = 6f,
+                                            center = Offset(x, y)
+                                        )
+                                    }
+                                    drawPath(path, c.emerald, style = Stroke(width = 3.5f))
+                                }
+                            }
                             Text(
                                 text = String.format(
                                     Locale.US,
@@ -186,23 +250,11 @@ fun CalibrationScreen(
                             )
                             ClinicalSecondaryButton(
                                 text = stringResource(R.string.cal_recalibrate),
-                                onClick = { scope.launch { runTrigger++ } }
+                                onClick = { runTrigger++ }
                             )
                         }
                     }
                 }
-            }
-
-            if (cachedProfile != null && uiState !is CalibrationUiState.Result && uiState !is CalibrationUiState.Error) {
-                ClinicalSecondaryButton(
-                    text = "Use Existing Cached Calibration Instead",
-                    onClick = {
-                        cachedProfile?.let {
-                            container.updateSession { s -> s.copy(calibration = it) }
-                            onProceedSensory()
-                        }
-                    }
-                )
             }
         }
     }

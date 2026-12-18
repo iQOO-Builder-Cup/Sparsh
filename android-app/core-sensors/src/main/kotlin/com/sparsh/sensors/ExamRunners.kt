@@ -433,29 +433,31 @@ class RombergRunner(
         }
         val pts = ArrayList<Pair<Float, Float>>(200)
         val apMl = FloatArray(2)
-        var lastIdx = n0
+        var lastWritten = ring.totalSamplesWritten()
         val totalMs = 15_000L
         val t0 = SystemClock.elapsedRealtime()
 
         while (!cancelled) {
             val elapsedMs = SystemClock.elapsedRealtime() - t0
             if (elapsedMs >= totalMs) break
-            val curSize = ring.size()
-            if (curSize > lastIdx) {
-                val i = curSize - 1
-                val ax = ring.axAt(i); val ay = ring.ayAt(i); val az = ring.azAt(i)
-                if (engine.isAccelSpikeAbort(ax, ay, az)) {
-                    _ui.value = _ui.value.copy(phase = "ABORTED", segment = segment, errorCode = "ROMBERG_MOVEMENT_TOO_LARGE")
-                    return Outcome.Retry("ROMBERG_MOVEMENT_TOO_LARGE")
+            val curWritten = ring.totalSamplesWritten()
+            if (curWritten > lastWritten) {
+                val i = ring.latestSampleIndex()
+                if (i >= 0) {
+                    val ax = ring.axAt(i); val ay = ring.ayAt(i); val az = ring.azAt(i)
+                    if (engine.isAccelSpikeAbort(ax, ay, az)) {
+                        _ui.value = _ui.value.copy(phase = "ABORTED", segment = segment, errorCode = "ROMBERG_MOVEMENT_TOO_LARGE")
+                        return Outcome.Retry("ROMBERG_MOVEMENT_TOO_LARGE")
+                    }
+                    engine.step(ax, ay, az, ring.gxAt(i), ring.gyAt(i), ring.gzAt(i), 0.05f)
+                    if (engine.deviationFromStartDeg() > engine.cfg.abortDeg) {
+                        _ui.value = _ui.value.copy(phase = "ABORTED", segment = segment, errorCode = "ROMBERG_MOVEMENT_TOO_LARGE")
+                        return Outcome.Retry("ROMBERG_MOVEMENT_TOO_LARGE")
+                    }
+                    engine.currentApMlDeg(apMl)
+                    pts += (apMl[0] to apMl[1])
                 }
-                engine.step(ax, ay, az, ring.gxAt(i), ring.gyAt(i), ring.gzAt(i), 0.05f)
-                if (engine.deviationFromStartDeg() > engine.cfg.abortDeg) {
-                    _ui.value = _ui.value.copy(phase = "ABORTED", segment = segment, errorCode = "ROMBERG_MOVEMENT_TOO_LARGE")
-                    return Outcome.Retry("ROMBERG_MOVEMENT_TOO_LARGE")
-                }
-                engine.currentApMlDeg(apMl)
-                pts += (apMl[0] to apMl[1])
-                lastIdx = curSize
+                lastWritten = curWritten
             }
             _ui.value = _ui.value.copy(
                 phase = "CAPTURING",

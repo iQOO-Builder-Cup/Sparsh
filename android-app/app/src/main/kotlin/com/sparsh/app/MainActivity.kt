@@ -1,5 +1,6 @@
 package com.sparsh.app
 
+import android.content.ComponentCallbacks2
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
@@ -36,7 +37,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val container = (application as SparshApp).container
 
-        // Periodic live telemetry refresh (TrafficStats + PSS + Airplane mode + thermal headroom)
         lifecycleScope.launch {
             while (isActive) {
                 container.telemetry.refreshSystemMetrics()
@@ -67,21 +67,54 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         val container = (application as SparshApp).container
-        runCatching { container.releasePhaseAHardware() }
+        runCatching { container.offlineTts.stop() }
+        runCatching { container.audioRecorder.release() }
+        if (container.lifecycle.currentPhase == com.sparsh.app.lifecycle.MemoryPhase.PHASE_A_SENSING) {
+            lifecycleScope.launch {
+                container.lifecycle.closePhaseA { container.releasePhaseAHardware() }
+            }
+        } else {
+            runCatching { container.releasePhaseAHardware() }
+        }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+            val container = (application as SparshApp).container
+            lifecycleScope.launch {
+                container.coPilot.release()
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) {
+            val container = (application as SparshApp).container
+            runCatching { container.offlineTts.shutdown() }
+            runCatching { container.audioRecorder.release() }
+            lifecycleScope.launch {
+                container.lifecycle.resetToIdle()
+            }
+        }
+        super.onDestroy()
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (captureVolumeKeysForExam) {
-            if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) {
-                _volumeResponses.tryEmit(true)
-                return true
+        if (captureVolumeKeysForExam && (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            if ((event?.repeatCount ?: 0) == 0) {
+                _volumeResponses.tryEmit(keyCode == KeyEvent.KEYCODE_VOLUME_UP)
             }
-            if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
-                _volumeResponses.tryEmit(false)
-                return true
-            }
+            return true
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if (captureVolumeKeysForExam && (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
     }
 
     private fun handleSoakIntentIfPresent(intent: Intent?, container: AppContainer) {

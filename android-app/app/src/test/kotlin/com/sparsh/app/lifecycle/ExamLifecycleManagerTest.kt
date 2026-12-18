@@ -1,9 +1,9 @@
 package com.sparsh.app.lifecycle
 
+import com.sparsh.dsp.ImuRing
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.concurrent.Executors
@@ -66,5 +66,17 @@ class ExamLifecycleManagerTest {
         } finally {
             exec.shutdownNow()
         }
+    }
+
+    @Test
+    fun imuRingTotalWrittenMonotonicAcrossWraparound() {
+        val ring = ImuRing(16)
+        repeat(24) { idx ->
+            ring.push(idx * 1_000_000L, idx.toFloat(), 9.8f, 0f, 0f, 0f, 0f)
+        }
+        assertEquals(16, ring.size())
+        assertEquals(24L, ring.totalSamplesWritten())
+        assertEquals(15, ring.latestSampleIndex())
+        assertEquals(23f, ring.axAt(ring.latestSampleIndex()))
     }
 }

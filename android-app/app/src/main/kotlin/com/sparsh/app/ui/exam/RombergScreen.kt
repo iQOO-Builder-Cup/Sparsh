@@ -54,11 +54,15 @@ fun RombergScreen(
     val c = LocalSparshColors.current
     val scope = rememberCoroutineScope()
     val lang by container.settings.preferredLangFlow.collectAsState()
+    val replayMode by container.settings.replayModeFlow.collectAsState()
 
-    val hal = remember { container.halForNextExam() }
-    val runner = remember(hal) { RombergRunner(hal.imu) }
+    val runner = remember(replayMode) {
+        val hal = container.halForNextExam()
+        RombergRunner(hal.imu)
+    }
     val ui by runner.ui.collectAsState()
     var activeJob by remember { mutableStateOf<Job?>(null) }
+    var lastPairedMode by remember { mutableStateOf(true) }
 
     DisposableEffect(runner) {
         onDispose {
@@ -68,6 +72,7 @@ fun RombergScreen(
     }
 
     fun startBalance(paired: Boolean) {
+        lastPairedMode = paired
         activeJob?.cancel()
         activeJob = scope.launch {
             container.lifecycle.enterPhaseA()
@@ -176,7 +181,7 @@ fun RombergScreen(
             } else if (ui.phase == "ABORTED" || ui.phase == "ERROR") {
                 ClinicalActionButton(
                     text = stringResource(R.string.romberg_retry),
-                    onClick = { startBalance(paired = true) }
+                    onClick = { startBalance(paired = lastPairedMode) }
                 )
             }
 
@@ -230,7 +235,7 @@ private fun SwayCanvas(points: List<Pair<Float, Float>>, modifier: Modifier = Mo
         drawCircle(c.border, radius = radius, center = Offset(cx, cy), style = Stroke(width = 1.5f))
 
         if (points.size >= 2) {
-            val scale = radius / 10f // 10 deg full scale
+            val scale = radius / 10f
             val path = Path()
             points.forEachIndexed { idx, (ap, ml) ->
                 val x = (cx + ml * scale).coerceIn(0f, size.width)

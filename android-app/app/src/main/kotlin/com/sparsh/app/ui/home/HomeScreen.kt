@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -80,6 +82,7 @@ fun HomeScreen(
     var selectedPosture by remember { mutableStateOf(ExamPosture.FLOOR_REST_HOME) }
     var latestReport by remember { mutableStateOf<ScreeningReport?>(null) }
     var showAddDialog by remember { mutableStateOf(false) }
+    var showSettingsDialog by remember { mutableStateOf(false) }
 
     val maskingState = remember(replayMode) { container.maskingController.probeMaskingState() }
     val showErmBanner = !replayMode && container.capabilities.deviceTier == DeviceTier.ERM_UNSUPPORTED_GUARD
@@ -153,12 +156,13 @@ fun HomeScreen(
                 }
             }
 
-            // Profile selector row
+            // Profile selector row + Settings trigger
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 profiles.forEach { prof ->
                     FilterChip(
@@ -174,6 +178,11 @@ fun HomeScreen(
                     selected = false,
                     onClick = { showAddDialog = true },
                     label = { Text(stringResource(R.string.home_add_profile), style = MaterialTheme.typography.labelLarge) }
+                )
+                FilterChip(
+                    selected = false,
+                    onClick = { showSettingsDialog = true },
+                    label = { Text("Settings", style = MaterialTheme.typography.labelLarge) }
                 )
             }
 
@@ -261,7 +270,8 @@ fun HomeScreen(
                         textColor = c.accent,
                         onClick = {
                             scope.launch {
-                                val cached = container.reports.latestValidCalibration()
+                                val calKey = container.calibrationDeviceKey()
+                                val cached = container.reports.latestValidCalibration(deviceModel = calKey)
                                 container.resetExamOutputs(keepCalibration = false)
                                 container.updateSession {
                                     it.copy(
@@ -282,11 +292,25 @@ fun HomeScreen(
             // Latest report snapshot
             SparshCard {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(R.string.home_last_report),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = c.textPrimary
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.home_last_report),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = c.textPrimary
+                        )
+                        if (latestReport?.isSampleRecord == true) {
+                            Text(
+                                text = "SAMPLE",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = c.coral,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                     val rep = latestReport
                     if (rep == null) {
                         Text(
@@ -343,6 +367,87 @@ fun HomeScreen(
                 }
             }
         )
+    }
+
+    if (showSettingsDialog) {
+        HomeSettingsDialog(
+            container = container,
+            activeProfile = activeProfile,
+            onDismiss = { showSettingsDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun HomeSettingsDialog(
+    container: AppContainer,
+    activeProfile: PatientProfile?,
+    onDismiss: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val daylight by container.settings.daylightThemeFlow.collectAsState()
+    val sampleHistory by container.settings.sampleHistoryFlow.collectAsState()
+    val replayMode by container.settings.replayModeFlow.collectAsState()
+    var feedback by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("App Settings") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SettingSwitchRow("High-Contrast Daylight Theme", daylight) {
+                    container.settings.daylightTheme = it
+                }
+                SettingSwitchRow("Sample 6-Month History (Ramesh)", sampleHistory) {
+                    container.settings.sampleHistoryEnabled = it
+                }
+                SettingSwitchRow("Asset Fixture Replay Mode", replayMode) {
+                    container.settings.replayMode = it
+                }
+                ClinicalSecondaryButton(
+                    text = "Reset Cached 24h Calibration",
+                    onClick = {
+                        scope.launch {
+                            container.reports.invalidateCalibrations()
+                            container.updateSession { it.copy(calibration = null) }
+                            feedback = "Calibration cache cleared — next screening runs a fresh 2s sweep."
+                        }
+                    }
+                )
+                if (activeProfile != null && !activeProfile.isSampleDemoProfile) {
+                    ClinicalSecondaryButton(
+                        text = "Delete Profile: ${activeProfile.displayName}",
+                        borderColor = LocalSparshColors.current.coral,
+                        textColor = LocalSparshColors.current.coral,
+                        onClick = {
+                            scope.launch {
+                                container.reports.deleteProfile(activeProfile.profileId)
+                                container.settings.activeProfileId = null
+                                feedback = "Deleted ${activeProfile.displayName}."
+                            }
+                        }
+                    )
+                }
+                feedback?.let {
+                    Text(it, style = MaterialTheme.typography.labelSmall, color = LocalSparshColors.current.emerald)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Done") }
+        }
+    )
+}
+
+@Composable
+private fun SettingSwitchRow(label: String, checked: Boolean, onChanged: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(end = 8.dp))
+        Switch(checked = checked, onCheckedChange = onChanged)
     }
 }
 

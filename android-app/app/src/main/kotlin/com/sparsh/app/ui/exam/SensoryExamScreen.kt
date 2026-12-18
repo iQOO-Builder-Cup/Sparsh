@@ -29,13 +29,14 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -52,10 +53,10 @@ import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.model.AcousticMaskingState
 import com.sparsh.dsp.model.ContactState
 import com.sparsh.dsp.model.ExamPosture
+import com.sparsh.dsp.model.ExamSite
 import com.sparsh.dsp.model.Outcome
 import com.sparsh.dsp.model.SensoryExamResult
 import com.sparsh.sensors.SensoryExamRunner
-import com.sparsh.sensors.SensoryUiState
 import kotlinx.coroutines.flow.SharedFlow
 import java.util.Locale
 
@@ -72,6 +73,7 @@ fun SensoryExamScreen(
     val context = LocalContext.current
     val session by container.session.collectAsState()
     val lang by container.settings.preferredLangFlow.collectAsState()
+    val replayMode by container.settings.replayModeFlow.collectAsState()
 
     val cal = session.calibration
     if (cal == null) {
@@ -79,7 +81,10 @@ fun SensoryExamScreen(
         return
     }
 
-    val runner = remember(cal.calibrationId, session.site, session.posture) {
+    var started by remember(session.site) { mutableStateOf(session.site == ExamSite.FINGERTIP_DEMO) }
+    var runKey by remember { mutableIntStateOf(0) }
+
+    val runner = remember(cal.calibrationId, session.site, session.posture, replayMode, runKey) {
         val hal = container.halForNextExam()
         SensoryExamRunner(
             haptics = hal.haptics,
@@ -87,7 +92,8 @@ fun SensoryExamScreen(
             profile = cal,
             site = session.site,
             posture = session.posture,
-            maskingController = container.maskingController
+            maskingController = container.maskingController,
+            seed = if (replayMode) 20261217L else System.currentTimeMillis()
         )
     }
 
@@ -98,8 +104,8 @@ fun SensoryExamScreen(
         voiceEnabled = granted && container.voiceListener.isAvailable()
     }
 
-    DisposableEffect(Unit) {
-        onBindVolumeCapture(true)
+    DisposableEffect(runner, started) {
+        onBindVolumeCapture(started)
         onDispose {
             onBindVolumeCapture(false)
             container.voiceListener.stop()
@@ -107,7 +113,8 @@ fun SensoryExamScreen(
         }
     }
 
-    LaunchedEffect(volumeResponses) {
+    LaunchedEffect(volumeResponses, started, runner) {
+        if (!started) return@LaunchedEffect
         volumeResponses.collect { felt ->
             if (runner.ui.value.phase == "RESPONSE") {
                 container.voiceListener.stop()
@@ -116,19 +123,20 @@ fun SensoryExamScreen(
         }
     }
 
-    LaunchedEffect(ui.phase, voiceEnabled) {
-        if (voiceEnabled && ui.phase == "RESPONSE") {
+    LaunchedEffect(ui.phase, voiceEnabled, started) {
+        if (started && voiceEnabled && ui.phase == "RESPONSE") {
             container.voiceListener.listenOnce(
                 preferredLang = lang,
                 onDecision = { ans -> runner.answer(ans, "VOICE") },
-                onUnavailable = { /* stay responsive on touch & volume keys */ }
+                onUnavailable = { /* keep touch + volume keys active */ }
             )
         } else if (ui.phase != "RESPONSE") {
             container.voiceListener.stop()
         }
     }
 
-    LaunchedEffect(runner) {
+    LaunchedEffect(started, runner) {
+        if (!started) return@LaunchedEffect
         container.lifecycle.enterPhaseA()
         val outcome = runner.run()
         when (outcome) {
@@ -166,198 +174,256 @@ fun SensoryExamScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Progress & Sham badge
-            SparshCard {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!started) {
+                SparshCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = "Position Phone Lightly Before Starting",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = c.textPrimary
+                        )
+                        Text(
+                            text = if (session.posture == ExamPosture.FLOOR_REST_HOME) {
+                                "Rest the foot flat on the floor. Gently touch the bottom corner of the phone against the side/pad of the ${if (session.site == ExamSite.HALLUX_LEFT) "left" else "right"} big toe without pressing hard."
+                            } else {
+                                "Rest one corner of the phone lightly on the skin (45%–94% transmission ratio). Avoid squeezing or lifting in air."
+                            },
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = c.textSecondary
+                        )
+                        Text(
+                            text = if (ui.acousticMasking == AcousticMaskingState.EARPHONES_ACTIVE) {
+                                stringResource(R.string.masking_earphones_active)
+                            } else {
+                                stringResource(R.string.masking_quiet_room)
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (ui.acousticMasking == AcousticMaskingState.EARPHONES_ACTIVE) c.emerald else c.textSecondary
+                        )
+                    }
+                }
+                ClinicalActionButton(
+                    text = "Begin Sensory Exam",
+                    containerColor = c.emerald,
+                    contentColor = c.bg,
+                    onClick = { started = true }
+                )
+                ClinicalSecondaryButton(
+                    text = stringResource(R.string.sensory_skip),
+                    onClick = {
+                        val incomplete = SensoryExamResult.incomplete(
+                            site = session.site,
+                            fEstHz = cal.targetFreqHz,
+                            fEstIsMeasured = true,
+                            acousticMasking = ui.acousticMasking,
+                            posture = session.posture
+                        )
+                        container.updateSession { it.copy(sensory = incomplete) }
+                        onComplete(incomplete)
+                    }
+                )
+            } else {
+                // Progress & Sham badge
+                SparshCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Trial ${ui.trialNumber} / ~${ui.estimatedTotal}",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = c.textPrimary
+                            )
+                            if (ui.lastShamVerified) {
+                                Surface(
+                                    color = c.emerald.copy(alpha = 0.16f),
+                                    shape = RoundedCornerShape(8.dp),
+                                    border = BorderStroke(1.dp, c.emerald)
+                                ) {
+                                    Text(
+                                        text = "0% Sham Verified",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = c.emerald,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+                        LinearProgressIndicator(
+                            progress = { (ui.trialNumber / ui.estimatedTotal.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text(
+                            text = if (ui.acousticMasking == AcousticMaskingState.EARPHONES_ACTIVE) {
+                                stringResource(R.string.masking_earphones_active)
+                            } else {
+                                stringResource(R.string.masking_quiet_room)
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (ui.acousticMasking == AcousticMaskingState.EARPHONES_ACTIVE) c.emerald else c.textSecondary
+                        )
+                    }
+                }
+
+                // Live Contact Coupling Guard meter
+                SparshCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Skin Coupling Ratio", style = MaterialTheme.typography.labelLarge, color = c.textPrimary)
+                            val stateColor = when (ui.contactState) {
+                                ContactState.OPTIMAL_LIGHT_TOUCH -> c.emerald
+                                ContactState.OVER_DAMPED -> c.coral
+                                ContactState.MOTION_ARTIFACT, ContactState.FREE_AIR_NO_CONTACT -> c.amber
+                            }
+                            Text(
+                                text = String.format(Locale.US, "%.2fx · %s", ui.couplingRatio, ui.contactState.name),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = stateColor
+                            )
+                        }
+                        LinearProgressIndicator(
+                            progress = { ratioAnimated },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = when (ui.contactState) {
+                                ContactState.OPTIMAL_LIGHT_TOUCH -> c.emerald
+                                ContactState.OVER_DAMPED -> c.coral
+                                else -> c.amber
+                            }
+                        )
+                        Text(
+                            text = if (ui.posture == ExamPosture.FLOOR_REST_HOME) {
+                                "Foot resting on floor, top corner of phone gently touching toe."
+                            } else {
+                                "Hold bottom corner lightly against skin (0.45x–0.94x ideal)."
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = c.textSecondary
+                        )
+                    }
+                }
+
+                AnimatedExamBanner(visible = ui.phase == "PAUSED_OVERDAMPED") {
+                    SparshCard(borderColor = c.coral, backgroundColor = c.coral.copy(alpha = 0.14f)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.sensory_overdamped), style = MaterialTheme.typography.bodyLarge, color = c.coral)
+                            ClinicalActionButton(
+                                text = stringResource(R.string.sensory_resume),
+                                containerColor = c.coral,
+                                contentColor = c.textPrimary,
+                                onClick = { runner.resumeAfterPause() }
+                            )
+                        }
+                    }
+                }
+
+                AnimatedExamBanner(visible = ui.freeAirWarning) {
+                    SparshCard(borderColor = c.amber, backgroundColor = c.amber.copy(alpha = 0.14f)) {
+                        Text(stringResource(R.string.sensory_free_air), style = MaterialTheme.typography.bodyMedium, color = c.amber)
+                    }
+                }
+
+                AnimatedExamBanner(visible = ui.phase == "PAUSED_TIMEOUT") {
+                    SparshCard(borderColor = c.amber, backgroundColor = c.amber.copy(alpha = 0.14f)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Exam paused due to inactivity.", style = MaterialTheme.typography.bodyMedium, color = c.amber)
+                            ClinicalActionButton(
+                                text = stringResource(R.string.sensory_resume),
+                                onClick = { runner.resumeAfterPause() }
+                            )
+                        }
+                    }
+                }
+
+                // Live 60-bin Bayesian QUEST+ Posterior Curve
+                SparshCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Live QUEST+ Posterior Belief (60 bins)", style = MaterialTheme.typography.labelLarge, color = c.textPrimary)
+                        PosteriorHistogram(curve = ui.marginalCurve, modifier = Modifier.fillMaxWidth().height(98.dp))
+                    }
+                }
+
+                if (session.posture == ExamPosture.FLOOR_REST_HOME) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Trial ${ui.trialNumber} / ~${ui.estimatedTotal}",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = c.textPrimary
+                            text = stringResource(R.string.sensory_voice_toggle),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = c.textPrimary,
+                            modifier = Modifier.weight(1f)
                         )
-                        if (ui.lastShamVerified) {
-                            Surface(
-                                color = c.emerald.copy(alpha = 0.16f),
-                                shape = RoundedCornerShape(8.dp),
-                                border = BorderStroke(1.dp, c.emerald)
-                            ) {
-                                Text(
-                                    text = "0% Sham Verified",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = c.emerald,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-                    }
-                    LinearProgressIndicator(
-                        progress = { (ui.trialNumber / ui.estimatedTotal.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Text(
-                        text = if (ui.acousticMasking == AcousticMaskingState.EARPHONES_ACTIVE) {
-                            stringResource(R.string.masking_earphones_active)
-                        } else {
-                            stringResource(R.string.masking_quiet_room)
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (ui.acousticMasking == AcousticMaskingState.EARPHONES_ACTIVE) c.emerald else c.textSecondary
-                    )
-                }
-            }
-
-            // Live Contact Coupling Guard meter
-            SparshCard {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("Skin Coupling Ratio", style = MaterialTheme.typography.labelLarge, color = c.textPrimary)
-                        val stateColor = when (ui.contactState) {
-                            ContactState.OPTIMAL_LIGHT_TOUCH -> c.emerald
-                            ContactState.OVER_DAMPED -> c.coral
-                            ContactState.MOTION_ARTIFACT, ContactState.FREE_AIR_NO_CONTACT -> c.amber
-                        }
-                        Text(
-                            text = String.format(Locale.US, "%.2fx · %s", ui.couplingRatio, ui.contactState.name),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = stateColor
-                        )
-                    }
-                    LinearProgressIndicator(
-                        progress = { ratioAnimated },
-                        modifier = Modifier.fillMaxWidth(),
-                        color = when (ui.contactState) {
-                            ContactState.OPTIMAL_LIGHT_TOUCH -> c.emerald
-                            ContactState.OVER_DAMPED -> c.coral
-                            else -> c.amber
-                        }
-                    )
-                    Text(
-                        text = if (ui.posture == ExamPosture.FLOOR_REST_HOME) {
-                            "Foot resting on floor, top corner of phone gently touching toe."
-                        } else {
-                            "Hold bottom corner lightly against skin (0.45x–0.94x ideal)."
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = c.textSecondary
-                    )
-                }
-            }
-
-            AnimatedExamBanner(visible = ui.phase == "PAUSED_OVERDAMPED") {
-                SparshCard(borderColor = c.coral, backgroundColor = c.coral.copy(alpha = 0.14f)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.sensory_overdamped), style = MaterialTheme.typography.bodyLarge, color = c.coral)
-                        ClinicalActionButton(
-                            text = stringResource(R.string.sensory_resume),
-                            containerColor = c.coral,
-                            contentColor = c.textPrimary,
-                            onClick = { runner.resumeAfterPause() }
-                        )
-                    }
-                }
-            }
-
-            AnimatedExamBanner(visible = ui.freeAirWarning) {
-                SparshCard(borderColor = c.amber, backgroundColor = c.amber.copy(alpha = 0.14f)) {
-                    Text(stringResource(R.string.sensory_free_air), style = MaterialTheme.typography.bodyMedium, color = c.amber)
-                }
-            }
-
-            AnimatedExamBanner(visible = ui.phase == "PAUSED_TIMEOUT") {
-                SparshCard(borderColor = c.amber, backgroundColor = c.amber.copy(alpha = 0.14f)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Exam paused due to inactivity.", style = MaterialTheme.typography.bodyMedium, color = c.amber)
-                        ClinicalActionButton(
-                            text = stringResource(R.string.sensory_resume),
-                            onClick = { runner.resumeAfterPause() }
-                        )
-                    }
-                }
-            }
-
-            // Live 60-bin Bayesian QUEST+ Posterior Curve
-            SparshCard {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Live QUEST+ Posterior Belief (60 bins)", style = MaterialTheme.typography.labelLarge, color = c.textPrimary)
-                    PosteriorHistogram(curve = ui.marginalCurve, modifier = Modifier.fillMaxWidth().height(92.dp))
-                }
-            }
-
-            if (session.posture == ExamPosture.FLOOR_REST_HOME) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.sensory_voice_toggle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = c.textPrimary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Switch(
-                        checked = voiceEnabled,
-                        onCheckedChange = { enable ->
-                            if (enable) {
-                                val granted = ContextCompat.checkSelfPermission(
-                                    context,
-                                    Manifest.permission.RECORD_AUDIO
-                                ) == PackageManager.PERMISSION_GRANTED
-                                if (granted) {
-                                    voiceEnabled = true
+                        Switch(
+                            checked = voiceEnabled,
+                            onCheckedChange = { enable ->
+                                if (enable) {
+                                    val granted = ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.RECORD_AUDIO
+                                    ) == PackageManager.PERMISSION_GRANTED
+                                    if (granted) {
+                                        voiceEnabled = true
+                                    } else {
+                                        micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    }
                                 } else {
-                                    micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    voiceEnabled = false
+                                    container.voiceListener.stop()
                                 }
-                            } else {
-                                voiceEnabled = false
-                                container.voiceListener.stop()
                             }
+                        )
+                    }
+                }
+
+                ui.errorCode?.let { err ->
+                    SparshCard(borderColor = c.coral, backgroundColor = c.coral.copy(alpha = 0.12f)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Sensory sensor error: $err", color = c.coral, style = MaterialTheme.typography.bodyMedium)
+                            ClinicalActionButton(
+                                text = "Retry Sensory Exam",
+                                onClick = { runKey++ }
+                            )
                         }
-                    )
+                    }
                 }
-            }
 
-            ui.errorCode?.let { err ->
-                Text("Sensory sensor error: $err", color = c.coral, style = MaterialTheme.typography.bodyMedium)
+                val waitingResponse = ui.phase == "RESPONSE"
+                ClinicalActionButton(
+                    text = if (ui.pulsingNow) "Listen / Feel Pulse…" else stringResource(R.string.sensory_yes),
+                    enabled = waitingResponse,
+                    containerColor = c.emerald,
+                    contentColor = c.bg,
+                    onClick = { runner.answer(true, "TOUCH") }
+                )
+                ClinicalSecondaryButton(
+                    text = stringResource(R.string.sensory_no),
+                    enabled = waitingResponse,
+                    borderColor = c.accent,
+                    textColor = c.accent,
+                    onClick = { runner.answer(false, "TOUCH") }
+                )
+                ClinicalSecondaryButton(
+                    text = stringResource(R.string.sensory_skip),
+                    onClick = {
+                        runner.abort()
+                        val incomplete = SensoryExamResult.incomplete(
+                            site = session.site,
+                            fEstHz = cal.targetFreqHz,
+                            fEstIsMeasured = true,
+                            acousticMasking = ui.acousticMasking,
+                            posture = session.posture
+                        )
+                        container.updateSession { it.copy(sensory = incomplete) }
+                        onComplete(incomplete)
+                    }
+                )
             }
-
-            val waitingResponse = ui.phase == "RESPONSE"
-            ClinicalActionButton(
-                text = if (ui.pulsingNow) "Listen / Feel Pulse…" else stringResource(R.string.sensory_yes),
-                enabled = waitingResponse,
-                containerColor = c.emerald,
-                contentColor = LocalSparshColors.current.bg,
-                onClick = { runner.answer(true, "TOUCH") }
-            )
-            ClinicalSecondaryButton(
-                text = stringResource(R.string.sensory_no),
-                enabled = waitingResponse,
-                borderColor = c.accent,
-                textColor = c.accent,
-                onClick = { runner.answer(false, "TOUCH") }
-            )
-            ClinicalSecondaryButton(
-                text = stringResource(R.string.sensory_skip),
-                onClick = {
-                    runner.abort()
-                    val incomplete = SensoryExamResult.incomplete(
-                        site = session.site,
-                        fEstHz = cal.targetFreqHz,
-                        fEstIsMeasured = true,
-                        acousticMasking = ui.acousticMasking,
-                        posture = session.posture
-                    )
-                    container.updateSession { it.copy(sensory = incomplete) }
-                    onComplete(incomplete)
-                }
-            )
         }
     }
 }
@@ -367,15 +433,19 @@ private fun PosteriorHistogram(curve: FloatArray, modifier: Modifier = Modifier)
     val c = LocalSparshColors.current
     Canvas(modifier = modifier) {
         if (curve.isEmpty()) return@Canvas
-        val maxVal = (curve.maxOrNull() ?: 1f).coerceAtLeast(1e-4f)
-        val barW = size.width / curve.size.toFloat()
+        val maxVal = (curve.maxOrNull() ?: 0.05f).coerceAtLeast(1e-4f)
+        val path = Path()
+        val fill = Path()
+        fill.moveTo(0f, size.height)
         for (i in curve.indices) {
-            val h = ((curve[i] / maxVal) * size.height).coerceIn(2f, size.height)
-            drawRect(
-                color = c.accent,
-                topLeft = Offset(i * barW + 0.5f, size.height - h),
-                size = Size((barW - 1f).coerceAtLeast(1f), h)
-            )
+            val x = (i.toFloat() / (curve.size - 1).coerceAtLeast(1)) * size.width
+            val y = size.height - (curve[i] / maxVal) * (size.height * 0.90f)
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            fill.lineTo(x, y)
         }
+        fill.lineTo(size.width, size.height)
+        fill.close()
+        drawPath(fill, color = c.accent.copy(alpha = 0.22f))
+        drawPath(path, color = c.accent, style = Stroke(width = 3f))
     }
 }

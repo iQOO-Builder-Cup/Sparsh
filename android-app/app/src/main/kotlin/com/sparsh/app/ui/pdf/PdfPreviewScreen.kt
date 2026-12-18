@@ -18,9 +18,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -35,6 +39,7 @@ import com.sparsh.app.ui.common.ClinicalActionButton
 import com.sparsh.app.ui.common.SparshCard
 import com.sparsh.app.ui.common.SparshTopBar
 import com.sparsh.app.ui.theme.LocalSparshColors
+import com.sparsh.dsp.model.ScreeningReport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -42,6 +47,7 @@ import java.io.File
 @Composable
 fun PdfPreviewScreen(
     container: AppContainer,
+    sessionId: String,
     onOpenHud: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -49,7 +55,19 @@ fun PdfPreviewScreen(
     val context = LocalContext.current
     val lang by container.settings.preferredLangFlow.collectAsState()
     val session by container.session.collectAsState()
-    val report = session.activeReport
+
+    var report by remember(sessionId) {
+        mutableStateOf<ScreeningReport?>(
+            session.activeReport?.takeIf { it.sessionId == sessionId }
+        )
+    }
+
+    LaunchedEffect(sessionId) {
+        if (report == null) {
+            report = container.reports.reportById(sessionId)
+        }
+    }
+
     val pdfFile = report?.pdfUri?.let(::File)
 
     val previewBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = pdfFile?.absolutePath) {

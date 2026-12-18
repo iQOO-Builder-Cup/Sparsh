@@ -1,6 +1,7 @@
 package com.sparsh.app
 
 import android.app.Application
+import android.os.Build
 import android.os.Debug
 import com.sparsh.ai.AudioRecorder16k
 import com.sparsh.ai.Gemma3nCoPilot
@@ -96,6 +97,9 @@ class AppContainer(val app: Application) {
         telemetry.update { it.copy(halKind = hal.kind.name) }
         return hal
     }
+
+    fun calibrationDeviceKey(): String =
+        if (settings.replayMode) "${Build.MODEL}-REPLAY" else (Build.MODEL ?: "Android")
 
     val database by lazy { SparshDatabase.build(app) }
     val reports by lazy { ReportRepository(app, database) }
