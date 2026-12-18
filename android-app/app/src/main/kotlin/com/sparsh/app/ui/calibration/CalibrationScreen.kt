@@ -227,13 +227,19 @@ fun CalibrationScreen(
                                     drawPath(path, c.emerald, style = Stroke(width = 3.5f))
                                 }
                             }
+                            val targetStr = if (p.lraDriverMode == com.sparsh.dsp.model.LraDriverMode.LEGACY_AMP_CONTROL) {
+                                "Legacy (est. 180 Hz)"
+                            } else {
+                                String.format(Locale.US, "%.1f Hz", p.targetFreqHz)
+                            }
                             Text(
                                 text = String.format(
                                     Locale.US,
-                                    "Deadzone min amp: %d/255\nTarget / Peak Hz: %.1f Hz / %.1f Hz\nActuator latency: %.1f ms\nIMU rate: %.1f Hz (jitter %.2f ms)\nLUT fit R²: %.3f · Ceiling %.2fg RMS",
+                                    "Deadzone min amp: %d/255\nTarget / Peak Hz: %s / %.1f Hz\nDynamic range: %.1f dB · Latency: %.1f ms\nIMU rate: %.1f Hz (jitter %.2f ms)\nLUT fit R²: %.3f · Ceiling %.2fg RMS",
                                     p.deadzoneAmpMin,
-                                    p.targetFreqHz,
+                                    targetStr,
                                     p.dominantOrAliasHz,
+                                    p.dynamicRangeDb,
                                     p.actuatorLatencyMs,
                                     p.imuActualHz,
                                     p.imuJitterMs,
@@ -256,6 +262,7 @@ fun CalibrationScreen(
                     }
                 }
             }
+            Spacer(modifier = Modifier.height(72.dp))
         }
     }
 }

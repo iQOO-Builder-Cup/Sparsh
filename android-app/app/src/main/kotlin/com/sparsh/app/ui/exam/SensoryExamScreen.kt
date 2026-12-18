@@ -216,10 +216,12 @@ fun SensoryExamScreen(
                 ClinicalSecondaryButton(
                     text = stringResource(R.string.sensory_skip),
                     onClick = {
+                        val isMeasured = cal.lraDriverMode == com.sparsh.dsp.model.LraDriverMode.API_36_ENVELOPE ||
+                            cal.lraDriverMode == com.sparsh.dsp.model.LraDriverMode.AUDIO_HAPTIC_OGG
                         val incomplete = SensoryExamResult.incomplete(
                             site = session.site,
-                            fEstHz = cal.targetFreqHz,
-                            fEstIsMeasured = true,
+                            fEstHz = if (isMeasured && cal.targetFreqHz.isFinite()) cal.targetFreqHz else com.sparsh.dsp.model.ClinicalConstants.F_EST_DEFAULT_HZ,
+                            fEstIsMeasured = isMeasured,
                             acousticMasking = ui.acousticMasking,
                             posture = session.posture
                         )
@@ -423,10 +425,12 @@ fun SensoryExamScreen(
                     text = stringResource(R.string.sensory_skip),
                     onClick = {
                         runner.abort()
+                        val isMeasured = cal.lraDriverMode == com.sparsh.dsp.model.LraDriverMode.API_36_ENVELOPE ||
+                            cal.lraDriverMode == com.sparsh.dsp.model.LraDriverMode.AUDIO_HAPTIC_OGG
                         val incomplete = SensoryExamResult.incomplete(
                             site = session.site,
-                            fEstHz = cal.targetFreqHz,
-                            fEstIsMeasured = true,
+                            fEstHz = if (isMeasured && cal.targetFreqHz.isFinite()) cal.targetFreqHz else com.sparsh.dsp.model.ClinicalConstants.F_EST_DEFAULT_HZ,
+                            fEstIsMeasured = isMeasured,
                             acousticMasking = ui.acousticMasking,
                             posture = session.posture
                         )
@@ -434,6 +438,7 @@ fun SensoryExamScreen(
                         onComplete(incomplete)
                     }
                 )
+                Spacer(modifier = Modifier.height(72.dp))
             }
         }
     }

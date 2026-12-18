@@ -148,6 +148,12 @@ fun HomeScreen(
                             color = c.textPrimary
                         )
                         ClinicalSecondaryButton(
+                            text = "Run 5-Path Haptic Probe",
+                            borderColor = c.accent,
+                            textColor = c.accent,
+                            onClick = onOpenBench
+                        )
+                        ClinicalSecondaryButton(
                             text = stringResource(R.string.erm_switch_replay),
                             borderColor = c.coral,
                             textColor = c.coral,
@@ -157,7 +163,7 @@ fun HomeScreen(
                 }
             }
 
-            // Profile selector row + Settings trigger
+            // Profile selector row
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -175,20 +181,28 @@ fun HomeScreen(
                         label = { Text(prof.displayName, style = MaterialTheme.typography.labelLarge) }
                     )
                 }
+            }
+
+            // Quick utility row (never clipped off-screen)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 FilterChip(
                     selected = false,
                     onClick = { showAddDialog = true },
-                    label = { Text(stringResource(R.string.home_add_profile), style = MaterialTheme.typography.labelLarge) }
+                    label = { Text(stringResource(R.string.home_add_profile), style = MaterialTheme.typography.labelSmall) }
                 )
                 FilterChip(
                     selected = false,
                     onClick = { showSettingsDialog = true },
-                    label = { Text("Settings", style = MaterialTheme.typography.labelLarge) }
+                    label = { Text("Settings", style = MaterialTheme.typography.labelSmall) }
                 )
                 FilterChip(
                     selected = false,
                     onClick = onOpenBench,
-                    label = { Text("HW Bench", style = MaterialTheme.typography.labelLarge) }
+                    label = { Text("HW Bench", style = MaterialTheme.typography.labelSmall) }
                 )
             }
 
@@ -361,7 +375,7 @@ fun HomeScreen(
                 )
             }
             ClinicalDisclaimerStrip()
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(72.dp))
         }
     }
 

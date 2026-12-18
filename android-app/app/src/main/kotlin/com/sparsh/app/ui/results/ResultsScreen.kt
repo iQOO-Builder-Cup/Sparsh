@@ -215,16 +215,28 @@ fun ResultsScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     ThreeRingHero(sensory = rep.sensory, romberg = rep.romberg)
                     Text(
-                        text = String.format(
-                            Locale.US,
-                            "Threshold: %.4fg RMS · %.2f μm · %.1f dB · 95%% CI [%.1f, %.1f] V-eqv* · Reliability: %s",
-                            rep.sensory.thresholdGrms,
-                            rep.sensory.estimatedDisplacementUm,
-                            rep.sensory.isoDb,
-                            rep.sensory.ci95LowVeqv,
-                            rep.sensory.ci95HighVeqv,
-                            rep.sensory.reliabilityGrade.name
-                        ),
+                        text = if (rep.sensory.aboveDeviceRange) {
+                            String.format(
+                                Locale.US,
+                                "Above phone ceiling: ≥ %.1f V-eqv* (extrapolated QUEST+ mean ≥ %.1f V-eqv*, 95%% CI [%.1f, %.1f]) · Reliability: %s",
+                                rep.sensory.deviceMaxVeqv,
+                                rep.sensory.provisionalVeqv,
+                                rep.sensory.ci95LowVeqv,
+                                rep.sensory.ci95HighVeqv,
+                                rep.sensory.reliabilityGrade.name
+                            )
+                        } else {
+                            String.format(
+                                Locale.US,
+                                "Threshold: %.4fg RMS · %.2f μm · %.1f dB · 95%% CI [%.1f, %.1f] V-eqv* · Reliability: %s",
+                                rep.sensory.thresholdGrms,
+                                rep.sensory.estimatedDisplacementUm,
+                                rep.sensory.isoDb,
+                                rep.sensory.ci95LowVeqv,
+                                rep.sensory.ci95HighVeqv,
+                                rep.sensory.reliabilityGrade.name
+                            )
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.textPrimary
                     )
@@ -260,7 +272,8 @@ fun ResultsScreen(
             if (trend.isNotEmpty()) {
                 SparshCard {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("6-Month Hallux Sensitivity Trend (${trend.size} visits)", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+                        val visitLabel = if (trend.size == 1) "1 visit" else "${trend.size} visits"
+                        Text("6-Month Hallux Sensitivity Trend ($visitLabel)", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
                         TrendSparkline(points = trend, modifier = Modifier.fillMaxWidth().height(110.dp))
                     }
                 }
@@ -482,7 +495,7 @@ fun ResultsScreen(
                         val pdfOut = container.pdfGenerator.generate(
                             report = rep,
                             profile = prof,
-                            calibration = session.calibration,
+                            calibration = session.calibration?.takeIf { !rep.isSampleRecord && rep.sessionId == session.activeReportId },
                             trend = trend
                         )
                         when (pdfOut) {
@@ -502,7 +515,7 @@ fun ResultsScreen(
             )
 
             ClinicalDisclaimerStrip()
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(72.dp))
         }
     }
 }
@@ -533,7 +546,12 @@ private fun TrendSparkline(points: List<TrendPoint>, modifier: Modifier = Modifi
         }
         points.forEachIndexed { i, pt ->
             val x = if (points.size > 1) i * stepX else size.width / 2f
-            drawCircle(c.emerald, radius = 6.dp.toPx(), center = Offset(x, yFor(pt.provisionalVeqv)))
+            val dotColor = when {
+                pt.provisionalVeqv >= 25f -> c.coral
+                pt.provisionalVeqv >= 15f -> c.amber
+                else -> c.emerald
+            }
+            drawCircle(dotColor, radius = 6.dp.toPx(), center = Offset(x, yFor(pt.provisionalVeqv)))
         }
     }
 }

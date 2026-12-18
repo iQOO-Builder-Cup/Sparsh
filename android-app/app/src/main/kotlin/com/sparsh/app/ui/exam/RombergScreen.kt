@@ -218,6 +218,7 @@ fun RombergScreen(
                     onComplete(null)
                 }
             )
+            Spacer(modifier = Modifier.height(72.dp))
         }
     }
 }

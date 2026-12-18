@@ -224,10 +224,40 @@ class PdfReportGenerator(
         if (s.reliabilityGrade == ReliabilityGrade.INCOMPLETE) {
             c.drawText("Sensitivity: Not assessed", 78f, 418f, paint(COL_SECONDARY, 24f, bold))
             c.drawText("Test incomplete — repeat when ready", 78f, 452f, paint(COL_SECONDARY, 18f, sans))
-        } else {
-            val prefix = if (s.aboveDeviceRange) "≥ " else ""
+        } else if (s.aboveDeviceRange) {
             c.drawText(
-                "$prefix${fmt(s.provisionalVeqv, 1)} V-eqv (95% CI ${fmt(s.ci95LowVeqv, 1)}–${fmt(s.ci95HighVeqv, 1)})",
+                "≥ ${fmt(s.deviceMaxVeqv, 1)} V-eqv (above phone ceiling)",
+                78f,
+                416f,
+                paint(COL_CORAL, 22f, bold)
+            )
+            val estTag = if (s.fEstIsMeasured) "" else " est."
+            c.drawText(
+                "Max pulse missed · extrapolated CI ${fmt(s.ci95LowVeqv, 1)}–${fmt(s.ci95HighVeqv, 1)} V-eqv (${fmt(s.fEstHz, 0)} Hz$estTag)",
+                78f,
+                450f,
+                paint(COL_TEXT, 14f, sans)
+            )
+            c.drawText(
+                "Catch Honesty ${s.catchHonestyPct}% · ${s.reliabilityGrade.name} · ${s.site.name}",
+                78f,
+                482f,
+                paint(COL_TEXT, 16f, sans)
+            )
+            val maskLabel = if (s.acousticMasking == AcousticMaskingState.EARPHONES_ACTIVE) {
+                "Earphone pink noise"
+            } else {
+                "Unmasked quiet room"
+            }
+            c.drawText(
+                "Posture: ${s.posture.name} · Masking: $maskLabel",
+                78f,
+                512f,
+                paint(COL_SECONDARY, 15f, sans)
+            )
+        } else {
+            c.drawText(
+                "${fmt(s.provisionalVeqv, 1)} V-eqv (95% CI ${fmt(s.ci95LowVeqv, 1)}–${fmt(s.ci95HighVeqv, 1)})",
                 78f,
                 416f,
                 paint(COL_TEXT, 24f, bold)
@@ -374,7 +404,6 @@ class PdfReportGenerator(
             color = COL_ACCENT; strokeWidth = 3f; style = Paint.Style.STROKE
         }
         val whiskerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COL_SECONDARY; strokeWidth = 2f }
-        val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COL_TEXT; style = Paint.Style.FILL }
         val path = Path()
         points.forEachIndexed { idx, pt ->
             val frac = if (points.size == 1) 0.5f else (pt.timestampMs - tMin).toFloat() / (tMax - tMin).toFloat()
@@ -382,6 +411,12 @@ class PdfReportGenerator(
             val py = yForV(pt.provisionalVeqv)
             if (idx == 0) path.moveTo(px, py) else path.lineTo(px, py)
             c.drawLine(px, yForV(pt.ci95LowVeqv), px, yForV(pt.ci95HighVeqv), whiskerPaint)
+            val dotColor = when {
+                pt.provisionalVeqv >= 25f -> COL_CORAL
+                pt.provisionalVeqv >= 15f -> COL_AMBER
+                else -> COL_EMERALD
+            }
+            val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = dotColor; style = Paint.Style.FILL }
             c.drawCircle(px, py, 6f, dotPaint)
         }
         if (points.size > 1) c.drawPath(path, linePaint)

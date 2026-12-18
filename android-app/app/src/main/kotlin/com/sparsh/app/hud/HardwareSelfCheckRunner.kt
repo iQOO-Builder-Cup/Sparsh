@@ -79,8 +79,12 @@ class HardwareSelfCheckRunner(private val container: AppContainer) {
                     )
                 }
                 is CalibrationUiState.Error -> {
-                    calStatus = if (st.code == "PHONE_MOVED") CheckStatus.WARN else CheckStatus.FAIL
-                    calDetail = "Sweep stopped: ${st.code}"
+                    calStatus = if (st.code == "PHONE_MOVED" || st.code == "LRA_UNSUPPORTED") CheckStatus.WARN else CheckStatus.FAIL
+                    calDetail = if (st.code == "LRA_UNSUPPORTED") {
+                        "SVPT disabled on this HAL (IDRS + Romberg remain live)"
+                    } else {
+                        "Sweep stopped: ${st.code}"
+                    }
                 }
                 else -> Unit
             }
@@ -95,8 +99,7 @@ class HardwareSelfCheckRunner(private val container: AppContainer) {
         // 3. DeviceCapabilityProfiler & FOAM Path A/B
         val tierStatus = when (caps.deviceTier) {
             DeviceTier.FULL_STACK -> CheckStatus.PASS
-            DeviceTier.CORE_SCREENER -> CheckStatus.WARN
-            DeviceTier.ERM_UNSUPPORTED_GUARD -> CheckStatus.FAIL
+            DeviceTier.CORE_SCREENER, DeviceTier.ERM_UNSUPPORTED_GUARD -> CheckStatus.WARN
         }
         val foamStr = if (caps.supportsPathA110Hz) {
             String.format(Locale.US, "Path A 110 Hz (%.2fg >= 0.8g)", caps.foam110HzGs)

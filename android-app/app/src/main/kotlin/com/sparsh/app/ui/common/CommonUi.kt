@@ -75,13 +75,13 @@ fun SparshTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 8.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (onBack != null) {
                 IconButton(
                     onClick = onBack,
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(44.dp)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -93,7 +93,7 @@ fun SparshTopBar(
             Column(modifier = Modifier.weight(1f).padding(horizontal = 4.dp)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = androidx.compose.ui.unit.TextUnit(15.5f, androidx.compose.ui.unit.TextUnitType.Sp)),
                     color = c.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -121,13 +121,13 @@ fun SparshTopBar(
                         .clickable(interactionSource = chipSource, indication = null, onClick = onToggleLang)
                 ) {
                     Text(
-                        text = if (lang == "hi") "हिं / EN" else "EN / हिं",
+                        text = if (lang == "hi") "हिं/EN" else "EN/हिं",
                         style = MaterialTheme.typography.labelSmall,
                         color = c.textPrimary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(6.dp))
             }
             if (onOpenHud != null) {
                 val hudSource = remember { MutableInteractionSource() }
@@ -141,16 +141,16 @@ fun SparshTopBar(
                         .clickable(interactionSource = hudSource, indication = null, onClick = onOpenHud)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Default.Bolt,
                             contentDescription = stringResource(R.string.cd_open_hud),
                             tint = c.accent,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(15.dp)
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
                         Text(
                             text = "HUD",
                             style = MaterialTheme.typography.labelSmall,
@@ -330,16 +330,20 @@ fun ThreeRingHero(
         else -> c.emerald
     }
     val sensFrac = if (sensory.aboveDeviceRange) {
-        1f
+        0.15f
     } else {
         (1f - (sensory.provisionalVeqv / 40f).coerceIn(0f, 0.9f))
     }
     val sensVal = if (sensory.aboveDeviceRange) {
-        ">${String.format(Locale.US, "%.0f", sensory.deviceMaxVeqv)}V*"
+        "≥${String.format(Locale.US, "%.0f", sensory.deviceMaxVeqv)}V*"
     } else {
         "${String.format(Locale.US, "%.1f", sensory.provisionalVeqv)}V*"
     }
-    val sensSub = String.format(Locale.US, "%.0f dB · %.2fg", sensory.isoDb, sensory.thresholdGrms)
+    val sensSub = if (sensory.aboveDeviceRange) {
+        "Above ceiling"
+    } else {
+        String.format(Locale.US, "%.0f dB · %.2fg", sensory.isoDb, sensory.thresholdGrms)
+    }
 
     val balColor = when {
         romberg == null -> c.textSecondary
