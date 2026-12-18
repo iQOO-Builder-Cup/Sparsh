@@ -5,3 +5,4 @@ Never say
 Prohibition list
 forbidden_claims_allowlist.txt
 grep_forbidden_claims.sh
+core-ai-edge/src/main/kotlin/com/sparsh/ai/ForbiddenClaims.kt

@@ -1,38 +1,19 @@
 #!/usr/bin/env bash
+# scripts/grep_forbidden_claims.sh  (SAF-01; matches ForbiddenClaims.kt patterns)
 set -euo pipefail
 
 ROOT="${1:-.}"
-ALLOWLIST="$(dirname "$0")/forbidden_claims_allowlist.txt"
+ALLOW="$(dirname "$0")/forbidden_claims_allowlist.txt"
+PATTERN='(detects?|diagnos(es|ing)) (diabetes|neuropathy)|clinically validated VPT|AI doctor|AI diagnosis|bloodless glucose|camera HbA1c|mg/dL|HbA1c[^.]{0,12}%|StO2|SpO2|°C'
 
-PATTERNS=(
-  "diagnoses diabetes"
-  "diagnoses neuropathy"
-  "clinically validated VPT"
-  "AI doctor"
-  "AI diagnosis"
-  "bloodless glucose"
-  "camera HbA1c"
-  "SpO2"
-  "StO2"
-)
+HITS="$(grep -rnEi "$PATTERN" "$ROOT/android-app" "$ROOT/README.md" \
+  --include='*.kt' --include='*.xml' --include='*.md' \
+  --exclude-dir='.git' --exclude-dir='build' --exclude-dir='test' --exclude-dir='androidTest' \
+  | grep -vFf "$ALLOW" || true)"
 
-FAILED=0
-
-for pattern in "${PATTERNS[@]}"; do
-  while IFS= read -r match; do
-    [ -z "$match" ] && continue
-    if grep -qFf "$ALLOWLIST" <<< "$match"; then
-      continue
-    fi
-    echo "FORBIDDEN CLAIM MATCH: $match"
-    FAILED=1
-  done < <(grep -rnI --include="*.kt" --include="*.xml" --include="*.md" \
-    --exclude-dir=".git" --exclude-dir="build" --exclude-dir="docs" \
-    -F "$pattern" "$ROOT" || true)
-done
-
-if [ "$FAILED" -ne 0 ]; then
-  echo "FAIL: forbidden clinical claim(s) detected."
+if [ -n "$HITS" ]; then
+  echo "FAIL: forbidden clinical claims found:"
+  echo "$HITS"
   exit 1
 fi
 
