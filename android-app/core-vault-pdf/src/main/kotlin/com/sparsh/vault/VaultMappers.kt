@@ -88,12 +88,18 @@ object VaultMappers {
         } else {
             0f
         }
+        val mode = runCatching { LraDriverMode.valueOf(lraDriverMode) }.getOrDefault(LraDriverMode.LEGACY_AMP_CONTROL)
+        val restoredTargetFreq = if (mode == LraDriverMode.LEGACY_AMP_CONTROL && targetFreqHz <= 0f) {
+            Float.NaN
+        } else {
+            targetFreqHz
+        }
         return CalibrationProfile(
             calibrationId = calibrationId,
             deviceModel = deviceModel,
             androidApi = androidApi,
-            lraDriverMode = runCatching { LraDriverMode.valueOf(lraDriverMode) }.getOrDefault(LraDriverMode.LEGACY_AMP_CONTROL),
-            targetFreqHz = targetFreqHz,
+            lraDriverMode = mode,
+            targetFreqHz = restoredTargetFreq,
             imuActualHz = imuActualHz,
             imuJitterMs = imuJitterMs,
             dominantOrAliasHz = dominantOrAliasHz,

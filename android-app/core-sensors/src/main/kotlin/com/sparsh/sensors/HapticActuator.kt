@@ -119,7 +119,7 @@ class RealHapticActuator(
                             val baseTarget = if (resonant.isFinite() && resonant > 0f) resonant else ClinicalConstants.F_EST_DEFAULT_HZ
                             baseTarget.coerceIn(130f, 230f)
                         }
-                        val targetF = preferredTarget.coerceIn(minF, maxF)
+                        val targetF = safeClampFreq(preferredTarget, minF, maxF)
 
                         val minPtMs = info.minControlPointDurationMillis
                         val maxPtMs = info.maxControlPointDurationMillis
@@ -192,9 +192,11 @@ class RealHapticActuator(
 
         if (cap.mode == LraDriverMode.API_36_ENVELOPE && Build.VERSION.SDK_INT >= 36) {
             try {
-                val freq = (freqOverrideHz ?: cap.targetFreqHz)
-                    .coerceIn(100f, 230f)
-                    .coerceIn(cap.minFreqHz, cap.maxFreqHz)
+                val freq = safeClampFreq(
+                    (freqOverrideHz ?: cap.targetFreqHz).coerceIn(100f, 230f),
+                    cap.minFreqHz,
+                    cap.maxFreqHz
+                )
                 val ampNorm = ampClamped / 255f
                 val rampMs = 15L.coerceAtMost((durationMs / 3).toLong().coerceAtLeast(cap.envelopeMinPointMs))
                 val holdTotal = (durationMs.toLong() - 2L * rampMs).coerceAtLeast(cap.envelopeMinPointMs)
@@ -230,7 +232,7 @@ class RealHapticActuator(
             }
         }
 
-        if (cap.mode != LraDriverMode.UNSUPPORTED) {
+        if (resolveLegacyAmpMode(vib.hasAmplitudeControl(), imuVerifiedLegacyAmp) == LraDriverMode.LEGACY_AMP_CONTROL) {
             val fireNs = SystemClock.elapsedRealtimeNanos()
             vibrateWithAttributes(vib, VibrationEffect.createOneShot(durationMs.toLong(), ampClamped), attrMode)
             return fireNs
@@ -295,6 +297,12 @@ class RealHapticActuator(
     }
 
     companion object {
+        fun safeClampFreq(value: Float, minF: Float, maxF: Float): Float {
+            if (!value.isFinite()) return ClinicalConstants.F_EST_DEFAULT_HZ
+            if (!minF.isFinite() || !maxF.isFinite() || minF > maxF) return value
+            return value.coerceIn(minF, maxF)
+        }
+
         fun resolveLegacyAmpMode(hasAmplitudeControl: Boolean, imuVerifiedLegacyAmp: Boolean): LraDriverMode =
             if (hasAmplitudeControl || imuVerifiedLegacyAmp) LraDriverMode.LEGACY_AMP_CONTROL else LraDriverMode.UNSUPPORTED
 

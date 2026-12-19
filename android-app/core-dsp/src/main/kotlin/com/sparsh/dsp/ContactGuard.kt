@@ -15,11 +15,11 @@ data class ContactGuardConfig(
     val tremorMaxG: Float = 0.08f,
     val tiltMaxDeg: Float = 8.0f,
     val overDampedRatio: Float = 0.45f,
-    val freeAirRatio: Float = 0.94f,
+    val freeAirRatio: Float = 0.98f,
     val freeAirMinAmpAboveDeadzone: Int = 20,
     val freeAirMicroMaxG: Float = Float.POSITIVE_INFINITY,
     val steadyStateMs: Int = 800,
-    val freeAirConsecutiveForWarning: Int = 2,
+    val freeAirConsecutiveForWarning: Int = 3,
     val maxRejectedTrials: Int = 10
 )
 
@@ -32,6 +32,7 @@ class GuardFeatures {
     var tremorG: Float = 0f
     var microG: Float = 0f
     var tiltDeltaDeg: Float = 0f
+    var missingWindow: Boolean = false
 
     fun reset() {
         gMeas = 0f
@@ -41,6 +42,7 @@ class GuardFeatures {
         tremorG = 0f
         microG = 0f
         tiltDeltaDeg = 0f
+        missingWindow = false
     }
 }
 
@@ -142,6 +144,7 @@ class ContactGuard(
         val pulseLen = (0.500 * fsHz).roundToInt().coerceIn(16, bufAx.size)
         val pulseStartIdx = ring.indexAtOrAfter(pulseOnNs)
         if (pulseStartIdx < 0 || pulseStartIdx + pulseLen > ring.size()) {
+            out.missingWindow = true
             out.gyroRms = Float.NaN
             return
         }
@@ -195,7 +198,12 @@ class ContactGuard(
             }
             offsetMs += 100L
         }
-        val eMean = if (subCount > 0) eSum / subCount else 0.0
+        if (subCount == 0) {
+            out.missingWindow = true
+            out.gyroRms = Float.NaN
+            return
+        }
+        val eMean = eSum / subCount
         val e0 = profile.noiseFloorG.toDouble() * profile.noiseFloorG.toDouble()
         val gMeas = sqrt(max(eMean - e0, 0.0)).toFloat()
         out.gMeas = gMeas

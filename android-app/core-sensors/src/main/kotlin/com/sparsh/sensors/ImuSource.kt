@@ -49,8 +49,9 @@ class RealImuSource(
     @Volatile private var lastAccelNs = 0L
     @Volatile private var clockOffsetNs = 0L
     @Volatile private var offsetCalibrated = false
-    private var offsetSamples = 0
-    private var offsetSumNs = 0L
+    @Volatile private var lastTsEmitted = 0L
+    private var staleOffsetSamples = 0
+    private var firstLargeDiffNs = 0L
 
     private val listener = object : SensorEventListener {
         override fun onSensorChanged(e: SensorEvent) {
@@ -59,15 +60,38 @@ class RealImuSource(
                 lastGy = e.values[1]
                 lastGz = e.values[2]
             } else {
-                // Lock clock offset once on the very first accel sample so ImuRing timestamps
-                // stay strictly monotonic for binary search (no mid-stream jump after sample 50).
+                // Lock clock offset conservatively so a single stale cached HAL event (>1s old)
+                // cannot shift every subsequent ring timestamp, while still supporting OEMs whose
+                // sensor clock runs on a different epoch (3 consistent large-offset samples).
                 if (!offsetCalibrated) {
                     val nowNs = SystemClock.elapsedRealtimeNanos()
                     val diff = e.timestamp - nowNs
-                    clockOffsetNs = if (abs(diff) > 1_000_000_000L) diff else 0L
-                    offsetCalibrated = true
+                    if (abs(diff) <= 1_000_000_000L) {
+                        clockOffsetNs = 0L
+                        offsetCalibrated = true
+                    } else {
+                        if (staleOffsetSamples == 0) {
+                            firstLargeDiffNs = diff
+                            staleOffsetSamples = 1
+                            return
+                        } else if (abs(diff - firstLargeDiffNs) < 500_000_000L) {
+                            staleOffsetSamples++
+                            if (staleOffsetSamples >= 3) {
+                                clockOffsetNs = diff
+                                offsetCalibrated = true
+                            } else {
+                                return
+                            }
+                        } else {
+                            firstLargeDiffNs = diff
+                            staleOffsetSamples = 1
+                            return
+                        }
+                    }
                 }
-                val ts = e.timestamp - clockOffsetNs
+                val rawTs = e.timestamp - clockOffsetNs
+                val ts = if (rawTs <= lastTsEmitted) lastTsEmitted + 1L else rawTs
+                lastTsEmitted = ts
                 ring.push(ts, e.values[0], e.values[1], e.values[2], lastGx, lastGy, lastGz)
                 lastAccelNs = ts
             }
@@ -79,10 +103,14 @@ class RealImuSource(
     override fun start(): Outcome<ImuStreamInfo> {
         stop()
         ring.clear()
+        lastGx = 0f
+        lastGy = 0f
+        lastGz = 0f
         offsetCalibrated = false
-        offsetSamples = 0
-        offsetSumNs = 0L
+        staleOffsetSamples = 0
+        firstLargeDiffNs = 0L
         clockOffsetNs = 0L
+        lastTsEmitted = 0L
         lastAccelNs = 0L
 
         val accel = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER_UNCALIBRATED)

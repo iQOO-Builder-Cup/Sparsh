@@ -35,6 +35,7 @@ class AssetFixtureReplay(
     private val dir: String = "fixtures"
 ) {
     private val ring = ImuRing(16384)
+    private val lifecycleLock = Any()
     @Volatile private var activeCmdAmp: Int = 0
     @Volatile private var pulseUntilNs: Long = 0L
     @Volatile private var running: Boolean = false
@@ -72,35 +73,54 @@ class AssetFixtureReplay(
         override val ring: ImuRing get() = this@AssetFixtureReplay.ring
 
         override fun start(): Outcome<ImuStreamInfo> {
-            stop()
-            ring.clear()
-            running = true
-            thread = Thread({
-                val fs = 400.0
-                var sampleIdx = 0L
-                while (running) {
-                    val now = SystemClock.elapsedRealtimeNanos()
-                    val amp = if (now < pulseUntilNs) activeCmdAmp else 0
-                    val gFree = if (amp >= 45) (amp / 255.0) * 0.45 else 0.0005
-                    val g = gFree * ClinicalConstants.EXPECTED_COUPLING
-                    val ax = (g * sqrt(2.0) * ClinicalConstants.G0_MS2 * sin(2.0 * PI * 110.0 * (sampleIdx / fs))).toFloat()
-                    val swayAp = (0.8 * sin(2.0 * PI * 0.8 * (sampleIdx / fs))).toFloat()
-                    ring.push(now, ax, ClinicalConstants.G0_MS2.toFloat(), swayAp * 0.1f, 0.01f, 0.01f, 0.01f)
-                    sampleIdx++
-                    try {
-                        Thread.sleep(2, 500_000)
-                    } catch (_: InterruptedException) {
-                        break
+            synchronized(lifecycleLock) {
+                stopLocked()
+                ring.clear()
+                running = true
+                thread = Thread({
+                    val fs = 400.0
+                    var sampleIdx = 0L
+                    var lastTsNs = 0L
+                    while (running) {
+                        val rawNow = SystemClock.elapsedRealtimeNanos()
+                        val now = if (rawNow <= lastTsNs) lastTsNs + 1L else rawNow
+                        lastTsNs = now
+                        val amp = if (now < pulseUntilNs) activeCmdAmp else 0
+                        val gFree = if (amp >= 45) (amp / 255.0) * 0.45 else 0.0005
+                        val g = gFree * ClinicalConstants.EXPECTED_COUPLING
+                        val ax = (g * sqrt(2.0) * ClinicalConstants.G0_MS2 * sin(2.0 * PI * 110.0 * (sampleIdx / fs))).toFloat()
+                        val swayAp = (0.8 * sin(2.0 * PI * 0.8 * (sampleIdx / fs))).toFloat()
+                        ring.push(now, ax, ClinicalConstants.G0_MS2.toFloat(), swayAp * 0.1f, 0.01f, 0.01f, 0.01f)
+                        sampleIdx++
+                        try {
+                            Thread.sleep(2, 500_000)
+                        } catch (_: InterruptedException) {
+                            break
+                        }
                     }
-                }
-            }, "sparsh-replay-imu").apply { start() }
-            return Outcome.Ok(ImuStreamInfo(ImuRate.FASTEST, 400f, 400f, false))
+                }, "sparsh-replay-imu").apply { start() }
+                return Outcome.Ok(ImuStreamInfo(ImuRate.FASTEST, 400f, 400f, false))
+            }
         }
 
         override fun stop() {
+            synchronized(lifecycleLock) {
+                stopLocked()
+            }
+        }
+
+        private fun stopLocked() {
             running = false
-            thread?.interrupt()
+            val t = thread
             thread = null
+            t?.interrupt()
+            if (t != null && t !== Thread.currentThread()) {
+                try {
+                    t.join(250L)
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                }
+            }
         }
 
         override fun lastAccelTimestampNs(): Long {

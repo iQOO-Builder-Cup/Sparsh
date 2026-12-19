@@ -119,6 +119,13 @@ class CalibrationRunner(
                     delay((ClinicalConstants.SWEEP_ON_MS + ClinicalConstants.SWEEP_OFF_MS).toLong())
                 }
                 delay(100L)
+                // Wait briefly for slow vendor HAL/IMU batching so slot 7's 140 ms window is in the ring.
+                val calNeedEndNs = pulseOnNs[sweepAmps.lastIndex] + ((ClinicalConstants.SWEEP_TRIM_MS + 110) * 1_000_000L)
+                var calWaitMs = 0
+                while (imu.lastAccelTimestampNs() < calNeedEndNs && calWaitMs < 160) {
+                    delay(20L)
+                    calWaitMs += 20
+                }
                 haptics.cancel()
 
                 val targetF = sweepFreqOverride
@@ -251,9 +258,10 @@ class SensoryExamRunner(
         val tone = try { ToneGenerator(AudioManager.STREAM_MUSIC, 60) } catch (_: Throwable) { null }
         try {
             delay(300L)
+            var missingWindowStreak = 0
             while (!session.isFinished() && !stopped) {
                 val lastNs = imu.lastAccelTimestampNs()
-                if (lastNs > 0L && (SystemClock.elapsedRealtimeNanos() - lastNs) > 500_000_000L) {
+                if (lastNs > 0L && (SystemClock.elapsedRealtimeNanos() - lastNs) > 1_500_000_000L) {
                     _ui.value = _ui.value.copy(phase = "ERROR", errorCode = "IMU_NO_EVENTS")
                     return Outcome.Unavailable("IMU_NO_EVENTS")
                 }
@@ -281,12 +289,31 @@ class SensoryExamRunner(
                 } else {
                     haptics.pulse(pres.cmdAmp, 500, freqOverrideHz = freqOverride)
                 }
-                delay(540L)
+                delay(560L)
+                // Poll briefly if Binder/HAL startup or IMU batching lags beyond 60 ms.
+                val needEndNs = fireNs + 500_000_000L
+                var extraWaitMs = 0
+                while (!stopped && !pres.isSham && imu.lastAccelTimestampNs() < needEndNs && extraWaitMs < 160) {
+                    delay(20L)
+                    extraWaitMs += 20
+                }
 
                 withContext(Dispatchers.Default) {
                     guard.extract(imu.ring, fireNs, profile, pres.cmdAmp, features)
                 }
+                val isWindowMissing = features.missingWindow
                 val state = guard.classify(features, pres.cmdAmp, pres.isSham, profile.deadzoneAmpMin)
+                if (isWindowMissing && !pres.isSham) {
+                    missingWindowStreak++
+                    _ui.value = _ui.value.copy(pulsingNow = false)
+                    if (missingWindowStreak >= 4) {
+                        _ui.value = _ui.value.copy(phase = "ERROR", errorCode = "IMU_NO_EVENTS")
+                        return Outcome.Unavailable("IMU_NO_EVENTS")
+                    }
+                    delay(guard.cfg.steadyStateMs.toLong())
+                    continue
+                }
+                missingWindowStreak = 0
                 val accepted = session.onGuardResult(state, features)
                 _ui.value = _ui.value.copy(
                     pulsingNow = false,

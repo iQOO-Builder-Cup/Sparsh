@@ -189,7 +189,7 @@ class Calibrator(
         val s2Zero = computeSlotSpectrum(ring, capture.pulseOnNs[0], winSamples, scratchPower0)
         val s2Max = computeSlotSpectrum(ring, capture.pulseOnNs[7], winSamples, scratchPower255)
         if (s2Zero <= 0.0 || s2Max <= 0.0) {
-            return Outcome.Retry("CAL_WEAK_ACTUATOR")
+            return Outcome.Retry("CAL_IMU_WINDOW_SHORT")
         }
 
         var kStar = kMin

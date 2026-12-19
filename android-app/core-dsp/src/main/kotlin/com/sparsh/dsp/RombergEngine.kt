@@ -242,7 +242,7 @@ class RombergEngine(
                 return Outcome.Retry("ROMBERG_MOVEMENT_TOO_LARGE")
             }
             if (k >= nDiscard) {
-                currentApMlDeg(apMlOut)
+                currentRelativeApMlDeg(apMlOut)
                 val outIdx = k - nDiscard
                 apRaw[outIdx] = apMlOut[0].toDouble()
                 mlRaw[outIdx] = apMlOut[1].toDouble()
