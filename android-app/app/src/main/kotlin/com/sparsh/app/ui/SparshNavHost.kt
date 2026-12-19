@@ -1,10 +1,14 @@
 package com.sparsh.app.ui
 
+import android.app.Activity
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -50,6 +54,8 @@ import com.sparsh.app.ui.common.rememberReducedMotion
 import com.sparsh.app.ui.components.BottomNavTab
 import com.sparsh.app.ui.components.QuickActionFabSheet
 import com.sparsh.app.ui.components.SparshFloatingBottomBar
+import com.sparsh.app.ui.components.SparshSplashOverlay
+import com.sparsh.app.ui.components.SparshSplashState
 import com.sparsh.app.ui.exam.RombergScreen
 import com.sparsh.app.ui.exam.SensoryExamScreen
 import com.sparsh.app.ui.guide.GuideScreen
@@ -109,6 +115,9 @@ fun SparshNavHost(
     var showHud by remember { mutableStateOf(false) }
     var showQuickSheet by remember { mutableStateOf(false) }
     var showStopConfirm by remember { mutableStateOf(false) }
+    var showColdSplash by remember {
+        mutableStateOf(initialRoute == Routes.HOME && SparshSplashState.consumeShouldShow())
+    }
 
     val svptEnabled = remember(replayMode, verifiedOverrideRaw) {
         replayMode || container.isSvptSupportedLive()
@@ -229,6 +238,15 @@ fun SparshNavHost(
 
     val reducedMotion = rememberReducedMotion()
     val anyModalOpen = showQuickSheet || showHud || showStopConfirm
+    val view = LocalView.current
+    DisposableEffect(view, showColdSplash) {
+        val window = (view.context as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        controller?.isAppearanceLightStatusBars = !showColdSplash
+        onDispose {
+            controller?.isAppearanceLightStatusBars = true
+        }
+    }
     val backdropScale by animateFloatAsState(
         targetValue = if (anyModalOpen && !reducedMotion) 0.945f else 1f,
         animationSpec = if (reducedMotion) tween(1) else MotionTokens.fluidSpring(stiffness = 340f),
@@ -245,7 +263,7 @@ fun SparshNavHost(
         label = "ios_sheet_backdrop_y"
     )
 
-    Box(modifier = Modifier.fillMaxSize().background(Color(0xFF0B1220))) {
+    Box(modifier = Modifier.fillMaxSize().background(Color(0xFFD2D9E4))) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -599,4 +617,9 @@ fun SparshNavHost(
             onDismiss = { showStopConfirm = false }
         )
     }
+
+    SparshSplashOverlay(
+        visible = showColdSplash,
+        onFinished = { showColdSplash = false }
+    )
 }

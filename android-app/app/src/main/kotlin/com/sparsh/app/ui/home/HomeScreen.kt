@@ -83,6 +83,7 @@ import com.sparsh.app.ui.common.TierBadge
 import com.sparsh.app.ui.common.rememberReducedMotion
 import com.sparsh.app.ui.common.staggeredEntrance
 import com.sparsh.app.ui.common.tactilePressScale
+import com.sparsh.app.ui.components.AnimatedMetricCounter
 import com.sparsh.app.ui.components.EditorialScreenTitle
 import com.sparsh.app.ui.components.EditorialTopBar
 import com.sparsh.app.ui.components.HairlineSheet
@@ -93,6 +94,7 @@ import com.sparsh.app.ui.components.ObsidianInstrumentCard
 import com.sparsh.app.ui.components.PatientCarouselRow
 import com.sparsh.app.ui.components.PillSegmentSelector
 import com.sparsh.app.ui.components.SparshStatusPill
+import com.sparsh.app.ui.components.StudioShowcasePager
 import com.sparsh.app.ui.components.VitalSparklineItem
 import com.sparsh.app.ui.components.VitalsSparklineCard
 import com.sparsh.app.ui.theme.LocalSparshColors
@@ -235,6 +237,9 @@ fun HomeScreen(
             val rep = latestReport
             ObsidianInstrumentCard(
                 cornerRadius = 24.dp,
+                backdropRes = R.drawable.sparsh_hero_sculpture,
+                backdropAlpha = 0.68f,
+                backdropParallaxPx = (scrollState.value * 0.14f),
                 modifier = Modifier.staggeredEntrance(0)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -274,20 +279,31 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(verticalAlignment = Alignment.Bottom) {
-                            Text(
-                                text = when {
-                                    rep == null -> "90s"
-                                    rep.sensory.aboveDeviceRange -> "≥${String.format(Locale.US, "%.0f", rep.sensory.deviceMaxVeqv)}"
-                                    else -> String.format(Locale.US, "%.1f", rep.sensory.provisionalVeqv)
-                                },
-                                style = MaterialTheme.typography.displayLarge.copy(
-                                    fontSize = 46.sp,
-                                    lineHeight = 46.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = (-1.6).sp
-                                ),
-                                color = Color.White
+                            val heroStyle = MaterialTheme.typography.displayLarge.copy(
+                                fontSize = 46.sp,
+                                lineHeight = 46.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = (-1.6).sp
                             )
+                            when {
+                                rep == null -> Text(
+                                    text = "90s",
+                                    style = heroStyle,
+                                    color = Color.White
+                                )
+                                rep.sensory.aboveDeviceRange -> AnimatedMetricCounter(
+                                    targetValue = rep.sensory.deviceMaxVeqv,
+                                    format = { v -> "≥${String.format(Locale.US, "%.0f", v)}" },
+                                    style = heroStyle,
+                                    color = Color.White
+                                )
+                                else -> AnimatedMetricCounter(
+                                    targetValue = rep.sensory.provisionalVeqv,
+                                    format = { v -> String.format(Locale.US, "%.1f", v) },
+                                    style = heroStyle,
+                                    color = Color.White
+                                )
+                            }
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = if (rep == null) "foot check" else "V-eqv*",
@@ -348,6 +364,8 @@ fun HomeScreen(
                 BentoMetricTile(
                     label = "BALANCE",
                     value = rep?.romberg?.let { "${it.balanceStabilityPct}%" } ?: "—",
+                    numericTarget = rep?.romberg?.balanceStabilityPct?.toFloat(),
+                    numericFormat = { v -> "${v.toInt()}%" },
                     sub = rep?.romberg?.rombergRatio?.let { String.format(Locale.US, "Ratio %.2fx", it) } ?: "15s EO/EC sway",
                     accent = c.indigo,
                     bars = chronoRecent.mapNotNull { it.romberg?.balanceStabilityPct?.toFloat()?.div(100f) }.ifEmpty { listOf(0.55f, 0.72f, 0.68f, 0.82f) },
@@ -357,6 +375,8 @@ fun HomeScreen(
                 BentoMetricTile(
                     label = "HONESTY",
                     value = rep?.let { "${it.sensory.catchHonestyPct}%" } ?: "—",
+                    numericTarget = rep?.sensory?.catchHonestyPct?.toFloat(),
+                    numericFormat = { v -> "${v.toInt()}%" },
                     sub = rep?.let { "${it.sensory.shamTotal - it.sensory.shamFalsePositives}/${it.sensory.shamTotal} sham passed" } ?: "0% sham trials",
                     accent = if ((rep?.sensory?.catchHonestyPct ?: 100) >= 70) c.emerald else c.coral,
                     bars = chronoRecent.map { it.sensory.catchHonestyPct / 100f }.ifEmpty { listOf(1f, 1f, 1f, 1f) },
@@ -528,6 +548,25 @@ fun HomeScreen(
                     )
                 }
             }
+
+            // Interactive studio showcase pager with 3D hardware renders & depth parallax
+            StudioShowcasePager(
+                onOpenGuide = onOpenGuide,
+                onOpenBenchProbe = onOpenBenchProbe,
+                onStartScreening = {
+                    container.resetExamOutputs(keepCalibration = true)
+                    container.updateSession {
+                        it.copy(
+                            profileId = activeProfile?.profileId,
+                            site = selectedSite,
+                            posture = selectedPosture,
+                            demoMode = false
+                        )
+                    }
+                    onStartIntake()
+                },
+                modifier = Modifier.staggeredEntrance(2)
+            )
 
             // Balanced 4-column Quick Actions (zero clipping, exact "HW Bench" node preserved)
             Row(
@@ -748,7 +787,9 @@ private fun BentoMetricTile(
     accent: Color,
     bars: List<Float>,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    numericTarget: Float? = null,
+    numericFormat: ((Float) -> String)? = null
 ) {
     val c = LocalSparshColors.current
     val src = remember(label) { MutableInteractionSource() }
@@ -776,15 +817,25 @@ private fun BentoMetricTile(
                     ),
                     color = c.textTertiary
                 )
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.displayLarge.copy(
-                        fontSize = 26.sp,
-                        lineHeight = 30.sp,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = c.textPrimary
+                val tileStyle = MaterialTheme.typography.displayLarge.copy(
+                    fontSize = 26.sp,
+                    lineHeight = 30.sp,
+                    fontWeight = FontWeight.Bold
                 )
+                if (numericTarget != null && numericFormat != null) {
+                    AnimatedMetricCounter(
+                        targetValue = numericTarget,
+                        format = numericFormat,
+                        style = tileStyle,
+                        color = c.textPrimary
+                    )
+                } else {
+                    Text(
+                        text = value,
+                        style = tileStyle,
+                        color = c.textPrimary
+                    )
+                }
             }
             Canvas(
                 modifier = Modifier

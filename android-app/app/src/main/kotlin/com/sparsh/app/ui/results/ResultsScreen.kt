@@ -264,7 +264,12 @@ fun ResultsScreen(
             }
 
             // Sculpted Obsidian Instrument Slab for raw clinical biophysics
-            ObsidianInstrumentCard(cornerRadius = 20.dp) {
+            ObsidianInstrumentCard(
+                cornerRadius = 20.dp,
+                backdropRes = R.drawable.sparsh_hero_sculpture,
+                backdropAlpha = 0.42f,
+                backdropParallaxPx = (scrollState.value * 0.06f)
+            ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),

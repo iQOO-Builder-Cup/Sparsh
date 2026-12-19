@@ -56,6 +56,7 @@ import com.sparsh.app.ui.components.CouplingSweetSpotArcGauge
 import com.sparsh.app.ui.components.EditorialTopBar
 import com.sparsh.app.ui.components.InteractivePostureDiagram
 import com.sparsh.app.ui.components.ObsidianInstrumentCard
+import com.sparsh.app.ui.components.PulsingRenderFrame
 import com.sparsh.app.ui.components.ScreeningStepHeaderRail
 import com.sparsh.app.ui.components.SparshStatusPill
 import com.sparsh.app.ui.theme.LocalSparshColors
@@ -212,6 +213,17 @@ fun SensoryExamScreen(
                             style = MaterialTheme.typography.titleMedium,
                             color = c.textPrimary
                         )
+                        if (session.site != ExamSite.FINGERTIP_DEMO) {
+                            PulsingRenderFrame(
+                                drawableRes = R.drawable.sparsh_hallux_glass,
+                                contentDescription = "Big toe resting lightly against phone corner",
+                                aspectRatio = 16f / 9.5f,
+                                cornerRadius = 14.dp,
+                                pulseOrigin = Offset(0.56f, 0.72f),
+                                pulseColor = Color(0xFF10B981),
+                                overlayBadge = "0.45× – 0.94× Sweet Spot"
+                            )
+                        }
                         InteractivePostureDiagram(site = session.site, posture = session.posture)
                         Text(
                             text = if (session.posture == ExamPosture.FLOOR_REST_HOME) {

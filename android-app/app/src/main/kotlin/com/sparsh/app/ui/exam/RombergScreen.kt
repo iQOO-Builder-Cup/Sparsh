@@ -43,6 +43,7 @@ import com.sparsh.app.ui.components.EditorialTopBar
 import com.sparsh.app.ui.components.HeroCompactRadialGauge
 import com.sparsh.app.ui.components.ObsidianInstrumentCard
 import com.sparsh.app.ui.components.PosturalBandDonutChart
+import com.sparsh.app.ui.components.PulsingRenderFrame
 import com.sparsh.app.ui.components.ScreeningStepHeaderRail
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.model.Outcome
@@ -165,6 +166,18 @@ fun RombergScreen(
                         style = MaterialTheme.typography.titleMedium,
                         color = if (ui.phase == "ABORTED" || ui.phase == "ERROR") c.coral else c.textPrimary
                     )
+
+                    if (ui.phase == "IDLE") {
+                        PulsingRenderFrame(
+                            drawableRes = R.drawable.sparsh_romberg_balance,
+                            contentDescription = "Chest-held smartphone balance gyroscope",
+                            aspectRatio = 16f / 9f,
+                            cornerRadius = 14.dp,
+                            pulseOrigin = Offset(0.50f, 0.48f),
+                            pulseColor = Color(0xFF3B82F6),
+                            overlayBadge = "Hold Flat On Sternum"
+                        )
+                    }
 
                     if (ui.phase == "CAPTURING") {
                         SparshProgressBar(progress = (ui.elapsedSec / 15f).coerceIn(0f, 1f))

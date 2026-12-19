@@ -31,8 +31,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.sparsh.app.AppContainer
+import com.sparsh.app.R
 import com.sparsh.app.ui.common.ClinicalDisclaimerStrip
 import com.sparsh.app.ui.common.MotionTokens
 import com.sparsh.app.ui.common.SectionKicker
@@ -52,6 +55,7 @@ import com.sparsh.app.ui.components.MetricGlossaryRowCard
 import com.sparsh.app.ui.components.PillSegmentSelector
 import com.sparsh.app.ui.components.ProtocolStepData
 import com.sparsh.app.ui.components.ProtocolTimelineCard
+import com.sparsh.app.ui.components.PulsingRenderFrame
 import com.sparsh.app.ui.components.RoyalFeatureCalloutCard
 import com.sparsh.app.ui.components.ZeroCloudPrivacyDiagramCard
 import com.sparsh.app.ui.theme.LocalSparshColors
@@ -221,8 +225,53 @@ fun GuideScreen(
                         },
                         label = "guide_posture_anim"
                     ) { (site, posture) ->
-                        InteractivePostureDiagram(site = site, posture = posture)
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            PulsingRenderFrame(
+                                drawableRes = if (site == ExamSite.FINGERTIP_DEMO) {
+                                    R.drawable.sparsh_hero_sculpture
+                                } else {
+                                    R.drawable.sparsh_hallux_glass
+                                },
+                                contentDescription = if (site == ExamSite.FINGERTIP_DEMO) {
+                                    "Corner-touch fingertip haptic contact"
+                                } else {
+                                    "Frosted-glass foot big toe corner touch"
+                                },
+                                aspectRatio = 16f / 10f,
+                                cornerRadius = 16.dp,
+                                pulseOrigin = if (site == ExamSite.FINGERTIP_DEMO) {
+                                    Offset(0.68f, 0.50f)
+                                } else {
+                                    Offset(0.56f, 0.72f)
+                                },
+                                pulseColor = Color(0xFF10B981),
+                                overlayBadge = if (site == ExamSite.FINGERTIP_DEMO) {
+                                    "Corner-Touch Demo"
+                                } else {
+                                    "Light Hallux Contact"
+                                },
+                                parallaxPx = scrollState.value * 0.06f
+                            )
+                            InteractivePostureDiagram(site = site, posture = posture)
+                        }
                     }
+                }
+            }
+
+            HairlineSheet(modifier = Modifier.staggeredEntrance(1)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionKicker("Postural Sway Biomechanics")
+                    PulsingRenderFrame(
+                        drawableRes = R.drawable.sparsh_romberg_balance,
+                        contentDescription = "Phone inside three gyroscope balance rings",
+                        aspectRatio = 16f / 10f,
+                        cornerRadius = 16.dp,
+                        pulseOrigin = Offset(0.50f, 0.48f),
+                        pulseColor = Color(0xFF3B82F6),
+                        overlayBadge = "400 Hz Gyroscope · 0.1–5 Hz Band",
+                        captionTitle = "EO / EC Romberg Ratio",
+                        captionSub = "Hold phone vertically flat on the sternum; measures 95% sway ellipse shift."
+                    )
                 }
             }
 
