@@ -17,11 +17,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessibilityNew
-import androidx.compose.material.icons.filled.Assignment
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Sensors
-import androidx.compose.material.icons.filled.Timeline
+import androidx.compose.material.icons.outlined.AccessibilityNew
+import androidx.compose.material.icons.outlined.Assignment
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Sensors
+import androidx.compose.material.icons.outlined.ShowChart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -31,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,14 +46,15 @@ import com.sparsh.app.AppContainer
 import com.sparsh.app.ui.common.ClinicalActionButton
 import com.sparsh.app.ui.common.SectionKicker
 import com.sparsh.app.ui.common.staggeredEntrance
+import com.sparsh.app.ui.components.EditorialScreenTitle
+import com.sparsh.app.ui.components.EditorialTopBar
+import com.sparsh.app.ui.components.HairlineSheet
 import com.sparsh.app.ui.components.HeroKpiCell
 import com.sparsh.app.ui.components.HeroKpiStrip
-import com.sparsh.app.ui.components.HeroTopActionRow
 import com.sparsh.app.ui.components.MetricExplainerSheet
 import com.sparsh.app.ui.components.MetricExplainerTopic
 import com.sparsh.app.ui.components.PatientCarouselRow
 import com.sparsh.app.ui.components.PillSegmentSelector
-import com.sparsh.app.ui.components.SparshCurvedHeroHeader
 import com.sparsh.app.ui.components.VitalSparklineItem
 import com.sparsh.app.ui.components.VitalsSparklineCard
 import com.sparsh.app.ui.components.VisitTimelineFeed
@@ -62,7 +64,6 @@ import com.sparsh.dsp.model.IwgdfScreeningTier
 import com.sparsh.vault.SampleHistorySeeder
 import kotlinx.coroutines.flow.flowOf
 import java.util.Locale
-import androidx.compose.runtime.mutableStateOf
 
 private val RANGE_LABELS = listOf("1M", "3M", "6M", "ALL")
 private val RANGE_DAYS = listOf(30L, 90L, 180L, 3650L)
@@ -137,17 +138,32 @@ fun HistoryScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(c.bg)
-            .verticalScroll(rememberScrollState())
     ) {
-        SparshCurvedHeroHeader(bottomCornerRadius = 30.dp) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                HeroTopActionRow(
-                    title = "History & Trends",
-                    subtitle = activeProfile?.displayName ?: "Local Room Vault",
-                    lang = lang,
-                    onToggleLang = { container.settings.preferredLang = if (lang == "hi") "en" else "hi" },
-                    onOpenHud = onOpenHud,
-                    showOfflineBadge = true
+        EditorialTopBar(
+            title = "Trends",
+            subtitle = null,
+            lang = lang,
+            onToggleLang = { container.settings.preferredLang = if (lang == "hi") "en" else "hi" },
+            onOpenHud = onOpenHud,
+            showBrandLogo = false,
+            showDivider = false
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(top = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                EditorialScreenTitle(
+                    kicker = activeProfile?.displayName ?: "Local Room Vault",
+                    title = "Longitudinal Trends",
+                    subtitle = "Track vibrotactile thresholds and reliability over time."
                 )
 
                 if (profiles.size > 1) {
@@ -162,129 +178,103 @@ fun HistoryScreen(
                     )
                 }
 
-                Column(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    PillSegmentSelector(
-                        options = RANGE_LABELS,
-                        selectedIndex = rangeIdx,
-                        onSelect = { rangeIdx = it },
-                        onHeroSurface = true
-                    )
-
-                    WhiskerConfidenceChart(
-                        points = filteredTrend,
-                        darkRoyalBackground = true
-                    )
-
-                    HeroKpiStrip(
-                        cells = listOf(
-                            HeroKpiCell("Visits", "${filteredReports.size}", RANGE_LABELS[rangeIdx]),
-                            HeroKpiCell(
-                                "Avg V-eqv*",
-                                if (filteredTrend.isEmpty()) "—" else String.format(Locale.US, "%.1f", avgVeqv),
-                                if (filteredTrend.size >= 2) String.format(Locale.US, "%+.1f drift", driftDelta) else "baseline"
-                            ),
-                            HeroKpiCell(
-                                "Reliable",
-                                if (filteredReports.isEmpty()) "—" else "$reliablePct%",
-                                "≥70% sham"
-                            )
-                        ),
-                        onHeroSurface = true
-                    )
-                }
+                PillSegmentSelector(
+                    options = RANGE_LABELS,
+                    selectedIndex = rangeIdx,
+                    onSelect = { rangeIdx = it },
+                    onHeroSurface = false
+                )
             }
-        }
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+            // Crisp Withings/Apple Health style white chart with axis labels & shaded safe band
+            WhiskerConfidenceChart(
+                points = filteredTrend,
+                darkRoyalBackground = false,
+                modifier = Modifier.staggeredEntrance(0)
+            )
+
+            HeroKpiStrip(
+                cells = listOf(
+                    HeroKpiCell("Visits", "${filteredReports.size}", RANGE_LABELS[rangeIdx]),
+                    HeroKpiCell(
+                        "Average",
+                        if (filteredTrend.isEmpty()) "—" else String.format(Locale.US, "%.1f V*", avgVeqv),
+                        if (filteredTrend.size >= 2) String.format(Locale.US, "%+.1f drift", driftDelta) else "baseline"
+                    ),
+                    HeroKpiCell(
+                        "Reliable",
+                        if (filteredReports.isEmpty()) "—" else "$reliablePct%",
+                        "≥70% sham"
+                    )
+                ),
+                onHeroSurface = false,
+                modifier = Modifier.staggeredEntrance(1)
+            )
+
             if (filteredReports.isNotEmpty()) {
-                val sensSeries = chronoReports.map { it.sensory.provisionalVeqv }
-                val balSeries = chronoReports.mapNotNull { it.romberg?.balanceStabilityPct?.toFloat() }
-                val honSeries = chronoReports.map { it.sensory.catchHonestyPct.toFloat() }
-                val idrsSeries = chronoReports.map { it.idrsScore.toFloat() }
-
                 val latest = filteredReports.first()
                 Column(
-                    modifier = Modifier.staggeredEntrance(0),
+                    modifier = Modifier.staggeredEntrance(1),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    SectionKicker("Longitudinal Vitals Summary")
+                    SectionKicker("Metric Breakdown")
                     VitalsSparklineCard(
                         items = listOf(
                             VitalSparklineItem(
-                                title = "Sensitivity (V-eqv*)",
+                                title = "Foot Sensitivity",
                                 subtitle = "Provisional index · lower is sharper",
                                 valueText = String.format(Locale.US, "%.1f V*", latest.sensory.provisionalVeqv),
-                                icon = Icons.Default.Sensors,
+                                icon = Icons.Outlined.Sensors,
                                 tint = c.accent,
                                 softBg = c.accentSoft,
-                                series = sensSeries,
+                                series = chronoReports.map { it.sensory.provisionalVeqv },
                                 onClick = { explainerTopic = MetricExplainerTopic.SENSITIVITY }
                             ),
                             VitalSparklineItem(
                                 title = "Balance Stability",
                                 subtitle = latest.romberg?.let { "EO/EC ${it.rombergRatio?.let { r -> String.format(Locale.US, "%.2fx", r) } ?: "EC-only"}" } ?: "No Romberg captured",
                                 valueText = latest.romberg?.let { "${it.balanceStabilityPct}%" } ?: "—",
-                                icon = Icons.Default.AccessibilityNew,
+                                icon = Icons.Outlined.AccessibilityNew,
                                 tint = c.indigo,
                                 softBg = c.indigoSoft,
-                                series = if (balSeries.size >= 2) balSeries else listOf(78f, latest.romberg?.balanceStabilityPct?.toFloat() ?: 78f),
+                                series = chronoReports.mapNotNull { it.romberg?.balanceStabilityPct?.toFloat() },
                                 onClick = { explainerTopic = MetricExplainerTopic.BALANCE }
                             ),
                             VitalSparklineItem(
                                 title = "Catch Honesty",
                                 subtitle = "0% sham catch trial reliability",
                                 valueText = "${latest.sensory.catchHonestyPct}%",
-                                icon = Icons.Default.CheckCircle,
+                                icon = Icons.Outlined.CheckCircle,
                                 tint = if (latest.sensory.catchHonestyPct >= 70) c.emerald else c.coral,
                                 softBg = if (latest.sensory.catchHonestyPct >= 70) c.emeraldSoft else c.coralSoft,
-                                series = honSeries,
+                                series = chronoReports.map { it.sensory.catchHonestyPct.toFloat() },
                                 onClick = { explainerTopic = MetricExplainerTopic.HONESTY }
                             ),
                             VitalSparklineItem(
                                 title = "MDRF IDRS Score",
-                                subtitle = "Diabetes risk prompt (not diagnosis)",
+                                subtitle = "Prompts HbA1c if ≥ 60",
                                 valueText = "${latest.idrsScore}/100",
-                                icon = Icons.Default.Assignment,
+                                icon = Icons.Outlined.Assignment,
                                 tint = c.amber,
                                 softBg = c.amberSoft,
-                                series = idrsSeries,
+                                series = chronoReports.map { it.idrsScore.toFloat() },
                                 onClick = { explainerTopic = MetricExplainerTopic.IDRS }
                             )
                         )
                     )
                 }
 
-                // Risk distribution mini pill strip
+                // Minimal tier count row
                 val t0 = filteredReports.count { it.iwgdfTier == IwgdfScreeningTier.TIER_0_VERY_LOW }
                 val t12 = filteredReports.count { it.iwgdfTier == IwgdfScreeningTier.TIER_1_LOW || it.iwgdfTier == IwgdfScreeningTier.TIER_2_MODERATE }
                 val t3 = filteredReports.count { it.iwgdfTier == IwgdfScreeningTier.TIER_3_HIGH }
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = c.surface,
-                    border = BorderStroke(1.dp, c.border),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .staggeredEntrance(1)
+                Row(
+                    modifier = Modifier.fillMaxWidth().staggeredEntrance(2),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TierCountChip("Tier 0", t0, c.emerald, c.emeraldSoft)
-                        TierCountChip("Tier 1–2", t12, c.amber, c.amberSoft)
-                        TierCountChip("Tier 3", t3, c.coral, c.coralSoft)
-                    }
+                    TierDotLabel("Tier 0", t0, c.emerald, Modifier.weight(1f))
+                    TierDotLabel("Tier 1–2", t12, c.amber, Modifier.weight(1f))
+                    TierDotLabel("Tier 3", t3, c.coral, Modifier.weight(1f))
                 }
 
                 Column(
@@ -296,10 +286,10 @@ fun HistoryScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        SectionKicker("Visit Timeline (${filteredReports.size})")
+                        SectionKicker("Visit Log (${filteredReports.size})")
                         Text(
-                            text = "Tap any visit to open PDF",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                            text = "Tap to open report",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                             color = c.textTertiary
                         )
                     }
@@ -309,29 +299,24 @@ fun HistoryScreen(
                     )
                 }
             } else {
-                Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = c.surface,
-                    border = BorderStroke(1.dp, c.border),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                HairlineSheet(contentPaddingDp = 24.dp) {
                     Column(
-                        modifier = Modifier.padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .size(54.dp)
+                                .size(48.dp)
                                 .clip(CircleShape)
-                                .background(c.accentSoft)
+                                .background(c.surfaceAlt)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Timeline,
+                                imageVector = Icons.Outlined.ShowChart,
                                 contentDescription = null,
-                                tint = c.accent,
-                                modifier = Modifier.size(28.dp)
+                                tint = c.textPrimary,
+                                modifier = Modifier.size(24.dp)
                             )
                         }
                         Text(
@@ -340,19 +325,16 @@ fun HistoryScreen(
                             color = c.textPrimary
                         )
                         Text(
-                            text = "Complete a 90s screening or enable Sample 6-Month History (Ramesh) in Settings to explore longitudinal 95% CI whisker trends.",
+                            text = "Complete a screening or enable Sample 6-Month History (Ramesh) in Settings to explore trends.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = c.textSecondary,
                             textAlign = TextAlign.Center
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        ClinicalActionButton(
-                            text = "Start Screening",
-                            onClick = onStartScreening
-                        )
+                        ClinicalActionButton(text = "Start Screening", onClick = onStartScreening)
                     }
                 }
             }
+
             Spacer(modifier = Modifier.height(106.dp))
         }
     }
@@ -363,32 +345,35 @@ fun HistoryScreen(
 }
 
 @Composable
-private fun TierCountChip(
+private fun TierDotLabel(
     label: String,
     count: Int,
-    fg: Color,
-    bg: Color
+    dotColor: Color,
+    modifier: Modifier = Modifier
 ) {
+    val c = LocalSparshColors.current
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = bg,
-        border = BorderStroke(1.dp, fg.copy(alpha = 0.25f))
+        shape = RoundedCornerShape(14.dp),
+        color = c.surface,
+        border = BorderStroke(0.8.dp, c.border),
+        modifier = modifier
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.Center
         ) {
             Box(
                 modifier = Modifier
-                    .size(7.dp)
+                    .size(6.5.dp)
                     .clip(CircleShape)
-                    .background(fg)
+                    .background(dotColor)
             )
+            Spacer(modifier = Modifier.size(6.dp))
             Text(
                 text = "$label · $count",
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                color = fg
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = c.textPrimary
             )
         }
     }
