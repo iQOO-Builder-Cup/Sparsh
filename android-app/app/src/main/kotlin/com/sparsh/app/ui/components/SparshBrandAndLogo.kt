@@ -1,5 +1,10 @@
 package com.sparsh.app.ui.components
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -392,6 +397,9 @@ fun EditorialScreenTitle(
 fun ObsidianInstrumentCard(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 24.dp,
+    @DrawableRes backdropRes: Int? = null,
+    backdropAlpha: Float = 0.62f,
+    backdropParallaxPx: Float = 0f,
     content: @Composable BoxScope.() -> Unit
 ) {
     val c = LocalSparshColors.current
@@ -410,6 +418,35 @@ fun ObsidianInstrumentCard(
                 shape = RoundedCornerShape(cornerRadius)
             )
     ) {
+        if (backdropRes != null) {
+            Image(
+                painter = painterResource(backdropRes),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.CenterEnd,
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer {
+                        alpha = backdropAlpha
+                        scaleX = 1.06f
+                        scaleY = 1.06f
+                        translationY = backdropParallaxPx.coerceIn(-24f, 24f)
+                    }
+            )
+            // Soft obsidian fade mask on the left keeps display numerals & CTAs razor-sharp
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.horizontalGradient(
+                            0f to Color(0xF50B1424),
+                            0.46f to Color(0xCE0B1424),
+                            0.76f to Color(0x520B1424),
+                            1f to Color(0x280B1424)
+                        )
+                    )
+            )
+        }
         Canvas(modifier = Modifier.matchParentSize()) {
             // Optical sapphire-glass corner sheen + subtle bottom-left ambient rim
             drawCircle(

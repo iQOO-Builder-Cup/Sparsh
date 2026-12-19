@@ -73,6 +73,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sparsh.app.R
 import com.sparsh.app.ui.common.MotionTokens
 import com.sparsh.app.ui.common.rememberReducedMotion
 import com.sparsh.app.ui.common.rememberSparshHaptics
@@ -837,6 +838,16 @@ fun ZeroCloudPrivacyDiagramCard(modifier: Modifier = Modifier) {
                 }
                 SparshStatusPill(label = "No INTERNET", fgColor = c.emerald, bgColor = c.emeraldSoft, showDot = true)
             }
+
+            PulsingRenderFrame(
+                drawableRes = R.drawable.sparsh_offline_vault,
+                contentDescription = "Offline local silicon privacy vault",
+                aspectRatio = 16f / 9.5f,
+                cornerRadius = 14.dp,
+                pulseOrigin = Offset(0.50f, 0.48f),
+                pulseColor = Color(0xFF10B981),
+                overlayBadge = "Local Enclave · Room SQLite"
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
