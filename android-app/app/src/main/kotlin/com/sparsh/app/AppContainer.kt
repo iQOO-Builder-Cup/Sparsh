@@ -13,6 +13,7 @@ import com.sparsh.dsp.model.ClinicalConstants
 import com.sparsh.dsp.model.ExamPosture
 import com.sparsh.dsp.model.ExamSite
 import com.sparsh.dsp.model.LraDriverMode
+import com.sparsh.dsp.model.PlantarVisionResult
 import com.sparsh.dsp.model.RombergResult
 import com.sparsh.dsp.model.ScreeningReport
 import com.sparsh.dsp.model.SensoryExamResult
@@ -53,6 +54,7 @@ data class ExamSessionState(
     val calibration: CalibrationProfile? = null,
     val sensory: SensoryExamResult? = null,
     val romberg: RombergResult? = null,
+    val plantarVision: PlantarVisionResult? = null,
     val symptomChips: List<String> = emptyList(),
     val activeReport: ScreeningReport? = null,
     val activeReportId: String? = null
@@ -195,6 +197,7 @@ class AppContainer(val app: Application) {
             calibration = if (keepCalibration) _session.value.calibration else null,
             sensory = null,
             romberg = null,
+            plantarVision = null,
             symptomChips = emptyList(),
             activeReport = null,
             activeReportId = null

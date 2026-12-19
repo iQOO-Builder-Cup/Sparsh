@@ -83,4 +83,28 @@
 
     <string name="hud_title">Judge Silicon Telemetry HUD</string>
     <string name="trace_collector_title">Raw IMU &amp; LRA Trace Collector</string>
+
+    <string name="plantar_title">Plantar Vision &amp; Perfusion</string>
+    <string name="perfusion_label">Relative Optical Perfusion Index (Δ vs. own baseline — NOT temperature °C, NOT SpO2/StO2)</string>
+    <string name="barrier_text">Releasing Camera &amp; Loading Offline AI…</string>
+    <string name="barrier_sub">2-Phase Hard Memory Barrier (Phase A → Phase B)</string>
+    <string name="plantar_align">Align sole inside the guide</string>
+    <string name="plantar_cam_unavail_fmt">Camera unavailable (%1$s)</string>
+    <string name="plantar_perm_title">Camera Permission Needed for Plantar Scan</string>
+    <string name="plantar_perm_body">Sparsh uses the rear camera and Adreno GPU shader locally for plantar perfusion &amp; suspected lesion screening. 0 bytes leave this phone.</string>
+    <string name="frame_sharp">Sharp · Good light</string>
+    <string name="frame_blur">Hold steady · More light</string>
+    <string name="shader_fallback_note">Overlay unavailable on this GPU — capture still works</string>
+    <string name="mode_foot_scan">Foot Scan</string>
+    <string name="mode_palm_demo">Palm Blanching Demo</string>
+    <string name="overlay_label">Overlay</string>
+    <string name="btn_lock_baseline">Lock Baseline</string>
+    <string name="baseline_locked">Baseline locked (AE/AWB fixed)</string>
+    <string name="coin_ring_label">27 mm ₹10 Coin Ring</string>
+    <string name="btn_skip">Skip</string>
+    <string name="btn_skip_step">Skip This Step</string>
+    <string name="btn_analyzing">Analyzing…</string>
+    <string name="btn_capture_analyze">Capture &amp; Analyze</string>
+    <string name="btn_grant_permission">Grant Permission</string>
+    <string name="btn_open_settings">Open App Settings</string>
 </resources>

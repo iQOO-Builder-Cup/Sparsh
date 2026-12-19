@@ -83,4 +83,28 @@
 
     <string name="hud_title">जज सिलिकॉन टेलीमेट्री HUD</string>
     <string name="trace_collector_title">रॉ IMU व LRA ट्रेस कलेक्टर</string>
+
+    <string name="plantar_title">तलवे की दृश्य एवं परफ्यूज़न जाँच</string>
+    <string name="perfusion_label">सापेक्ष ऑप्टिकल परफ्यूज़न सूचकांक (अपनी ही बेसलाइन से Δ — तापमान °C नहीं, SpO2/StO2 नहीं)</string>
+    <string name="barrier_text">कैमरा बंद हो रहा है और ऑफ़लाइन AI लोड हो रहा है…</string>
+    <string name="barrier_sub">2-चरण हार्ड मेमोरी बैरियर (Phase A → Phase B)</string>
+    <string name="plantar_align">तलवे को गाइड फ्रेम के भीतर रखें</string>
+    <string name="plantar_cam_unavail_fmt">कैमरा उपलब्ध नहीं (%1$s)</string>
+    <string name="plantar_perm_title">तलवे की जाँच के लिए कैमरा अनुमति आवश्यक</string>
+    <string name="plantar_perm_body">स्पर्श तलवे के परफ़्यूज़न और संदिग्ध घाव की जाँच के लिए स्थानीय रूप से कैमरा और Adreno GPU शेडर उपयोग करता है। 0 बाइट बाहर जाता है।</string>
+    <string name="frame_sharp">स्पष्ट · अच्छी रोशनी</string>
+    <string name="frame_blur">स्थिर रखें · रोशनी बढ़ाएँ</string>
+    <string name="shader_fallback_note">इस GPU पर ओवरले उपलब्ध नहीं — कैप्चर फिर भी काम करेगा</string>
+    <string name="mode_foot_scan">पैर स्कैन</string>
+    <string name="mode_palm_demo">हथेली ब्लैंचिंग डेमो</string>
+    <string name="overlay_label">ओवरले</string>
+    <string name="btn_lock_baseline">बेसलाइन लॉक करें</string>
+    <string name="baseline_locked">बेसलाइन लॉक (AE/AWB स्थिर)</string>
+    <string name="coin_ring_label">27 mm ₹10 सिक्का रिंग</string>
+    <string name="btn_skip">छोड़ें</string>
+    <string name="btn_skip_step">यह चरण छोड़ें</string>
+    <string name="btn_analyzing">विश्लेषण हो रहा है…</string>
+    <string name="btn_capture_analyze">कैप्चर व विश्लेषण</string>
+    <string name="btn_grant_permission">अनुमति दें</string>
+    <string name="btn_open_settings">ऐप सेटिंग खोलें</string>
 </resources>

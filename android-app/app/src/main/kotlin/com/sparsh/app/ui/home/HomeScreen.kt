@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Sensors
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
@@ -124,7 +125,8 @@ fun HomeScreen(
     onOpenHistory: () -> Unit = {},
     onOpenGuide: () -> Unit = {},
     onOpenBench: () -> Unit = {},
-    onOpenBenchProbe: () -> Unit = onOpenBench
+    onOpenBenchProbe: () -> Unit = onOpenBench,
+    onOpenPlantar: () -> Unit = {}
 ) {
     val c = LocalSparshColors.current
     val scope = rememberCoroutineScope()
@@ -546,6 +548,54 @@ fun HomeScreen(
                 QuickUtilityTile("Settings", Icons.Outlined.Settings, { showSettingsDialog = true }, Modifier.weight(1f))
                 QuickUtilityTile("HW Bench", Icons.Outlined.Memory, onOpenBench, Modifier.weight(1f))
                 QuickUtilityTile("Trends", Icons.AutoMirrored.Outlined.ShowChart, onOpenHistory, Modifier.weight(1f))
+            }
+
+            // Plantar Vision & Adreno GLES 3.2 Relative Perfusion Scan (branch preview)
+            HairlineSheet(modifier = Modifier.staggeredEntrance(2)) {
+                val pv = session.plantarVision
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenPlantar() },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(c.accentSoft),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.PhotoCamera,
+                            contentDescription = null,
+                            tint = c.accent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = stringResource(R.string.plantar_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = c.textPrimary
+                        )
+                        Text(
+                            text = if (pv != null) {
+                                "${pv.mode} · Δ ${"%.2f".format(Locale.US, pv.maxRelativePerfusionDelta)} (${pv.peakZoneName}) · Lesions: ${pv.lesionCount} · ${pv.activeDelegate.name}"
+                            } else {
+                                "Camera2 + GLES 3.2 relative perfusion · Offline preview"
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = c.textSecondary
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Outlined.ChevronRight,
+                        contentDescription = null,
+                        tint = c.textTertiary
+                    )
+                }
             }
 
             // Latest Report / Featured Sample Case Showcase

@@ -84,12 +84,15 @@ import java.util.Locale
 fun PlantarVisionScreen(
     container: AppContainer,
     initialMode: String = "FOOT",
+    activeProfileName: String? = null,
     onComplete: (PlantarVisionResult?) -> Unit,
-    onOpenHud: () -> Unit
+    onOpenHud: () -> Unit,
+    onBack: () -> Unit = { onComplete(null) }
 ) {
     val c = LocalSparshColors.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    val lang by container.settings.preferredLangFlow.collectAsState()
 
     var hasCameraPerm by remember {
         mutableStateOf(
@@ -190,18 +193,29 @@ fun PlantarVisionScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(c.background)
+            .background(c.bg)
     ) {
         SparshTopBar(
-            container,
-            profileLabel = container.session.activeProfile?.displayName,
-            onOpenHud = onOpenHud
+            title = stringResource(R.string.plantar_title),
+            profileLabel = activeProfileName,
+            lang = lang,
+            onToggleLang = { container.settings.preferredLang = if (lang == "hi") "en" else "hi" },
+            onOpenHud = onOpenHud,
+            onBack = {
+                if (!capturing) {
+                    scope.launch {
+                        barrierActive = true
+                        container.lifecycle.closeCameraAndVision()
+                        onBack()
+                    }
+                }
+            }
         )
 
         if (barrierActive) {
             Box(modifier = Modifier.testTag("box_barrier").fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    CircularProgressIndicator(color = c.cyan)
+                    CircularProgressIndicator(color = c.accent)
                     Text(
                         stringResource(R.string.barrier_text),
                         fontSize = 18.sp,
@@ -252,7 +266,7 @@ fun PlantarVisionScreen(
                 val left = (size.width - side) / 2f
                 val top = (size.height - side) / 2f
                 drawRect(
-                    color = if (framing.readyForCapture) c.emerald else c.cyan,
+                    color = if (framing.readyForCapture) c.emerald else c.accent,
                     topLeft = Offset(left, top),
                     size = Size(side, side),
                     style = Stroke(width = 3.dp.toPx())
@@ -321,7 +335,7 @@ fun PlantarVisionScreen(
                             .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(12.dp))
                             .padding(horizontal = 10.dp, vertical = 5.dp)
                     ) {
-                        Text("${"%.0f".format(Locale.US, fps)} FPS · GLES 3.2", fontSize = 12.sp, color = c.cyan)
+                        Text("${"%.0f".format(Locale.US, fps)} FPS · GLES 3.2", fontSize = 12.sp, color = Color(0xFF67E8F9))
                     }
                 }
                 if (shaderFailed) {
@@ -472,7 +486,7 @@ fun PlantarVisionScreen(
                                 val (roiPath, overlayPath) = withContext(Dispatchers.IO) {
                                     CaptureArtifacts.save(
                                         filesDir = ctx.filesDir,
-                                        sessionId = container.session.sessionId,
+                                        sessionId = container.session.value.activeReportId ?: "plantar_${System.currentTimeMillis()}",
                                         roiRgb = pair.flashOnRgb,
                                         roiSide = pair.side,
                                         perfusion = perfusion,
@@ -503,7 +517,7 @@ fun PlantarVisionScreen(
                     },
                     enabled = !capturing,
                     modifier = Modifier.testTag("btn_plantar_capture").weight(1.4f).height(56.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = c.emerald, contentColor = c.onAccentButton)
+                    colors = ButtonDefaults.buttonColors(containerColor = c.emerald, contentColor = Color.White)
                 ) {
                     Text(
                         if (capturing) stringResource(R.string.btn_analyzing) else stringResource(R.string.btn_capture_analyze),
