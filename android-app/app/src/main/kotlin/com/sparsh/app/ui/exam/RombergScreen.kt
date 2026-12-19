@@ -53,6 +53,7 @@ import com.sparsh.sensors.RombergRunner
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.Locale
+import kotlin.math.hypot
 
 @Composable
 fun RombergScreen(
@@ -170,8 +171,8 @@ fun RombergScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = when (ui.phase) {
-                            "IDLE" -> "Stand near a wall for safety, holding phone vertically flat against sternum."
-                            "COUNTDOWN" -> "${ui.segment.replace('_', ' ')} starting in ${ui.countdownSec}…"
+                            "IDLE" -> "Stand near a wall, holding phone steady against your sternum (any comfortable angle works — auto-centered at start)."
+                            "COUNTDOWN" -> "Hold still — locking (0°, 0°) center… ${ui.segment.replace('_', ' ')} in ${ui.countdownSec}"
                             "SWITCH_EYES_CLOSED" -> stringResource(R.string.romberg_switch_msg)
                             "CAPTURING" -> "Recording ${ui.segment.replace('_', ' ')} (${String.format(Locale.US, "%.1f", ui.elapsedSec)} / 15.0 s)"
                             "ABORTED" -> "Sway / stumble threshold exceeded (${ui.errorCode}). Hold steady near a wall and retry."
@@ -217,12 +218,17 @@ fun RombergScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = String.format(Locale.US, "AP: %.2f°", ui.currentApDeg),
+                                text = String.format(Locale.US, "AP: %+.2f°", ui.currentApDeg),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = c.accent
                             )
                             Text(
-                                text = String.format(Locale.US, "ML: %.2f°", ui.currentMlDeg),
+                                text = String.format(Locale.US, "Sway: %.2f°", hypot(ui.currentApDeg, ui.currentMlDeg)),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = c.textPrimary
+                            )
+                            Text(
+                                text = String.format(Locale.US, "ML: %+.2f°", ui.currentMlDeg),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = c.emerald
                             )
@@ -234,7 +240,7 @@ fun RombergScreen(
             // Stabilogram Canvas
             SparshCard(elevationDp = 2.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SectionKicker("Live AP/ML Sway Stabilogram (±10°)")
+                    SectionKicker("Live AP/ML Sway Stabilogram (±5° · Auto-Zeroed)")
                     SwayCanvas(
                         points = ui.pathPoints,
                         modifier = Modifier
@@ -335,31 +341,50 @@ private fun SwayCanvas(points: List<Pair<Float, Float>>, modifier: Modifier = Mo
         val radius = minOf(cx, cy) * 0.9f
         val dash = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
 
+        // Target crosshair rings: inner = 2.5 deg, outer = 5.0 deg
         drawCircle(c.bg, radius = radius, center = Offset(cx, cy))
         drawCircle(c.border, radius = radius * 0.5f, center = Offset(cx, cy), style = Stroke(width = 1.2f, pathEffect = dash))
         drawLine(c.border, Offset(cx - radius, cy), Offset(cx + radius, cy), strokeWidth = 1.2f)
         drawLine(c.border, Offset(cx, cy - radius), Offset(cx, cy + radius), strokeWidth = 1.2f)
         drawCircle(c.borderStrong, radius = radius, center = Offset(cx, cy), style = Stroke(width = 1.5f))
+        // Subtle center origin ring at (0 deg, 0 deg)
+        drawCircle(c.borderStrong.copy(alpha = 0.45f), radius = 4.dp.toPx(), center = Offset(cx, cy), style = Stroke(width = 1.2f))
+
+        fun clampToCircle(apDeg: Float, mlDeg: Float): Offset {
+            val scale = radius / 5f
+            var dx = mlDeg * scale
+            var dy = -apDeg * scale
+            val dist = hypot(dx, dy)
+            val maxR = radius - 6.dp.toPx()
+            if (dist > maxR && dist > 1e-4f) {
+                val f = maxR / dist
+                dx *= f
+                dy *= f
+            }
+            return Offset(cx + dx, cy + dy)
+        }
 
         if (points.size >= 2) {
-            val scale = radius / 10f
             val path = Path()
             points.forEachIndexed { idx, (ap, ml) ->
-                val x = (cx + ml * scale).coerceIn(0f, size.width)
-                val y = (cy - ap * scale).coerceIn(0f, size.height)
-                if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                val pt = clampToCircle(ap, ml)
+                if (idx == 0) path.moveTo(pt.x, pt.y) else path.lineTo(pt.x, pt.y)
             }
             drawPath(path = path, color = c.accent, style = Stroke(width = 3f))
             val (lastAp, lastMl) = points.last()
-            val dotCenter = Offset(
-                (cx + lastMl * scale).coerceIn(0f, size.width),
-                (cy - lastAp * scale).coerceIn(0f, size.height)
-            )
+            val dotCenter = clampToCircle(lastAp, lastMl)
+            val swayMag = hypot(lastAp, lastMl)
+            val dotColor = when {
+                swayMag >= 3.0f -> c.coral
+                swayMag >= 1.5f -> c.amber
+                else -> c.emerald
+            }
+            drawCircle(color = dotColor.copy(alpha = 0.28f), radius = 12.dp.toPx(), center = dotCenter)
             drawCircle(color = Color.White, radius = 8.dp.toPx(), center = dotCenter)
-            drawCircle(color = c.emerald, radius = 5.5.dp.toPx(), center = dotCenter)
+            drawCircle(color = dotColor, radius = 5.5.dp.toPx(), center = dotCenter)
         } else {
-            drawCircle(color = c.accent.copy(alpha = 0.25f), radius = 6.dp.toPx(), center = Offset(cx, cy))
-            drawCircle(color = c.accent, radius = 3.dp.toPx(), center = Offset(cx, cy))
+            drawCircle(color = c.emerald.copy(alpha = 0.25f), radius = 8.dp.toPx(), center = Offset(cx, cy))
+            drawCircle(color = c.emerald, radius = 4.dp.toPx(), center = Offset(cx, cy))
         }
     }
 }

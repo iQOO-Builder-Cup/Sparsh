@@ -41,8 +41,12 @@ class RombergEngine(
     private var initVx: Double = 0.0
     private var initVy: Double = 1.0
     private var initVz: Double = 0.0
-    private var initApDeg: Float = 0f
-    private var initMlDeg: Float = 0f
+    private var eMlX: Double = 1.0
+    private var eMlY: Double = 0.0
+    private var eMlZ: Double = 0.0
+    private var eApX: Double = 0.0
+    private var eApY: Double = 0.0
+    private var eApZ: Double = 1.0
     private var initANorm: Double = ClinicalConstants.G0_MS2
 
     private val rawT = LongArray(32768)
@@ -80,8 +84,34 @@ class RombergEngine(
         initVx = 2.0 * (q1 * q3 - q0 * q2)
         initVy = 2.0 * (q0 * q1 + q2 * q3)
         initVz = q0 * q0 - q1 * q1 - q2 * q2 + q3 * q3
-        initApDeg = (atan2(initVz, initVy) * (180.0 / PI)).toFloat()
-        initMlDeg = (atan2(initVx, initVy) * (180.0 / PI)).toFloat()
+
+        // Orthonormal 3D tangent basis (eMl, eAp) perpendicular to initial gravity unit vector u0.
+        // Eliminates atan2(vx, vy) singularity and cross-talk at ANY phone tilt angle (vertical, angled, or flat),
+        // while reducing identically to (atan2(vz, vy), atan2(vx, vy)) when vertical u0 = (0, 1, 0).
+        val dotX = initVx
+        var mlx = 1.0 - dotX * initVx
+        var mly = -dotX * initVy
+        var mlz = -dotX * initVz
+        var mlNorm = sqrt(mlx * mlx + mly * mly + mlz * mlz)
+        if (mlNorm < 1e-4) {
+            val dotY = initVy
+            mlx = -dotY * initVx
+            mly = 1.0 - dotY * initVy
+            mlz = -dotY * initVz
+            mlNorm = sqrt(mlx * mlx + mly * mly + mlz * mlz)
+        }
+        if (mlNorm > 1e-9) {
+            eMlX = mlx / mlNorm; eMlY = mly / mlNorm; eMlZ = mlz / mlNorm
+        } else {
+            eMlX = 1.0; eMlY = 0.0; eMlZ = 0.0
+        }
+        eApX = eMlY * initVz - eMlZ * initVy
+        eApY = eMlZ * initVx - eMlX * initVz
+        eApZ = eMlX * initVy - eMlY * initVx
+        val apNorm = sqrt(eApX * eApX + eApY * eApY + eApZ * eApZ)
+        if (apNorm > 1e-9) {
+            eApX /= apNorm; eApY /= apNorm; eApZ /= apNorm
+        }
         initANorm = ClinicalConstants.G0_MS2
     }
 
@@ -164,18 +194,19 @@ class RombergEngine(
         out[1] = (atan2(vx, vy) * (180.0 / PI)).toFloat()
     }
 
-    /** Writes sway [deltaApDeg, deltaMlDeg] centered on the initial sternum baseline into out[0..1]. */
+    /**
+     * Writes orientation-invariant relative sway [deltaApDeg, deltaMlDeg] centered at (0, 0) on the initial
+     * baseline posture using the 3D tangent basis (eAp, eMl) orthogonal to initial gravity u0. Zero allocation.
+     */
     fun currentRelativeApMlDeg(out: FloatArray) {
-        currentApMlDeg(out)
-        out[0] = wrapDeltaDeg(out[0] - initApDeg)
-        out[1] = wrapDeltaDeg(out[1] - initMlDeg)
-    }
-
-    private fun wrapDeltaDeg(delta: Float): Float {
-        var d = delta
-        while (d > 180f) d -= 360f
-        while (d < -180f) d += 360f
-        return d
+        val vx = 2.0 * (q1 * q3 - q0 * q2)
+        val vy = 2.0 * (q0 * q1 + q2 * q3)
+        val vz = q0 * q0 - q1 * q1 - q2 * q2 + q3 * q3
+        val projU0 = vx * initVx + vy * initVy + vz * initVz
+        val projAp = vx * eApX + vy * eApY + vz * eApZ
+        val projMl = vx * eMlX + vy * eMlY + vz * eMlZ
+        out[0] = (atan2(projAp, projU0) * (180.0 / PI)).toFloat()
+        out[1] = (atan2(projMl, projU0) * (180.0 / PI)).toFloat()
     }
 
     fun deviationFromStartDeg(): Float {

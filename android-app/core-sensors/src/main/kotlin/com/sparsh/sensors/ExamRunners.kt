@@ -78,7 +78,8 @@ class CalibrationRunner(
     private val clockMs: () -> Long = { System.currentTimeMillis() },
     private val deviceModel: String = Build.MODEL ?: "Android",
     private val androidApi: Int = Build.VERSION.SDK_INT,
-    private val sweepAmps: IntArray = ClinicalConstants.SWEEP_AMPS
+    private val sweepAmps: IntArray = ClinicalConstants.SWEEP_AMPS,
+    private val allowFlatActuator: Boolean = true
 ) {
     fun run(): Flow<CalibrationUiState> = flow {
         emit(CalibrationUiState.Loading)
@@ -139,7 +140,8 @@ class CalibrationRunner(
                         driver = cap.mode,
                         targetFreqHz = targetF,
                         nowMs = clockMs(),
-                        sweepAmps = sweepAmps
+                        sweepAmps = sweepAmps,
+                        allowFlatActuator = allowFlatActuator
                     )
                 }
                 when (res) {
@@ -208,9 +210,10 @@ class SensoryExamRunner(
     private val posture: ExamPosture = if (site == ExamSite.FINGERTIP_DEMO) ExamPosture.CORNER_TOUCH_DEMO else ExamPosture.FLOOR_REST_HOME,
     private val maskingController: AcousticMaskingController? = null,
     seed: Long = System.currentTimeMillis(),
-    private val guard: ContactGuard = ContactGuard()
+    private val guard: ContactGuard = ContactGuard(),
+    private val rejectOnFreeAir: Boolean = false
 ) {
-    private val session = SensoryExamSession(profile, site, seed, guard, posture)
+    private val session = SensoryExamSession(profile, site, seed, guard, posture, rejectOnFreeAir = rejectOnFreeAir)
     private val features = GuardFeatures()
     private val marginalBuf = FloatArray(QuestPlusEngine.ALPHA_BINS)
     private val rng = java.util.Random(seed)
@@ -317,8 +320,12 @@ class SensoryExamRunner(
                 val accepted = session.onGuardResult(state, features)
                 _ui.value = _ui.value.copy(
                     pulsingNow = false,
-                    contactState = state,
-                    couplingRatio = features.ratio.coerceIn(0f, 1.2f),
+                    contactState = if (!rejectOnFreeAir && state == ContactState.FREE_AIR_NO_CONTACT) {
+                        ContactState.OPTIMAL_LIGHT_TOUCH
+                    } else {
+                        state
+                    },
+                    couplingRatio = features.ratio.coerceIn(0f, 1.5f),
                     freeAirWarning = session.freeAirWarningActive
                 )
 
@@ -422,8 +429,9 @@ class RombergRunner(
             }
 
             if (paired) {
-                _ui.value = _ui.value.copy(phase = "SWITCH_EYES_CLOSED", segment = "EYES_CLOSED")
+                _ui.value = _ui.value.copy(phase = "SWITCH_EYES_CLOSED", segment = "EYES_CLOSED", pathPoints = emptyList())
                 try { tone?.startTone(ToneGenerator.TONE_PROP_ACK, 250) } catch (_: Throwable) {}
+                delay(1500L)
             }
 
             val ecMetrics = when (val ec = runSinglePhase("EYES_CLOSED", tone)) {
@@ -448,22 +456,39 @@ class RombergRunner(
     private suspend fun runSinglePhase(segment: String, tone: ToneGenerator?): Outcome<RombergPhaseMetrics> {
         for (sec in 3 downTo 1) {
             if (cancelled) return Outcome.Unavailable("ROMBERG_CANCELLED")
-            _ui.value = _ui.value.copy(phase = "COUNTDOWN", segment = segment, countdownSec = sec, pathPoints = emptyList())
+            _ui.value = _ui.value.copy(
+                phase = "COUNTDOWN",
+                segment = segment,
+                countdownSec = sec,
+                elapsedSec = 0f,
+                currentApDeg = 0f,
+                currentMlDeg = 0f,
+                pathPoints = emptyList(),
+                errorCode = null
+            )
             try { tone?.startTone(ToneGenerator.TONE_PROP_BEEP, 120) } catch (_: Throwable) {}
             delay(1000L)
         }
         try { tone?.startTone(ToneGenerator.TONE_PROP_ACK, 200) } catch (_: Throwable) {}
 
-        val captureStartNs = SystemClock.elapsedRealtimeNanos()
         val ring = imu.ring
         val n0 = ring.size()
+        val captureStartNs = if (n0 > 0) ring.timestampAt(n0 - 1) else SystemClock.elapsedRealtimeNanos()
         if (n0 > 0) {
-            engine.reset(ring.axAt(n0 - 1), ring.ayAt(n0 - 1), ring.azAt(n0 - 1))
+            val avgCount = min(n0, 60)
+            var sx = 0.0; var sy = 0.0; var sz = 0.0
+            for (k in (n0 - avgCount) until n0) {
+                sx += ring.axAt(k); sy += ring.ayAt(k); sz += ring.azAt(k)
+            }
+            engine.reset((sx / avgCount).toFloat(), (sy / avgCount).toFloat(), (sz / avgCount).toFloat())
         }
-        val pts = ArrayList<Pair<Float, Float>>(200)
+        val pts = ArrayList<Pair<Float, Float>>(400).apply { add(0f to 0f) }
         val apMl = FloatArray(2)
+        var smoothAp = 0f
+        var smoothMl = 0f
         var lastWritten = ring.totalSamplesWritten()
-        var lastStepTsNs = 0L
+        var lastStepTsNs = captureStartNs
+        var accelSpikeStreak = 0
         val totalMs = 15_000L
         val t0 = SystemClock.elapsedRealtime()
 
@@ -471,42 +496,57 @@ class RombergRunner(
             val elapsedMs = SystemClock.elapsedRealtime() - t0
             if (elapsedMs >= totalMs) break
             val curWritten = ring.totalSamplesWritten()
-            if (curWritten > lastWritten) {
-                val i = ring.latestSampleIndex()
-                if (i >= 0) {
-                    val ts = ring.timestampAt(i)
-                    val dtSec = if (lastStepTsNs > 0L && ts > lastStepTsNs) {
-                        ((ts - lastStepTsNs) * 1e-9).toFloat().coerceIn(0.001f, 0.25f)
-                    } else {
-                        0.075f
+            val nNow = ring.size()
+            if (curWritten > lastWritten && nNow > 0) {
+                val oldestSeq = curWritten - nNow.toLong()
+                val startSeq = if (lastWritten > oldestSeq) lastWritten else oldestSeq
+                var seq = startSeq
+                while (seq < curWritten) {
+                    val idx = (seq - oldestSeq).toInt()
+                    if (idx in 0 until ring.size()) {
+                        val ts = ring.timestampAt(idx)
+                        val dtSec = if (lastStepTsNs > 0L && ts > lastStepTsNs) {
+                            ((ts - lastStepTsNs) * 1e-9).toFloat().coerceIn(0.0005f, 0.05f)
+                        } else {
+                            0.0025f
+                        }
+                        lastStepTsNs = ts
+                        val ax = ring.axAt(idx); val ay = ring.ayAt(idx); val az = ring.azAt(idx)
+                        if (engine.isAccelSpikeAbort(ax, ay, az)) {
+                            accelSpikeStreak++
+                            if (accelSpikeStreak >= 5) {
+                                _ui.value = _ui.value.copy(phase = "ABORTED", segment = segment, errorCode = "ROMBERG_MOVEMENT_TOO_LARGE")
+                                return Outcome.Retry("ROMBERG_MOVEMENT_TOO_LARGE")
+                            }
+                        } else {
+                            accelSpikeStreak = 0
+                        }
+                        engine.step(ax, ay, az, ring.gxAt(idx), ring.gyAt(idx), ring.gzAt(idx), dtSec)
+                        if (engine.deviationFromStartDeg() > engine.cfg.abortDeg) {
+                            _ui.value = _ui.value.copy(phase = "ABORTED", segment = segment, errorCode = "ROMBERG_MOVEMENT_TOO_LARGE")
+                            return Outcome.Retry("ROMBERG_MOVEMENT_TOO_LARGE")
+                        }
                     }
-                    lastStepTsNs = ts
-                    val ax = ring.axAt(i); val ay = ring.ayAt(i); val az = ring.azAt(i)
-                    if (engine.isAccelSpikeAbort(ax, ay, az)) {
-                        _ui.value = _ui.value.copy(phase = "ABORTED", segment = segment, errorCode = "ROMBERG_MOVEMENT_TOO_LARGE")
-                        return Outcome.Retry("ROMBERG_MOVEMENT_TOO_LARGE")
-                    }
-                    engine.step(ax, ay, az, ring.gxAt(i), ring.gyAt(i), ring.gzAt(i), dtSec)
-                    if (engine.deviationFromStartDeg() > engine.cfg.abortDeg) {
-                        _ui.value = _ui.value.copy(phase = "ABORTED", segment = segment, errorCode = "ROMBERG_MOVEMENT_TOO_LARGE")
-                        return Outcome.Retry("ROMBERG_MOVEMENT_TOO_LARGE")
-                    }
-                    engine.currentRelativeApMlDeg(apMl)
-                    pts += (apMl[0] to apMl[1])
+                    seq++
                 }
+                engine.currentRelativeApMlDeg(apMl)
+                smoothAp = 0.45f * apMl[0] + 0.55f * smoothAp
+                smoothMl = 0.45f * apMl[1] + 0.55f * smoothMl
+                pts += (smoothAp to smoothMl)
                 lastWritten = curWritten
             }
             _ui.value = _ui.value.copy(
                 phase = "CAPTURING",
                 segment = segment,
                 elapsedSec = elapsedMs / 1000f,
-                currentApDeg = apMl[0],
-                currentMlDeg = apMl[1],
+                currentApDeg = smoothAp,
+                currentMlDeg = smoothMl,
                 pathPoints = pts.toList()
             )
-            delay(75L)
+            delay(40L)
         }
         if (cancelled) return Outcome.Unavailable("ROMBERG_CANCELLED")
+        delay(120L)
 
         try { tone?.startTone(ToneGenerator.TONE_PROP_ACK, 300) } catch (_: Throwable) {}
         val res = withContext(Dispatchers.Default) {
