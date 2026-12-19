@@ -50,7 +50,6 @@ fun TelemetryHudSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val telemetry by container.telemetry.state.collectAsState()
     val replayMode by container.settings.replayModeFlow.collectAsState()
-    val daylight by container.settings.daylightThemeFlow.collectAsState()
     val sampleHistory by container.settings.sampleHistoryFlow.collectAsState()
     val liveOverlay by container.settings.liveOverlayFlow.collectAsState()
 
@@ -61,6 +60,7 @@ fun TelemetryHudSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         containerColor = c.surface,
         contentColor = c.textPrimary
     ) {
@@ -118,11 +118,6 @@ fun TelemetryHudSheet(
                 onCheckedChange = { container.settings.replayMode = it }
             )
             HudToggleRow(
-                label = "High-Contrast Daylight Theme",
-                checked = daylight,
-                onCheckedChange = { container.settings.daylightTheme = it }
-            )
-            HudToggleRow(
                 label = "Sample 6-Month History (Ramesh)",
                 checked = sampleHistory,
                 onCheckedChange = { enabled ->
@@ -145,15 +140,15 @@ fun TelemetryHudSheet(
             selfCheckReport?.let { rep ->
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     rep.rows.forEach { row ->
-                        val badgeColor = when (row.status) {
-                            CheckStatus.PASS -> c.emerald
-                            CheckStatus.WARN -> c.amber
-                            CheckStatus.FAIL -> c.coral
+                        val (badgeBg, badgeColor) = when (row.status) {
+                            CheckStatus.PASS -> c.emeraldSoft to c.emerald
+                            CheckStatus.WARN -> c.amberSoft to c.amber
+                            CheckStatus.FAIL -> c.coralSoft to c.coral
                         }
                         Surface(
-                            color = c.surfaceAlt,
+                            color = badgeBg,
                             shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.6f)),
+                            border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.35f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(10.dp)) {

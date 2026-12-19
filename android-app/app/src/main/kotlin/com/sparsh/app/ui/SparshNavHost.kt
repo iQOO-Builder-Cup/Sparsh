@@ -4,6 +4,11 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -27,7 +32,9 @@ import com.sparsh.app.bench.LiveMetricsOverlay
 import com.sparsh.app.dev.TraceCollectorScreen
 import com.sparsh.app.hud.TelemetryHudSheet
 import com.sparsh.app.ui.calibration.CalibrationScreen
+import com.sparsh.app.ui.common.MotionTokens
 import com.sparsh.app.ui.common.StopScreeningDialog
+import com.sparsh.app.ui.common.rememberReducedMotion
 import com.sparsh.app.ui.exam.RombergScreen
 import com.sparsh.app.ui.exam.SensoryExamScreen
 import com.sparsh.app.ui.home.HomeScreen
@@ -164,8 +171,52 @@ fun SparshNavHost(
         }
     }
 
+    val reducedMotion = rememberReducedMotion()
     Box(modifier = Modifier.fillMaxSize()) {
-        NavHost(navController = navController, startDestination = initialRoute) {
+        NavHost(
+            navController = navController,
+            startDestination = initialRoute,
+            enterTransition = {
+                if (reducedMotion) {
+                    fadeIn(tween(1))
+                } else {
+                    fadeIn(tween(MotionTokens.NAV_ENTER_MS, easing = MotionTokens.EaseOut)) +
+                        slideInHorizontally(
+                            animationSpec = tween(MotionTokens.NAV_ENTER_MS, easing = MotionTokens.EaseOut),
+                            initialOffsetX = { (it * 0.04f).toInt() }
+                        )
+                }
+            },
+            exitTransition = {
+                if (reducedMotion) {
+                    fadeOut(tween(1))
+                } else {
+                    fadeOut(tween(MotionTokens.NAV_EXIT_MS, easing = MotionTokens.EaseOut))
+                }
+            },
+            popEnterTransition = {
+                if (reducedMotion) {
+                    fadeIn(tween(1))
+                } else {
+                    fadeIn(tween(MotionTokens.NAV_ENTER_MS, easing = MotionTokens.EaseOut)) +
+                        slideInHorizontally(
+                            animationSpec = tween(MotionTokens.NAV_ENTER_MS, easing = MotionTokens.EaseOut),
+                            initialOffsetX = { -(it * 0.03f).toInt() }
+                        )
+                }
+            },
+            popExitTransition = {
+                if (reducedMotion) {
+                    fadeOut(tween(1))
+                } else {
+                    fadeOut(tween(MotionTokens.NAV_EXIT_MS, easing = MotionTokens.EaseOut)) +
+                        slideOutHorizontally(
+                            animationSpec = tween(MotionTokens.NAV_EXIT_MS, easing = MotionTokens.EaseOut),
+                            targetOffsetX = { (it * 0.04f).toInt() }
+                        )
+                }
+            }
+        ) {
             composable(Routes.HOME) {
                 HomeScreen(
                     container = container,

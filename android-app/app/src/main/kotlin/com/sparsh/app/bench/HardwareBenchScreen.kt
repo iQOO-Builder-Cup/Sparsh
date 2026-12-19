@@ -28,11 +28,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -48,8 +48,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
@@ -191,7 +194,7 @@ fun HardwareBenchScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            TabRow(
+            PrimaryTabRow(
                 selectedTabIndex = selectedTab,
                 containerColor = c.surface,
                 contentColor = c.accent
@@ -712,16 +715,16 @@ private fun LraHapticTesterCard(
                             fontWeight = FontWeight.Bold
                         )
                         rep.results.forEach { row ->
-                            val badgeColor = when (row.verdict) {
-                                ProbeVerdict.CLINICAL_PASS -> c.emerald
-                                ProbeVerdict.COMPRESSED_PASS, ProbeVerdict.DIAGNOSTIC_SCALED, ProbeVerdict.FIXED_BUZZ_OK -> c.amber
-                                ProbeVerdict.FLAT_NO_SCALING, ProbeVerdict.NO_SIGNAL, ProbeVerdict.ERROR -> c.coral
-                                ProbeVerdict.API_UNSUPPORTED -> c.textSecondary
+                            val (badgeBg, badgeColor) = when (row.verdict) {
+                                ProbeVerdict.CLINICAL_PASS -> c.emeraldSoft to c.emerald
+                                ProbeVerdict.COMPRESSED_PASS, ProbeVerdict.DIAGNOSTIC_SCALED, ProbeVerdict.FIXED_BUZZ_OK -> c.amberSoft to c.amber
+                                ProbeVerdict.FLAT_NO_SCALING, ProbeVerdict.NO_SIGNAL, ProbeVerdict.ERROR -> c.coralSoft to c.coral
+                                ProbeVerdict.API_UNSUPPORTED -> c.surfaceAlt to c.textSecondary
                             }
                             Surface(
-                                color = c.bg,
-                                shape = RoundedCornerShape(8.dp),
-                                border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.55f)),
+                                color = badgeBg,
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.35f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
@@ -827,13 +830,16 @@ private fun LraHapticTesterCard(
                 ) {
                     val maxG = (sweepBars.maxOrNull() ?: 1f).coerceAtLeast(0.05f)
                     val barW = size.width / 8f
+                    val dash = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
+                    drawLine(c.border, Offset(0f, size.height * 0.5f), Offset(size.width, size.height * 0.5f), strokeWidth = 1f, pathEffect = dash)
                     for (i in 0 until 8) {
-                        val hFrac = (sweepBars[i] / maxG).coerceIn(0.04f, 1f)
+                        val hFrac = (sweepBars[i] / maxG).coerceIn(0.05f, 1f)
                         val barH = hFrac * size.height
-                        drawRect(
+                        drawRoundRect(
                             color = c.accent,
                             topLeft = Offset(i * barW + 6f, size.height - barH),
-                            size = androidx.compose.ui.geometry.Size((barW - 12f).coerceAtLeast(4f), barH)
+                            size = Size((barW - 12f).coerceAtLeast(4f), barH),
+                            cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
                         )
                     }
                 }
@@ -890,7 +896,10 @@ private fun ImuLiveStreamCard(
                     .height(84.dp)
             ) {
                 val midY = size.height / 2f
-                drawLine(c.border, Offset(0f, midY), Offset(size.width, midY), strokeWidth = 1f)
+                val dash = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
+                drawLine(c.borderStrong, Offset(0f, midY), Offset(size.width, midY), strokeWidth = 1f)
+                drawLine(c.border, Offset(0f, size.height * 0.25f), Offset(size.width, size.height * 0.25f), strokeWidth = 1f, pathEffect = dash)
+                drawLine(c.border, Offset(0f, size.height * 0.75f), Offset(size.width, size.height * 0.75f), strokeWidth = 1f, pathEffect = dash)
                 if (wavePoints.size > 1) {
                     val path = Path()
                     val stepX = size.width / (wavePoints.size - 1).coerceAtLeast(1)

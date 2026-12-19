@@ -1,9 +1,12 @@
 package com.sparsh.app.bench
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -28,11 +31,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sparsh.app.AppContainer
+import com.sparsh.app.ui.common.MotionTokens
 import com.sparsh.app.ui.theme.LocalSparshColors
 import java.util.Locale
 
@@ -61,9 +66,9 @@ fun LiveMetricsOverlay(
         contentAlignment = Alignment.BottomEnd
     ) {
         Surface(
-            color = c.surface.copy(alpha = 0.94f),
+            color = c.surface.copy(alpha = 0.96f),
             shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, accentBorder.copy(alpha = 0.7f)),
+            border = BorderStroke(1.dp, accentBorder.copy(alpha = 0.45f)),
             shadowElevation = 6.dp
         ) {
             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -96,8 +101,20 @@ fun LiveMetricsOverlay(
 
                 AnimatedVisibility(
                     visible = expanded,
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut()
+                    enter = fadeIn(tween(MotionTokens.ENTER_MS, easing = MotionTokens.EaseOut)) +
+                        scaleIn(
+                            initialScale = 0.96f,
+                            transformOrigin = TransformOrigin(1f, 1f),
+                            animationSpec = tween(MotionTokens.ENTER_MS, easing = MotionTokens.EaseOut)
+                        ) +
+                        expandVertically(tween(MotionTokens.ENTER_MS, easing = MotionTokens.EaseOut)),
+                    exit = fadeOut(tween(MotionTokens.EXIT_MS, easing = MotionTokens.EaseOut)) +
+                        scaleOut(
+                            targetScale = 0.97f,
+                            transformOrigin = TransformOrigin(1f, 1f),
+                            animationSpec = tween(MotionTokens.EXIT_MS, easing = MotionTokens.EaseOut)
+                        ) +
+                        shrinkVertically(tween(MotionTokens.EXIT_MS, easing = MotionTokens.EaseOut))
                 ) {
                     Column(
                         modifier = Modifier.padding(top = 6.dp),

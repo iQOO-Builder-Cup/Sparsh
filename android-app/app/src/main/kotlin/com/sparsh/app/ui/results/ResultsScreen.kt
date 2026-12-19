@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -38,7 +39,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -53,10 +56,12 @@ import com.sparsh.app.R
 import com.sparsh.app.ui.common.ClinicalActionButton
 import com.sparsh.app.ui.common.ClinicalDisclaimerStrip
 import com.sparsh.app.ui.common.ClinicalSecondaryButton
+import com.sparsh.app.ui.common.SectionKicker
 import com.sparsh.app.ui.common.SparshCard
 import com.sparsh.app.ui.common.SparshTopBar
 import com.sparsh.app.ui.common.ThreeRingHero
 import com.sparsh.app.ui.common.TierBadge
+import com.sparsh.app.ui.common.staggeredEntrance
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.ClinicalFusion
 import com.sparsh.dsp.DnsSymptomChecker
@@ -163,7 +168,8 @@ fun ResultsScreen(
                 lang = lang,
                 onToggleLang = { container.settings.preferredLang = if (lang == "hi") "en" else "hi" },
                 onOpenHud = onOpenHud,
-                onBack = onBackHome
+                onBack = onBackHome,
+                showOfflinePill = true
             )
         }
     ) { innerPadding ->
@@ -194,9 +200,9 @@ fun ResultsScreen(
         ) {
             if (rep.isSampleRecord) {
                 Surface(
-                    color = c.coral.copy(alpha = 0.14f),
+                    color = c.coralSoft,
                     shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, c.coral),
+                    border = BorderStroke(1.dp, c.coral.copy(alpha = 0.35f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -204,16 +210,17 @@ fun ResultsScreen(
                         style = MaterialTheme.typography.labelSmall,
                         color = c.coral,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                     )
                 }
             }
 
-            TierBadge(tier = rep.iwgdfTier)
+            TierBadge(tier = rep.iwgdfTier, modifier = Modifier.staggeredEntrance(0))
 
-            SparshCard {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SparshCard(modifier = Modifier.staggeredEntrance(1)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     ThreeRingHero(sensory = rep.sensory, romberg = rep.romberg)
+                    HorizontalDivider(color = c.border)
                     Text(
                         text = if (rep.sensory.aboveDeviceRange) {
                             String.format(
@@ -258,9 +265,9 @@ fun ResultsScreen(
             }
 
             if (rep.discordanceFlags.isNotEmpty() || DnsSymptomChecker.hasAnyActiveSymptom(rep.dnsSymptoms)) {
-                SparshCard(borderColor = c.amber, backgroundColor = c.amber.copy(alpha = 0.10f)) {
+                SparshCard(borderColor = c.amber.copy(alpha = 0.38f), backgroundColor = c.amberSoft, elevationDp = 0.dp) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Clinical Safety Flags (${rep.discordanceFlags.size})", style = MaterialTheme.typography.titleMedium, color = c.amber)
+                        SectionKicker("Clinical Safety Flags (${rep.discordanceFlags.size})", color = c.amber)
                         rep.discordanceFlags.forEach { flag ->
                             val desc = if (planLang == "hi") ClinicalFusion.flagTextHi(flag) else ClinicalFusion.flagTextEn(flag)
                             Text("• [$flag] $desc", style = MaterialTheme.typography.bodyMedium, color = c.textPrimary)
@@ -270,11 +277,11 @@ fun ResultsScreen(
             }
 
             if (trend.isNotEmpty()) {
-                SparshCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SparshCard(modifier = Modifier.staggeredEntrance(2)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         val visitLabel = if (trend.size == 1) "1 visit" else "${trend.size} visits"
-                        Text("6-Month Hallux Sensitivity Trend ($visitLabel)", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
-                        TrendSparkline(points = trend, modifier = Modifier.fillMaxWidth().height(110.dp))
+                        SectionKicker("6-Month Hallux Sensitivity Trend · $visitLabel")
+                        TrendSparkline(points = trend, modifier = Modifier.fillMaxWidth().height(118.dp))
                     }
                 }
             }
@@ -317,9 +324,9 @@ fun ResultsScreen(
 
                     if (modelAvail != CoPilotAvailability.READY) {
                         Surface(
-                            color = c.surfaceAlt,
+                            color = c.amberSoft,
                             shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, c.amber.copy(alpha = 0.6f)),
+                            border = BorderStroke(1.dp, c.amber.copy(alpha = 0.35f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
@@ -527,9 +534,10 @@ private fun TrendSparkline(points: List<TrendPoint>, modifier: Modifier = Modifi
         if (points.isEmpty()) return@Canvas
         val maxV = maxOf(35f, points.maxOf { it.ci95HighVeqv } + 2f)
         fun yFor(v: Float): Float = size.height - ((v / maxV).coerceIn(0f, 1f) * size.height)
+        val dash = PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f)
 
-        drawLine(c.amber.copy(alpha = 0.5f), Offset(0f, yFor(15f)), Offset(size.width, yFor(15f)), strokeWidth = 1.5f)
-        drawLine(c.coral.copy(alpha = 0.5f), Offset(0f, yFor(25f)), Offset(size.width, yFor(25f)), strokeWidth = 1.5f)
+        drawLine(c.amber.copy(alpha = 0.55f), Offset(0f, yFor(15f)), Offset(size.width, yFor(15f)), strokeWidth = 1.5f, pathEffect = dash)
+        drawLine(c.coral.copy(alpha = 0.55f), Offset(0f, yFor(25f)), Offset(size.width, yFor(25f)), strokeWidth = 1.5f, pathEffect = dash)
 
         val stepX = if (points.size > 1) size.width / (points.size - 1).toFloat() else size.width / 2f
         val linePath = Path()
@@ -538,11 +546,11 @@ private fun TrendSparkline(points: List<TrendPoint>, modifier: Modifier = Modifi
             val y = yFor(pt.provisionalVeqv)
             val yLo = yFor(pt.ci95LowVeqv)
             val yHi = yFor(pt.ci95HighVeqv)
-            drawLine(c.accent.copy(alpha = 0.35f), Offset(x, yHi), Offset(x, yLo), strokeWidth = 4f)
+            drawLine(c.accent.copy(alpha = 0.30f), Offset(x, yHi), Offset(x, yLo), strokeWidth = 4f)
             if (i == 0) linePath.moveTo(x, y) else linePath.lineTo(x, y)
         }
         if (points.size > 1) {
-            drawPath(linePath, color = c.accent, style = Stroke(width = 4f))
+            drawPath(linePath, color = c.accent, style = Stroke(width = 3.5f))
         }
         points.forEachIndexed { i, pt ->
             val x = if (points.size > 1) i * stepX else size.width / 2f
@@ -551,7 +559,8 @@ private fun TrendSparkline(points: List<TrendPoint>, modifier: Modifier = Modifi
                 pt.provisionalVeqv >= 15f -> c.amber
                 else -> c.emerald
             }
-            drawCircle(dotColor, radius = 6.dp.toPx(), center = Offset(x, yFor(pt.provisionalVeqv)))
+            drawCircle(Color.White, radius = 8.dp.toPx(), center = Offset(x, yFor(pt.provisionalVeqv)))
+            drawCircle(dotColor, radius = 5.5.dp.toPx(), center = Offset(x, yFor(pt.provisionalVeqv)))
         }
     }
 }

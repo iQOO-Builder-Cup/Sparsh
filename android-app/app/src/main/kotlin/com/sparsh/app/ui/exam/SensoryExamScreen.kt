@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -35,7 +34,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -47,7 +50,9 @@ import com.sparsh.app.ui.common.AnimatedExamBanner
 import com.sparsh.app.ui.common.ClinicalActionButton
 import com.sparsh.app.ui.common.ClinicalSecondaryButton
 import com.sparsh.app.ui.common.MotionTokens
+import com.sparsh.app.ui.common.SectionKicker
 import com.sparsh.app.ui.common.SparshCard
+import com.sparsh.app.ui.common.SparshProgressBar
 import com.sparsh.app.ui.common.SparshTopBar
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.model.AcousticMaskingState
@@ -167,7 +172,8 @@ fun SensoryExamScreen(
                 profileLabel = "${session.site.name} · ${session.posture.name}",
                 lang = lang,
                 onOpenHud = onOpenHud,
-                onBack = onBack
+                onBack = onBack,
+                showOfflinePill = true
             )
         }
     ) { innerPadding ->
@@ -210,7 +216,7 @@ fun SensoryExamScreen(
                 ClinicalActionButton(
                     text = "Begin Sensory Exam",
                     containerColor = c.emerald,
-                    contentColor = c.bg,
+                    contentColor = Color.White,
                     onClick = { started = true }
                 )
                 ClinicalSecondaryButton(
@@ -258,9 +264,9 @@ fun SensoryExamScreen(
                                 }
                             }
                         }
-                        LinearProgressIndicator(
-                            progress = { (ui.trialNumber / ui.estimatedTotal.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f) },
-                            modifier = Modifier.fillMaxWidth()
+                        SparshProgressBar(
+                            progress = (ui.trialNumber / ui.estimatedTotal.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f),
+                            color = c.accent
                         )
                         Text(
                             text = if (ui.acousticMasking == AcousticMaskingState.EARPHONES_ACTIVE) {
@@ -293,9 +299,8 @@ fun SensoryExamScreen(
                                 color = stateColor
                             )
                         }
-                        LinearProgressIndicator(
-                            progress = { ratioAnimated },
-                            modifier = Modifier.fillMaxWidth(),
+                        SparshProgressBar(
+                            progress = ratioAnimated,
                             color = when (ui.contactState) {
                                 ContactState.OPTIMAL_LIGHT_TOUCH -> c.emerald
                                 ContactState.OVER_DAMPED -> c.coral
@@ -315,13 +320,13 @@ fun SensoryExamScreen(
                 }
 
                 AnimatedExamBanner(visible = ui.phase == "PAUSED_OVERDAMPED") {
-                    SparshCard(borderColor = c.coral, backgroundColor = c.coral.copy(alpha = 0.14f)) {
+                    SparshCard(borderColor = c.coral.copy(alpha = 0.4f), backgroundColor = c.coralSoft, elevationDp = 0.dp) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(stringResource(R.string.sensory_overdamped), style = MaterialTheme.typography.bodyLarge, color = c.coral)
                             ClinicalActionButton(
                                 text = stringResource(R.string.sensory_resume),
                                 containerColor = c.coral,
-                                contentColor = c.textPrimary,
+                                contentColor = Color.White,
                                 onClick = { runner.resumeAfterPause() }
                             )
                         }
@@ -329,13 +334,13 @@ fun SensoryExamScreen(
                 }
 
                 AnimatedExamBanner(visible = ui.freeAirWarning) {
-                    SparshCard(borderColor = c.amber, backgroundColor = c.amber.copy(alpha = 0.14f)) {
+                    SparshCard(borderColor = c.amber.copy(alpha = 0.4f), backgroundColor = c.amberSoft, elevationDp = 0.dp) {
                         Text(stringResource(R.string.sensory_free_air), style = MaterialTheme.typography.bodyMedium, color = c.amber)
                     }
                 }
 
                 AnimatedExamBanner(visible = ui.phase == "PAUSED_TIMEOUT") {
-                    SparshCard(borderColor = c.amber, backgroundColor = c.amber.copy(alpha = 0.14f)) {
+                    SparshCard(borderColor = c.amber.copy(alpha = 0.4f), backgroundColor = c.amberSoft, elevationDp = 0.dp) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Exam paused due to inactivity.", style = MaterialTheme.typography.bodyMedium, color = c.amber)
                             ClinicalActionButton(
@@ -349,8 +354,15 @@ fun SensoryExamScreen(
                 // Live 60-bin Bayesian QUEST+ Posterior Curve
                 SparshCard {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Live QUEST+ Posterior Belief (60 bins)", style = MaterialTheme.typography.labelLarge, color = c.textPrimary)
-                        PosteriorHistogram(curve = ui.marginalCurve, modifier = Modifier.fillMaxWidth().height(98.dp))
+                        SectionKicker("Live QUEST+ Posterior Belief (60 bins)")
+                        Surface(
+                            color = c.bg,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, c.border),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            PosteriorHistogram(curve = ui.marginalCurve, modifier = Modifier.fillMaxWidth().height(98.dp).padding(6.dp))
+                        }
                     }
                 }
 
@@ -405,7 +417,7 @@ fun SensoryExamScreen(
                     text = if (ui.pulsingNow) "Listen / Feel Pulse…" else stringResource(R.string.sensory_yes),
                     enabled = waitingResponse,
                     containerColor = c.emerald,
-                    contentColor = c.bg,
+                    contentColor = Color.White,
                     onClick = {
                         container.voiceListener.stop()
                         runner.answer(true, "TOUCH")
@@ -448,6 +460,11 @@ fun SensoryExamScreen(
 private fun PosteriorHistogram(curve: FloatArray, modifier: Modifier = Modifier) {
     val c = LocalSparshColors.current
     Canvas(modifier = modifier) {
+        val dash = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
+        for (g in 1..2) {
+            val gy = size.height * (g / 3f)
+            drawLine(c.border, Offset(0f, gy), Offset(size.width, gy), strokeWidth = 1f, pathEffect = dash)
+        }
         if (curve.isEmpty()) return@Canvas
         val maxVal = (curve.maxOrNull() ?: 0.05f).coerceAtLeast(1e-4f)
         val path = Path()
@@ -455,13 +472,18 @@ private fun PosteriorHistogram(curve: FloatArray, modifier: Modifier = Modifier)
         fill.moveTo(0f, size.height)
         for (i in curve.indices) {
             val x = (i.toFloat() / (curve.size - 1).coerceAtLeast(1)) * size.width
-            val y = size.height - (curve[i] / maxVal) * (size.height * 0.90f)
+            val y = size.height - (curve[i] / maxVal) * (size.height * 0.88f)
             if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
             fill.lineTo(x, y)
         }
         fill.lineTo(size.width, size.height)
         fill.close()
-        drawPath(fill, color = c.accent.copy(alpha = 0.22f))
+        drawPath(
+            fill,
+            brush = Brush.verticalGradient(
+                colors = listOf(c.accent.copy(alpha = 0.24f), c.accent.copy(alpha = 0.02f))
+            )
+        )
         drawPath(path, color = c.accent, style = Stroke(width = 3f))
     }
 }

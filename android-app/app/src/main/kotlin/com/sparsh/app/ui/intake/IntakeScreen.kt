@@ -6,14 +6,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -32,13 +37,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sparsh.app.AppContainer
 import com.sparsh.app.R
 import com.sparsh.app.ui.common.AnimatedExamBanner
 import com.sparsh.app.ui.common.ClinicalActionButton
+import com.sparsh.app.ui.common.SectionKicker
 import com.sparsh.app.ui.common.SparshCard
+import com.sparsh.app.ui.common.SparshProgressBar
 import com.sparsh.app.ui.common.SparshTopBar
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.DnsSymptomChecker
@@ -126,7 +136,8 @@ fun IntakeScreen(
                 profileLabel = baseProfile?.displayName,
                 lang = lang,
                 onOpenHud = onOpenHud,
-                onBack = onBack
+                onBack = onBack,
+                showOfflinePill = true
             )
         }
     ) { innerPadding ->
@@ -134,9 +145,9 @@ fun IntakeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(16.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             SparshCard {
                 Row(
@@ -170,24 +181,32 @@ fun IntakeScreen(
                             color = c.textPrimary,
                             modifier = Modifier.weight(1f)
                         )
-                        val bandColor = when (liveBand) {
+                        val (bandBg, bandColor) = when (liveBand) {
+                            IdrsBand.LOW -> c.emeraldSoft to c.emerald
+                            IdrsBand.MODERATE -> c.amberSoft to c.amber
+                            IdrsBand.HIGH -> c.coralSoft to c.coral
+                        }
+                        Surface(
+                            color = bandBg,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, bandColor.copy(alpha = 0.3f))
+                        ) {
+                            Text(
+                                text = "IDRS $liveIdrs/100 · ${liveBand.name}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = bandColor,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+                    SparshProgressBar(
+                        progress = (liveIdrs / 100f).coerceIn(0f, 1f),
+                        color = when (liveBand) {
                             IdrsBand.LOW -> c.emerald
                             IdrsBand.MODERATE -> c.amber
                             IdrsBand.HIGH -> c.coral
                         }
-                        Surface(
-                            color = bandColor.copy(alpha = 0.16f),
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, bandColor)
-                        ) {
-                            Text(
-                                text = "IDRS $liveIdrs/100 · ${liveBand.name}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = bandColor,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
+                    )
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
@@ -255,31 +274,37 @@ fun IntakeScreen(
 
             // 4 IWGDF Foot-History Checkboxes
             SparshCard {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(R.string.intake_foot_history), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    SectionKicker(stringResource(R.string.intake_foot_history), modifier = Modifier.padding(bottom = 6.dp))
                     CheckRow("Leg pain on walking / known PAD", pad) { pad = it }
+                    HorizontalDivider(color = c.border)
                     CheckRow("Visible foot deformity or hammertoes", deformity) { deformity = it }
+                    HorizontalDivider(color = c.border)
                     CheckRow("Prior foot ulcer or amputation", priorUlcer) { priorUlcer = it }
+                    HorizontalDivider(color = c.border)
                     CheckRow("End-stage renal disease (dialysis)", esrd) { esrd = it }
                 }
             }
 
             // 4 DNS Symptom Override Checkboxes
-            SparshCard(borderColor = if (DnsSymptomChecker.hasAnyActiveSymptom(dnsDraft)) c.coral else c.border) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(R.string.intake_dns_symptoms), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
-                    Text(stringResource(R.string.intake_dns_note), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+            SparshCard(borderColor = if (DnsSymptomChecker.hasAnyActiveSymptom(dnsDraft)) c.coral.copy(alpha = 0.45f) else c.border) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    SectionKicker(stringResource(R.string.intake_dns_symptoms), modifier = Modifier.padding(bottom = 2.dp))
+                    Text(stringResource(R.string.intake_dns_note), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary, modifier = Modifier.padding(bottom = 6.dp))
                     CheckRow("Foot numbness", dnsNumbness) { dnsNumbness = it }
+                    HorizontalDivider(color = c.border)
                     CheckRow("Tingling or pins-and-needles", dnsTingling) { dnsTingling = it }
+                    HorizontalDivider(color = c.border)
                     CheckRow("Burning or aching pain at night", dnsBurning) { dnsBurning = it }
+                    HorizontalDivider(color = c.border)
                     CheckRow("Active unhealed foot sore or blister", dnsSore) { dnsSore = it }
 
                     AnimatedExamBanner(visible = DnsSymptomChecker.hasAnyActiveSymptom(dnsDraft)) {
                         Surface(
-                            color = c.coral.copy(alpha = 0.16f),
+                            color = c.coralSoft,
                             shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, c.coral),
-                            modifier = Modifier.fillMaxWidth()
+                            border = BorderStroke(1.dp, c.coral.copy(alpha = 0.35f)),
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                         ) {
                             Text(
                                 text = "SYMPTOM_OVERRIDE_REVIEW active — report will advise prompt clinician foot exam even if vibration passes.",
@@ -329,6 +354,7 @@ fun IntakeScreen(
                     }
                 }
             )
+            Spacer(modifier = Modifier.height(72.dp))
         }
     }
 }
@@ -339,16 +365,26 @@ private fun CheckRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val c = LocalSparshColors.current
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .toggleable(
+                value = checked,
+                role = Role.Checkbox,
+                onValueChange = onCheckedChange
+            )
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Checkbox(checked = checked, onCheckedChange = onCheckedChange)
+        Checkbox(checked = checked, onCheckedChange = null)
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
-            color = LocalSparshColors.current.textPrimary,
-            modifier = Modifier.weight(1f)
+            color = c.textPrimary,
+            modifier = Modifier.weight(1f).padding(start = 10.dp)
         )
     }
 }

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -25,7 +24,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -34,7 +35,9 @@ import com.sparsh.app.R
 import com.sparsh.app.ui.common.AnimatedExamBanner
 import com.sparsh.app.ui.common.ClinicalActionButton
 import com.sparsh.app.ui.common.ClinicalSecondaryButton
+import com.sparsh.app.ui.common.SectionKicker
 import com.sparsh.app.ui.common.SparshCard
+import com.sparsh.app.ui.common.SparshProgressBar
 import com.sparsh.app.ui.common.SparshTopBar
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.model.Outcome
@@ -92,7 +95,8 @@ fun RombergScreen(
                 profileLabel = "${ui.segment} · ${ui.phase}",
                 lang = lang,
                 onOpenHud = onOpenHud,
-                onBack = onBack
+                onBack = onBack,
+                showOfflinePill = true
             )
         }
     ) { innerPadding ->
@@ -121,10 +125,7 @@ fun RombergScreen(
                     )
 
                     if (ui.phase == "CAPTURING") {
-                        LinearProgressIndicator(
-                            progress = { (ui.elapsedSec / 15f).coerceIn(0f, 1f) },
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        SparshProgressBar(progress = (ui.elapsedSec / 15f).coerceIn(0f, 1f))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
@@ -146,19 +147,19 @@ fun RombergScreen(
 
             // Stabilogram Canvas
             SparshCard {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Live AP/ML Sway Stabilogram (±10°)", style = MaterialTheme.typography.labelLarge, color = c.textPrimary)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionKicker("Live AP/ML Sway Stabilogram (±10°)")
                     SwayCanvas(
                         points = ui.pathPoints,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(180.dp)
+                            .height(190.dp)
                     )
                 }
             }
 
             AnimatedExamBanner(visible = ui.phase == "SWITCH_EYES_CLOSED") {
-                SparshCard(borderColor = c.amber, backgroundColor = c.amber.copy(alpha = 0.14f)) {
+                SparshCard(borderColor = c.amber.copy(alpha = 0.4f), backgroundColor = c.amberSoft, elevationDp = 0.dp) {
                     Text(
                         text = stringResource(R.string.romberg_switch_msg),
                         style = MaterialTheme.typography.bodyLarge,
@@ -230,10 +231,13 @@ private fun SwayCanvas(points: List<Pair<Float, Float>>, modifier: Modifier = Mo
         val cx = size.width / 2f
         val cy = size.height / 2f
         val radius = minOf(cx, cy) * 0.9f
+        val dash = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
 
-        drawLine(c.border, Offset(cx, 0f), Offset(cx, size.height), strokeWidth = 1.5f)
-        drawLine(c.border, Offset(0f, cy), Offset(size.width, cy), strokeWidth = 1.5f)
-        drawCircle(c.border, radius = radius, center = Offset(cx, cy), style = Stroke(width = 1.5f))
+        drawCircle(c.bg, radius = radius, center = Offset(cx, cy))
+        drawCircle(c.border, radius = radius * 0.5f, center = Offset(cx, cy), style = Stroke(width = 1.2f, pathEffect = dash))
+        drawLine(c.border, Offset(cx - radius, cy), Offset(cx + radius, cy), strokeWidth = 1.2f)
+        drawLine(c.border, Offset(cx, cy - radius), Offset(cx, cy + radius), strokeWidth = 1.2f)
+        drawCircle(c.borderStrong, radius = radius, center = Offset(cx, cy), style = Stroke(width = 1.5f))
 
         if (points.size >= 2) {
             val scale = radius / 10f
@@ -245,14 +249,15 @@ private fun SwayCanvas(points: List<Pair<Float, Float>>, modifier: Modifier = Mo
             }
             drawPath(path = path, color = c.accent, style = Stroke(width = 3f))
             val (lastAp, lastMl) = points.last()
-            drawCircle(
-                color = c.emerald,
-                radius = 6.dp.toPx(),
-                center = Offset(
-                    (cx + lastMl * scale).coerceIn(0f, size.width),
-                    (cy - lastAp * scale).coerceIn(0f, size.height)
-                )
+            val dotCenter = Offset(
+                (cx + lastMl * scale).coerceIn(0f, size.width),
+                (cy - lastAp * scale).coerceIn(0f, size.height)
             )
+            drawCircle(color = Color.White, radius = 8.dp.toPx(), center = dotCenter)
+            drawCircle(color = c.emerald, radius = 5.5.dp.toPx(), center = dotCenter)
+        } else {
+            drawCircle(color = c.accent.copy(alpha = 0.25f), radius = 6.dp.toPx(), center = Offset(cx, cy))
+            drawCircle(color = c.accent, radius = 3.dp.toPx(), center = Offset(cx, cy))
         }
     }
 }

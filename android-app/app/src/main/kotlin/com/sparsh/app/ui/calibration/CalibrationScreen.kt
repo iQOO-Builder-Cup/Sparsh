@@ -26,8 +26,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -35,7 +39,9 @@ import com.sparsh.app.AppContainer
 import com.sparsh.app.R
 import com.sparsh.app.ui.common.ClinicalActionButton
 import com.sparsh.app.ui.common.ClinicalSecondaryButton
+import com.sparsh.app.ui.common.SectionKicker
 import com.sparsh.app.ui.common.SparshCard
+import com.sparsh.app.ui.common.SparshProgressBar
 import com.sparsh.app.ui.common.SparshTopBar
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.model.CalibrationProfile
@@ -101,7 +107,8 @@ fun CalibrationScreen(
                 profileLabel = "${container.capabilities.deviceTier.name} · ${if (replayMode) "REPLAY" else "LIVE"}",
                 lang = lang,
                 onOpenHud = onOpenHud,
-                onBack = onBack
+                onBack = onBack,
+                showOfflinePill = true
             )
         }
     ) { innerPadding ->
@@ -148,19 +155,17 @@ fun CalibrationScreen(
                                         val hFrac = (i + 1) / 8f
                                         val col = if (i <= st.stepIndex) c.accent else c.border
                                         val barH = size.height * hFrac
-                                        drawLine(
+                                        val w = barW * 0.56f
+                                        drawRoundRect(
                                             color = col,
-                                            start = Offset(i * barW + barW / 2f, size.height),
-                                            end = Offset(i * barW + barW / 2f, size.height - barH),
-                                            strokeWidth = barW * 0.55f
+                                            topLeft = Offset(i * barW + (barW - w) / 2f, size.height - barH),
+                                            size = Size(w, barH),
+                                            cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
                                         )
                                     }
                                 }
                             }
-                            LinearProgressIndicator(
-                                progress = { (st.stepIndex + 1) / 8f },
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                            SparshProgressBar(progress = (st.stepIndex + 1) / 8f)
                         }
                         is CalibrationUiState.Retry -> {
                             Text(
@@ -213,19 +218,26 @@ fun CalibrationScreen(
                                         .height(140.dp)
                                         .padding(14.dp)
                                 ) {
+                                    val dash = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
+                                    for (g in 1..3) {
+                                        val gy = size.height * (g / 4f)
+                                        drawLine(c.border, Offset(0f, gy), Offset(size.width, gy), strokeWidth = 1f, pathEffect = dash)
+                                    }
                                     val maxG = (p.lutGrms.maxOrNull() ?: 0.5f).coerceAtLeast(0.05f)
                                     val path = Path()
                                     p.lutAmps.forEachIndexed { idx, amp ->
                                         val x = (amp / 255f) * size.width
                                         val y = size.height - (p.lutGrms[idx] / maxG) * size.height
                                         if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                                        drawCircle(
-                                            color = if (amp >= p.deadzoneAmpMin) c.emerald else c.amber,
-                                            radius = 6f,
-                                            center = Offset(x, y)
-                                        )
                                     }
                                     drawPath(path, c.emerald, style = Stroke(width = 3.5f))
+                                    p.lutAmps.forEachIndexed { idx, amp ->
+                                        val x = (amp / 255f) * size.width
+                                        val y = size.height - (p.lutGrms[idx] / maxG) * size.height
+                                        val dotColor = if (amp >= p.deadzoneAmpMin) c.emerald else c.amber
+                                        drawCircle(color = Color.White, radius = 7.5f, center = Offset(x, y))
+                                        drawCircle(color = dotColor, radius = 5f, center = Offset(x, y))
+                                    }
                                 }
                             }
                             val targetStr = if (p.lraDriverMode == com.sparsh.dsp.model.LraDriverMode.LEGACY_AMP_CONTROL) {

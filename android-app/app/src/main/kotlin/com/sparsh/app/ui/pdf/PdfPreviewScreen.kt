@@ -8,9 +8,11 @@ import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -88,7 +90,8 @@ fun PdfPreviewScreen(
                 profileLabel = report?.sha256Checksum?.take(8)?.let { "SHA-256 $it" },
                 lang = lang,
                 onOpenHud = onOpenHud,
-                onBack = onBack
+                onBack = onBack,
+                showOfflinePill = true
             )
         }
     ) { innerPadding ->
@@ -103,7 +106,7 @@ fun PdfPreviewScreen(
             if (pdfFile == null || !pdfFile.exists()) {
                 Text("No PDF generated yet.", style = MaterialTheme.typography.bodyLarge, color = c.coral)
             } else {
-                SparshCard {
+                SparshCard(elevationDp = 4.dp) {
                     previewBitmap?.let { bmp ->
                         Image(
                             bitmap = bmp,
@@ -129,6 +132,7 @@ fun PdfPreviewScreen(
                     }
                 )
             }
+            Spacer(modifier = Modifier.height(72.dp))
         }
     }
 }
