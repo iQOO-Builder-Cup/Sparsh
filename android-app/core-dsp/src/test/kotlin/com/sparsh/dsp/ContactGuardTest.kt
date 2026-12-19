@@ -25,7 +25,7 @@ class ContactGuardTest {
         f.apply { gMeas = 0.0627f; ratio = 0.25f }
         assertEquals(ContactState.OVER_DAMPED, guard.classify(f, 180, false, profile.deadzoneAmpMin))
 
-        f.apply { gMeas = 0.2475f; ratio = 0.99f }
+        f.apply { gMeas = 0.35f; ratio = 1.40f }
         assertEquals(ContactState.FREE_AIR_NO_CONTACT, guard.classify(f, 180, false, profile.deadzoneAmpMin))
 
         f.apply { gMeas = 0.1806f; ratio = 0.72f; gyroRms = 0.60f }
@@ -40,12 +40,12 @@ class ContactGuardTest {
         f.ratio = 0.4499f
         assertEquals(ContactState.OVER_DAMPED, guard.classify(f, 180, false, 45))
 
-        // Light corner touch (0.95..0.98) must NOT trigger false FREE_AIR_NO_CONTACT warnings
-        f.ratio = 0.95f
+        // Light corner touch (0.95..1.35) must NOT trigger false FREE_AIR_NO_CONTACT warnings
+        f.ratio = 1.05f
         assertEquals(ContactState.OPTIMAL_LIGHT_TOUCH, guard.classify(f, 180, false, 45))
-        f.ratio = 0.98f
+        f.ratio = 1.35f
         assertEquals(ContactState.OPTIMAL_LIGHT_TOUCH, guard.classify(f, 180, false, 45))
-        f.ratio = 0.9801f
+        f.ratio = 1.3501f
         assertEquals(ContactState.FREE_AIR_NO_CONTACT, guard.classify(f, 180, false, 45))
 
         f.ratio = 0.70f; f.gyroRms = 0.35f
@@ -106,7 +106,7 @@ class ContactGuardTest {
     @DisplayName("UT-CG-07 Free-air consecutive warning and 11-reject budget")
     fun utCg07() {
         val session = SensoryExamSession(profile, ExamSite.HALLUX_RIGHT, 20261217L, guard)
-        val freeFeat = GuardFeatures().apply { gRef = 0.25f; gMeas = 0.248f; ratio = 0.99f }
+        val freeFeat = GuardFeatures().apply { gRef = 0.25f; gMeas = 0.36f; ratio = 1.44f }
         session.nextPresentation()
         assertFalse(session.onGuardResult(ContactState.FREE_AIR_NO_CONTACT, freeFeat))
         assertFalse(session.freeAirWarningActive)
@@ -137,6 +137,17 @@ class ContactGuardTest {
         assertTrue(f.missingWindow)
         assertTrue(f.gyroRms.isNaN())
         assertEquals(ContactState.MOTION_ARTIFACT, guard.classify(f, 180, false, profile.deadzoneAmpMin))
+
+        // Live demo session (rejectOnFreeAir=false) accepts loose coupling without trapping user, while OVER_DAMPED still pauses
+        val liveSess = SensoryExamSession(profile, ExamSite.HALLUX_RIGHT, 20261217L, guard, rejectOnFreeAir = false)
+        liveSess.nextPresentation()
+        assertTrue(liveSess.onGuardResult(ContactState.FREE_AIR_NO_CONTACT, GuardFeatures().apply { gRef = 0.10f; gMeas = 0.15f; ratio = 1.50f }))
+        assertFalse(liveSess.freeAirWarningActive)
+        liveSess.onResponse(true, "TOUCH", 350L)
+
+        liveSess.nextPresentation()
+        assertFalse(liveSess.onGuardResult(ContactState.OVER_DAMPED, GuardFeatures().apply { gRef = 0.10f; gMeas = 0.02f; ratio = 0.20f }))
+        assertTrue(liveSess.pausedForOverDamped)
     }
 
     @Test

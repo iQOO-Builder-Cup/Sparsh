@@ -197,6 +197,15 @@ class CalibratorAndFftTest {
         )
         assertTrue(resFlat is Outcome.Unavailable && resFlat.code == "CAL_FLAT_ACTUATOR")
 
+        // Real OnePlus CPH2569 flat HAL sweep passes with WARN_FLAT_ACTUATOR when allowFlatActuator=true
+        val cph2569 = floatArrayOf(0f, 0.0996f, 0.1054f, 0.0941f, 0.0978f, 0.0945f, 0.1000f, 0.0960f)
+        val resDemo = (cal.buildProfileFromRaw(
+            cph2569, 0.0008f, 500.05f, 0.01f, 173.85f, "CPH2569", 35, LraDriverMode.LEGACY_AMP_CONTROL, 180f, 1000L, allowFlatActuator = true
+        ) as Outcome.Ok).value
+        assertTrue((resDemo.warningFlags and ClinicalConstants.WARN_FLAT_ACTUATOR) != 0)
+        assertEquals(20, resDemo.deadzoneAmpMin)
+        assertTrue(resDemo.lutGrms[7] >= 0.09f)
+
         val compressed = floatArrayOf(0f, 0.12f, 0.14f, 0.17f, 0.20f, 0.23f, 0.27f, 0.30f)
         val resComp = (cal.buildProfileFromRaw(
             compressed, 0.001f, 400f, 0.01f, 170f, "CompOEM", 35, LraDriverMode.LEGACY_AMP_CONTROL, 180f, 1000L

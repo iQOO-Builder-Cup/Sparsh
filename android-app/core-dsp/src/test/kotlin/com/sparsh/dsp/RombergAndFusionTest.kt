@@ -195,6 +195,52 @@ class RombergAndFusionTest {
         assertTrue(m.ellipseArea95Deg2 < 10.0f, "wraparound spike detected: area=${m.ellipseArea95Deg2}")
     }
 
+    @Test
+    @DisplayName("UT-RB-10 Tilted (60-deg viewing angle) and flat phone accurately measure 2-deg sway without 1/vy blow-up")
+    fun utRb10OrientationInvariantSway() {
+        val engine = RombergEngine()
+        val rel = FloatArray(2)
+
+        // 1. Phone tilted back 60 deg (watching screen while standing: vy = 0.5g, vz = 0.866g)
+        val baseTilt = 60.0 * PI / 180.0
+        engine.reset(0f, (ClinicalConstants.G0_MS2 * cos(baseTilt)).toFloat(), (ClinicalConstants.G0_MS2 * sin(baseTilt)).toFloat())
+        engine.currentRelativeApMlDeg(rel)
+        assertEquals(0.0f, rel[0], 0.05f)
+        assertEquals(0.0f, rel[1], 0.05f)
+
+        // Pure 2.0-deg ML roll at 60-deg viewing angle -> must read ~2.0 deg ML and ~0.0 deg AP (not 4.0 deg!)
+        val ringTilted = ImuRing(4096)
+        val dtNs = 10_000_000L
+        val startNs = 1_000_000_000L
+        val swayAmpRad = 2.0 * PI / 180.0
+        for (i in 0 until 1600) {
+            val t = i * 0.01
+            val mlRad = if (i < 100) 0.0 else swayAmpRad * sin(2.0 * PI * 0.5 * t)
+            val dMlDt = if (i < 100) 0.0 else swayAmpRad * 2.0 * PI * 0.5 * cos(2.0 * PI * 0.5 * t)
+            val ax = (ClinicalConstants.G0_MS2 * sin(mlRad)).toFloat()
+            val ay = (ClinicalConstants.G0_MS2 * cos(mlRad) * cos(baseTilt)).toFloat()
+            val az = (ClinicalConstants.G0_MS2 * cos(mlRad) * sin(baseTilt)).toFloat()
+            // Rotation around world-forward axis in body frame when tilted by baseTilt
+            val gy = (-dMlDt * sin(baseTilt)).toFloat()
+            val gz = (dMlDt * cos(baseTilt)).toFloat()
+            ringTilted.push(startNs + i * dtNs, ax, ay, az, 0f, gy, gz)
+        }
+        val resTilted = engine.analyzePhase(ringTilted, startNs)
+        assertTrue(resTilted is Outcome.Ok, "expected Ok, got $resTilted")
+        val mTilted = (resTilted as Outcome.Ok).value
+        // RMS of 2.0 deg sine is 2.0 / sqrt(2) = 1.414 deg (old atan2(vx, vy) blew this up to ~2.83 deg!)
+        assertEquals(1.414f, mTilted.rmsSwayDeg, 0.25f)
+
+        // 2. Phone held completely flat (vy = 0, vz = +g): static rest must report ~0 deg, zero singularity
+        val ringFlat = ImuRing(4096)
+        for (i in 0 until 1600) {
+            ringFlat.push(startNs + i * dtNs, 0.01f * sin(i * 0.1).toFloat(), 0f, ClinicalConstants.G0_MS2.toFloat(), 0f, 0f, 0f)
+        }
+        val resFlat = RombergEngine().analyzePhase(ringFlat, startNs)
+        assertTrue(resFlat is Outcome.Ok, "expected Ok on flat phone, got $resFlat")
+        assertTrue((resFlat as Outcome.Ok).value.rmsSwayDeg < 0.25f, "flat phone singularity detected")
+    }
+
     // ---- UT-IDRS-01..08 & DNS ----
 
     @Test
