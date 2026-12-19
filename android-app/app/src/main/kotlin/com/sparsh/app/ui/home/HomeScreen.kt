@@ -223,16 +223,16 @@ fun HomeScreen(
                 }
             }
 
-            // Signature Obsidian Instrument Hero — puts primary CTA & score ABOVE THE FOLD
+            // Signature Obsidian Instrument Hero — Nano Banana floating calibration render + live metrics ABOVE THE FOLD
             val rep = latestReport
             ObsidianInstrumentCard(
-                cornerRadius = 24.dp,
-                backdropRes = R.drawable.sparsh_hero_sculpture,
-                backdropAlpha = 0.68f,
+                cornerRadius = 26.dp,
+                backdropRes = R.drawable.sparsh_home_companion,
+                backdropAlpha = 0.96f,
                 backdropParallaxPx = (scrollState.value * 0.14f),
                 modifier = Modifier.staggeredEntrance(0)
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -243,9 +243,9 @@ fun HomeScreen(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                letterSpacing = 0.9.sp
+                                letterSpacing = 0.95.sp
                             ),
-                            color = Color(0xFFAAB9CF)
+                            color = Color(0xFFB5C7DF)
                         )
                         val (pillTxt, pillCol) = when {
                             rep == null -> "Offline · Local" to Color(0xFF6EE7B7)
@@ -257,23 +257,19 @@ fun HomeScreen(
                         SparshStatusPill(
                             label = pillTxt,
                             fgColor = pillCol,
-                            bgColor = pillCol.copy(alpha = 0.14f),
+                            bgColor = pillCol.copy(alpha = 0.16f),
                             showDot = true
                         )
                     }
 
-                    // Macro metric readout
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
+                    // Macro metric readout framed left of the floating frosted-glass phone halo
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(verticalAlignment = Alignment.Bottom) {
                             val heroStyle = MaterialTheme.typography.displayLarge.copy(
-                                fontSize = 46.sp,
-                                lineHeight = 46.sp,
+                                fontSize = 52.sp,
+                                lineHeight = 52.sp,
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = (-1.6).sp
+                                letterSpacing = (-1.8).sp
                             )
                             when {
                                 rep == null -> Text(
@@ -294,23 +290,30 @@ fun HomeScreen(
                                     color = Color.White
                                 )
                             }
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(7.dp))
                             Text(
                                 text = if (rep == null) "foot check" else "V-eqv*",
-                                style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
-                                color = Color(0xFFC2CEE0),
-                                modifier = Modifier.padding(bottom = 7.dp)
+                                style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp),
+                                color = Color(0xFFD2DDF0),
+                                modifier = Modifier.padding(bottom = 8.dp)
                             )
                         }
-                        if (rep != null) {
-                            Text(
-                                text = String.format(Locale.US, "%.0f dB · %.2fg", rep.sensory.isoDb, rep.sensory.thresholdGrms),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFFAAB9CF),
-                                modifier = Modifier.padding(bottom = 9.dp)
-                            )
+                        // Frosted glass hardware capability strip on left below metric
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (rep != null) {
+                                HeroMiniChip(String.format(Locale.US, "%.0f dB · %.2fg", rep.sensory.isoDb, rep.sensory.thresholdGrms))
+                            } else {
+                                HeroMiniChip("90s Exam")
+                            }
+                            HeroMiniChip("400 Hz IMU")
+                            HeroMiniChip("0 B Sent", dotColor = Color(0xFF34D399))
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(6.dp))
 
                     // Calibrated horizontal spectrum bar (Oura / Withings precision gauge)
                     PrecisionSpectrumMeter(
@@ -740,9 +743,10 @@ private fun PrecisionSpectrumMeter(
 
             if (showMarker) {
                 val px = frac * size.width
-                drawCircle(Color(0x55FFFFFF), radius = 8.dp.toPx(), center = Offset(px, cy))
+                drawCircle(Color(0x3834D399), radius = 11.dp.toPx(), center = Offset(px, cy))
+                drawCircle(Color(0x70FFFFFF), radius = 7.5.dp.toPx(), center = Offset(px, cy))
                 drawCircle(Color.White, radius = 5.dp.toPx(), center = Offset(px, cy))
-                drawCircle(Color(0xFF0B1424), radius = 2.dp.toPx(), center = Offset(px, cy))
+                drawCircle(Color(0xFF060F18), radius = 2.2.dp.toPx(), center = Offset(px, cy))
             }
         }
         Row(
@@ -843,6 +847,43 @@ private fun BentoMetricTile(
                 text = sub,
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                 color = c.textSecondary,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun HeroMiniChip(
+    text: String,
+    dotColor: Color? = null
+) {
+    Surface(
+        shape = RoundedCornerShape(99.dp),
+        color = Color(0x280B1424),
+        border = BorderStroke(0.7.dp, Color(0x30FFFFFF))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            if (dotColor != null) {
+                Box(
+                    modifier = Modifier
+                        .size(5.dp)
+                        .clip(CircleShape)
+                        .background(dotColor)
+                )
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Medium,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = Color(0xFFE2ECF8),
                 maxLines = 1
             )
         }

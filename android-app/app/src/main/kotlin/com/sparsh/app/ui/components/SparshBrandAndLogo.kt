@@ -433,16 +433,16 @@ fun ObsidianInstrumentCard(
                         translationY = backdropParallaxPx.coerceIn(-24f, 24f)
                     }
             )
-            // Soft obsidian fade mask on the left keeps display numerals & CTAs razor-sharp
+            // Soft obsidian fade mask on the left keeps display numerals razor-sharp while letting the right-side studio render shine
             Box(
                 modifier = Modifier
                     .matchParentSize()
                     .background(
                         Brush.horizontalGradient(
-                            0f to Color(0xF50B1424),
-                            0.46f to Color(0xCE0B1424),
-                            0.76f to Color(0x520B1424),
-                            1f to Color(0x280B1424)
+                            0f to Color(0xEB060F18),
+                            0.38f to Color(0xA6060F18),
+                            0.66f to Color(0x16060F18),
+                            1f to Color(0x04060F18)
                         )
                     )
             )
