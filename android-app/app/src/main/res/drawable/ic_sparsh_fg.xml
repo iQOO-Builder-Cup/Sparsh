@@ -1,0 +1,47 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer soft tactile resonance arc -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#66D9ECFF"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M29,40 A29,29 0 0,1 79,40" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#66D9ECFF"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M79,68 A29,29 0 0,1 29,68" />
+    <!-- Middle sensory ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#B8E0FF"
+        android:strokeWidth="3.8"
+        android:strokeLineCap="round"
+        android:pathData="M54,32 A22,22 0 1,1 53.9,32" />
+    <!-- Crisp white fingertip / sensory pulse drop shield -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,37 C62.5,37 68.5,43.2 68.5,51.2 C68.5,59.5 61.5,67.5 54,73.5 C46.5,67.5 39.5,59.5 39.5,51.2 C39.5,43.2 45.5,37 54,37 Z" />
+    <!-- Inner vibrotactile pulse wave carved in cobalt -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#1B5EC4"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M44,53 L48.5,53 L51.5,46 L55.5,60 L58.5,50.5 L60.5,53 L64,53" />
+    <!-- Emerald live offline indicator dot -->
+    <path
+        android:fillColor="#22D39A"
+        android:pathData="M73,35m-4.5,0a4.5,4.5 0,1 1,9 0a4.5,4.5 0,1 1,-9 0" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.6"
+        android:pathData="M73,35m-4.5,0a4.5,4.5 0,1 1,9 0a4.5,4.5 0,1 1,-9 0" />
+</vector>

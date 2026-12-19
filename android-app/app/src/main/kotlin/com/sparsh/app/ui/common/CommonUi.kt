@@ -270,7 +270,7 @@ fun ClinicalActionButton(
         ),
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            .heightIn(min = 56.dp)
             .tactilePressScale(interactionSource, enabled = enabled)
     ) {
         Text(
@@ -307,7 +307,7 @@ fun ClinicalSecondaryButton(
         ),
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = 56.dp)
             .tactilePressScale(interactionSource, enabled = enabled)
     ) {
         Text(

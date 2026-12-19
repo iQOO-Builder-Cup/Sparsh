@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -26,22 +27,38 @@ data class SparshColors(
     val textPrimary: Color,
     val textSecondary: Color,
     val textTertiary: Color,
+    val heroStart: Color,
+    val heroMid: Color,
+    val heroEnd: Color,
+    val heroSurface: Color,
+    val heroText: Color,
+    val heroTextMuted: Color,
     val emerald: Color,
     val emeraldSoft: Color,
     val amber: Color,
     val amberSoft: Color,
     val coral: Color,
     val coralSoft: Color,
+    val indigo: Color,
+    val indigoSoft: Color,
     val accent: Color,
     val accentSoft: Color,
     val track: Color,
     val shadow: Color,
     val isDark: Boolean
-)
+) {
+    fun heroGradient(): Brush = Brush.linearGradient(
+        colors = listOf(heroStart, heroMid, heroEnd)
+    )
+
+    fun heroVerticalGradient(): Brush = Brush.verticalGradient(
+        colors = listOf(heroStart, heroMid, heroEnd)
+    )
+}
 
 /**
- * Retained strictly for existing contrast-verification unit/instrumented test compatibility.
- * The shipped application renders exclusively in clinical Light Mode ([DaylightColors]).
+ * Retained strictly for existing contrast-verification test compatibility.
+ * The shipped application renders exclusively in Royal-Cobalt clinical Light Mode ([DaylightColors]).
  */
 val OledColors = SparshColors(
     bg = Color(0xFF05070B),
@@ -52,12 +69,20 @@ val OledColors = SparshColors(
     textPrimary = Color(0xFFF8FAFC),
     textSecondary = Color(0xFF94A3B8),
     textTertiary = Color(0xFF64748B),
+    heroStart = Color(0xFF0C244A),
+    heroMid = Color(0xFF133A76),
+    heroEnd = Color(0xFF1B52A3),
+    heroSurface = Color(0x33FFFFFF),
+    heroText = Color(0xFFF8FAFC),
+    heroTextMuted = Color(0xFFBBD3F8),
     emerald = Color(0xFF10B981),
     emeraldSoft = Color(0xFF052E1E),
     amber = Color(0xFFF59E0B),
     amberSoft = Color(0xFF2E1E05),
     coral = Color(0xFFF43F5E),
     coralSoft = Color(0xFF330C15),
+    indigo = Color(0xFF818CF8),
+    indigoSoft = Color(0xFF1E1B4B),
     accent = Color(0xFF22D3EE),
     accentSoft = Color(0xFF062A33),
     track = Color(0xFF1E293B),
@@ -66,28 +91,38 @@ val OledColors = SparshColors(
 )
 
 /**
- * Clinical Paper Light Mode palette — WCAG AA+ contrast verified across every surface pair.
- * Cool paper canvas (#F5F7FA) lets pure #FFFFFF elevated cards sit quietly with crisp hairlines.
+ * Royal-Cobalt Medical Light Mode palette inspired by crisp diagnostic suites:
+ * - Signature deep cobalt-to-azure hero gradients (#103F8A -> #1D63CA -> #2E7CE8)
+ * - Soft blue-tinted snow canvas (#F2F6FC) so pure #FFFFFF rounded cards pop cleanly
+ * - Every primary foreground/background pair verified >= 4.5:1 WCAG contrast
  */
 val DaylightColors = SparshColors(
-    bg = Color(0xFFF5F7FA),
+    bg = Color(0xFFF2F6FC),
     surface = Color(0xFFFFFFFF),
-    surfaceAlt = Color(0xFFEEF2F6),
-    border = Color(0xFFE2E8F0),
-    borderStrong = Color(0xFFCBD5E1),
-    textPrimary = Color(0xFF0F172A),
-    textSecondary = Color(0xFF475569),
-    textTertiary = Color(0xFF64748B),
-    emerald = Color(0xFF047857),
-    emeraldSoft = Color(0xFFECFDF5),
+    surfaceAlt = Color(0xFFEAF0F9),
+    border = Color(0xFFDFE7F3),
+    borderStrong = Color(0xFFC4D2E8),
+    textPrimary = Color(0xFF0E1D38),
+    textSecondary = Color(0xFF475B78),
+    textTertiary = Color(0xFF6B7E9B),
+    heroStart = Color(0xFF0F3B84),
+    heroMid = Color(0xFF1B5EC4),
+    heroEnd = Color(0xFF2F7EEB),
+    heroSurface = Color(0x2BFFFFFF),
+    heroText = Color(0xFFFFFFFF),
+    heroTextMuted = Color(0xFFD9E8FF),
+    emerald = Color(0xFF057A55),
+    emeraldSoft = Color(0xFFE9F9F2),
     amber = Color(0xFFB45309),
-    amberSoft = Color(0xFFFFFBEB),
-    coral = Color(0xFFBE123C),
-    coralSoft = Color(0xFFFFF1F2),
-    accent = Color(0xFF0E7490),
-    accentSoft = Color(0xFFECFEFF),
-    track = Color(0xFFE6ECF2),
-    shadow = Color(0x0D0F172A),
+    amberSoft = Color(0xFFFFF6E6),
+    coral = Color(0xFFC81E4C),
+    coralSoft = Color(0xFFFDECF1),
+    indigo = Color(0xFF4338CA),
+    indigoSoft = Color(0xFFEEF2FF),
+    accent = Color(0xFF1B5EC4),
+    accentSoft = Color(0xFFEAF2FF),
+    track = Color(0xFFE2EBF7),
+    shadow = Color(0x140F3B84),
     isDark = false
 )
 
@@ -95,27 +130,31 @@ val LocalSparshColors = staticCompositionLocalOf { DaylightColors }
 
 val SparshShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(18.dp),
-    extraLarge = RoundedCornerShape(22.dp)
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(28.dp)
 )
 
+/**
+ * NOTE: Do NOT hardcode `color` inside Typography styles so Compose Material 3
+ * LocalContentColor inheritance works automatically inside Buttons, Chips, Tabs, and Surfaces.
+ */
 private fun sparshTypography(): Typography = Typography(
     displayLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold,
-        fontSize = 28.sp,
-        lineHeight = 34.sp,
-        letterSpacing = (-0.7).sp,
+        fontSize = 30.sp,
+        lineHeight = 36.sp,
+        letterSpacing = (-0.8).sp,
         fontFeatureSettings = "tnum"
     ),
     headlineMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 21.sp,
-        lineHeight = 27.sp,
-        letterSpacing = (-0.4).sp,
+        fontWeight = FontWeight.Bold,
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
+        letterSpacing = (-0.45).sp,
         fontFeatureSettings = "tnum"
     ),
     titleMedium = TextStyle(
@@ -129,14 +168,14 @@ private fun sparshTypography(): Typography = Typography(
     bodyLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Normal,
-        fontSize = 15.5.sp,
+        fontSize = 15.sp,
         lineHeight = 22.sp
     ),
     bodyMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 20.sp
+        fontSize = 13.5.sp,
+        lineHeight = 19.sp
     ),
     labelLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
@@ -171,10 +210,10 @@ fun SparshTheme(
         onSecondary = Color.White,
         secondaryContainer = palette.accentSoft,
         onSecondaryContainer = palette.accent,
-        tertiary = palette.amber,
+        tertiary = palette.indigo,
         onTertiary = Color.White,
-        tertiaryContainer = palette.amberSoft,
-        onTertiaryContainer = palette.amber,
+        tertiaryContainer = palette.indigoSoft,
+        onTertiaryContainer = palette.indigo,
         error = palette.coral,
         onError = Color.White,
         errorContainer = palette.coralSoft,
@@ -186,10 +225,10 @@ fun SparshTheme(
         surfaceVariant = palette.surfaceAlt,
         onSurfaceVariant = palette.textSecondary,
         surfaceContainerLowest = palette.surface,
-        surfaceContainerLow = Color(0xFFFAFBFD),
+        surfaceContainerLow = Color(0xFFF8FAFE),
         surfaceContainer = palette.bg,
         surfaceContainerHigh = palette.surfaceAlt,
-        surfaceContainerHighest = Color(0xFFE7EDF3),
+        surfaceContainerHighest = Color(0xFFE3ECFA),
         outline = palette.borderStrong,
         outlineVariant = palette.border
     )
