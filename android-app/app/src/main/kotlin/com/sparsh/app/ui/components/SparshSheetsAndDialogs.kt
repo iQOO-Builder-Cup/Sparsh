@@ -163,8 +163,8 @@ fun QuickActionFabSheet(
             Spacer(modifier = Modifier.height(2.dp))
 
             QuickActionTile(
-                title = if (svptEnabled) "90s Full Screening" else "Balance + IDRS Screening",
-                subtitle = if (svptEnabled) "Intake · 2s Cal · Toe QUEST+ · Romberg · PDF" else "SVPT disabled on this HAL — live IMU & IDRS",
+                title = "90s Full Screening",
+                subtitle = if (svptEnabled) "Intake · 2s Cal · Toe QUEST+ · Romberg · PDF" else "Intake · Balance · IDRS · Bilingual PDF",
                 icon = Icons.Default.PlayArrow,
                 tint = c.accent,
                 softBg = c.accentSoft,
@@ -172,11 +172,11 @@ fun QuickActionFabSheet(
             )
             QuickActionTile(
                 title = "30s Fingertip Stage Demo",
-                subtitle = if (svptEnabled) "Corner-touch adaptive staircase demo" else "Enable Replay Mode or verify HAL first",
+                subtitle = "Corner-touch adaptive staircase demo",
                 icon = Icons.Default.TouchApp,
                 tint = c.emerald,
                 softBg = c.emeraldSoft,
-                enabled = svptEnabled,
+                enabled = true,
                 onClick = { onDismiss(); onStartDemo() }
             )
             QuickActionTile(
@@ -188,8 +188,8 @@ fun QuickActionFabSheet(
                 onClick = { onDismiss(); onStartBalanceOnly() }
             )
             QuickActionTile(
-                title = "5-Path Haptic HAL Probe",
-                subtitle = "Closed-loop IMU FFT check across Android haptic APIs",
+                title = "Hardware & Telemetry Bench",
+                subtitle = "Live sensor rates, frame timing & 0 B network proof",
                 icon = Icons.Default.Bolt,
                 tint = c.amber,
                 softBg = c.amberSoft,

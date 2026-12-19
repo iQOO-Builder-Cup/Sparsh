@@ -378,7 +378,8 @@ fun IntakeScreen(
 
             errorMsg?.let { Text(it, color = c.coral, style = MaterialTheme.typography.bodyMedium) }
 
-            val skipSvptForErm = !container.settings.replayMode && !container.isSvptSupportedLive()
+            val isSampleProfile = baseProfile?.isSampleDemoProfile == true
+            val skipSvptForErm = !isSampleProfile && !container.settings.replayMode && !container.isSvptSupportedLive()
             ClinicalActionButton(
                 text = if (skipSvptForErm) {
                     stringResource(R.string.intake_continue_balance)
@@ -408,6 +409,9 @@ fun IntakeScreen(
                         return@ClinicalActionButton
                     }
                     scope.launch {
+                        if (updated.isSampleDemoProfile && !container.isSvptSupportedLive()) {
+                            container.settings.replayMode = true
+                        }
                         container.reports.saveProfile(updated)
                         onProceedCalibration()
                     }

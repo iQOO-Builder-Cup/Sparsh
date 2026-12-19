@@ -72,13 +72,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sparsh.app.AppContainer
 import com.sparsh.app.R
-import com.sparsh.app.ui.common.AnimatedExamBanner
 import com.sparsh.app.ui.common.ClinicalActionButton
 import com.sparsh.app.ui.common.ClinicalDisclaimerStrip
 import com.sparsh.app.ui.common.ClinicalSecondaryButton
 import com.sparsh.app.ui.common.MotionTokens
 import com.sparsh.app.ui.common.SectionKicker
-import com.sparsh.app.ui.common.SparshCard
 import com.sparsh.app.ui.common.TierBadge
 import com.sparsh.app.ui.common.rememberReducedMotion
 import com.sparsh.app.ui.common.staggeredEntrance
@@ -106,8 +104,6 @@ import com.sparsh.dsp.model.ExamSite
 import com.sparsh.dsp.model.IwgdfScreeningTier
 import com.sparsh.dsp.model.PatientProfile
 import com.sparsh.dsp.model.ScreeningReport
-import com.sparsh.sensors.DeviceTier
-import com.sparsh.sensors.ProbeVerdict
 import com.sparsh.vault.SampleHistorySeeder
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -136,7 +132,6 @@ fun HomeScreen(
     val activeProfileId by container.settings.activeProfileIdFlow.collectAsState()
     val sampleHistory by container.settings.sampleHistoryFlow.collectAsState()
     val replayMode by container.settings.replayModeFlow.collectAsState()
-    val verifiedOverrideRaw by container.settings.verifiedHapticOverrideFlow.collectAsState()
     val lang by container.settings.preferredLangFlow.collectAsState()
 
     var selectedSite by remember { mutableStateOf(ExamSite.HALLUX_RIGHT) }
@@ -147,11 +142,6 @@ fun HomeScreen(
     var explainerTopic by remember { mutableStateOf<MetricExplainerTopic?>(null) }
 
     val maskingState = remember(replayMode) { container.maskingController.probeMaskingState() }
-    val activeOverride = remember(verifiedOverrideRaw) {
-        verifiedOverrideRaw?.takeIf { it.matches(Build.MODEL ?: "", Build.VERSION.SDK_INT) }
-    }
-    val showErmBanner = !replayMode && container.capabilities.deviceTier == DeviceTier.ERM_UNSUPPORTED_GUARD && activeOverride == null
-    val showVerifiedOverrideBanner = !replayMode && container.capabilities.deviceTier == DeviceTier.ERM_UNSUPPORTED_GUARD && activeOverride != null
 
     LaunchedEffect(sampleHistory) {
         if (sampleHistory) {
@@ -330,15 +320,14 @@ fun HomeScreen(
 
                     // Crisp pure-white primary action directly inside the hero slab (>= 56dp)
                     ClinicalActionButton(
-                        text = if (showErmBanner) {
-                            stringResource(R.string.home_start_balance_idrs)
-                        } else {
-                            stringResource(R.string.home_start_full)
-                        },
+                        text = stringResource(R.string.home_start_full),
                         enabled = activeProfile != null,
                         containerColor = Color.White,
                         contentColor = c.textPrimary,
                         onClick = {
+                            if (activeProfile?.isSampleDemoProfile == true && !container.isSvptSupportedLive()) {
+                                container.settings.replayMode = true
+                            }
                             container.resetExamOutputs(keepCalibration = true)
                             container.updateSession {
                                 it.copy(
@@ -385,71 +374,6 @@ fun HomeScreen(
                 )
             }
 
-            // Hardware guard banners (calm flat semantic surface, zero loud outline stack)
-            AnimatedExamBanner(visible = showErmBanner) {
-                SparshCard(borderColor = c.coral.copy(alpha = 0.25f), backgroundColor = c.coralSoft) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            text = stringResource(R.string.erm_guard_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = c.coral
-                        )
-                        Text(
-                            text = stringResource(R.string.erm_guard_body),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = c.textPrimary
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            ClinicalSecondaryButton(
-                                text = "Run 5-Path Probe",
-                                borderColor = c.borderStrong,
-                                textColor = c.textPrimary,
-                                onClick = onOpenBenchProbe,
-                                modifier = Modifier.weight(1f)
-                            )
-                            ClinicalSecondaryButton(
-                                text = "Replay Mode",
-                                borderColor = c.coral.copy(alpha = 0.4f),
-                                textColor = c.coral,
-                                onClick = { container.settings.replayMode = true },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-            }
-
-            AnimatedExamBanner(visible = showVerifiedOverrideBanner) {
-                val ov = activeOverride
-                if (ov != null) {
-                    val isCompressed = ov.verdict == ProbeVerdict.COMPRESSED_PASS
-                    val badgeColor = if (isCompressed) c.amber else c.emerald
-                    val badgeBg = if (isCompressed) c.amberSoft else c.emeraldSoft
-                    SparshCard(borderColor = badgeColor.copy(alpha = 0.25f), backgroundColor = badgeBg) {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(
-                                text = if (isCompressed) {
-                                    String.format(Locale.US, "IMU-Verified · Compressed Range (%.1f dB) — OS reports amp=false", ov.drDb)
-                                } else {
-                                    String.format(Locale.US, "IMU-Verified · %s (%.1f dB) — OS reports amp=false", ov.pathId, ov.drDb)
-                                },
-                                style = MaterialTheme.typography.labelLarge,
-                                color = badgeColor
-                            )
-                            Text(
-                                text = "Attr: ${ov.attrMode.label} · Low-Amp Zoom: ${if (ov.lowAmpMode) "ON" else "OFF"}. Physical sweep passed >= 1.8x gate.",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = c.textSecondary
-                            )
-                            ClinicalSecondaryButton(
-                                text = "Re-probe / Reset Override",
-                                onClick = onOpenBenchProbe
-                            )
-                        }
-                    }
-                }
-            }
-
             // Clean Hairline Exam Configuration Sheet (zero nested bordered boxes!)
             HairlineSheet(modifier = Modifier.staggeredEntrance(2)) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -459,8 +383,13 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         SectionKicker(stringResource(R.string.home_posture_label))
+                        val isSampleMode = replayMode && activeProfile?.isSampleDemoProfile == true
                         Text(
-                            text = if (replayMode) "Fixture replay" else "Live sensors",
+                            text = when {
+                                isSampleMode -> "Sample demo replay"
+                                replayMode -> "Fixture replay"
+                                else -> "Live sensors"
+                            },
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                             color = if (replayMode) c.indigo else c.emerald
                         )
@@ -525,11 +454,14 @@ fun HomeScreen(
 
                     ClinicalSecondaryButton(
                         text = stringResource(R.string.home_start_demo),
-                        enabled = !showErmBanner && activeProfile != null,
+                        enabled = activeProfile != null,
                         borderColor = c.borderStrong,
                         textColor = c.textPrimary,
                         onClick = {
                             scope.launch {
+                                if (activeProfile?.isSampleDemoProfile == true && !container.isSvptSupportedLive()) {
+                                    container.settings.replayMode = true
+                                }
                                 val calKey = container.calibrationDeviceKey()
                                 val cached = container.reports.latestValidCalibration(deviceModel = calKey)
                                 container.resetExamOutputs(keepCalibration = false)
@@ -554,6 +486,9 @@ fun HomeScreen(
                 onOpenGuide = onOpenGuide,
                 onOpenBenchProbe = onOpenBenchProbe,
                 onStartScreening = {
+                    if (activeProfile?.isSampleDemoProfile == true && !container.isSvptSupportedLive()) {
+                        container.settings.replayMode = true
+                    }
                     container.resetExamOutputs(keepCalibration = true)
                     container.updateSession {
                         it.copy(
@@ -581,8 +516,9 @@ fun HomeScreen(
                 QuickUtilityTile("Trends", Icons.AutoMirrored.Outlined.ShowChart, onOpenHistory, Modifier.weight(1f))
             }
 
-            // Latest Report Summary
+            // Latest Report / Featured Sample Case Showcase
             if (rep != null) {
+                val isRameshShowcase = rep.isSampleRecord && chronoRecent.size >= 2
                 HairlineSheet(modifier = Modifier.staggeredEntrance(3)) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
@@ -590,23 +526,65 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            SectionKicker(stringResource(R.string.home_last_report))
+                            SectionKicker(
+                                if (isRameshShowcase) {
+                                    "Sample Case · ${activeProfile?.ageYears ?: 58}${activeProfile?.sex ?: "M"}"
+                                } else {
+                                    stringResource(R.string.home_last_report)
+                                }
+                            )
                             if (rep.isSampleRecord) {
-                                SparshStatusPill(label = "Sample", fgColor = c.coral, bgColor = c.coralSoft)
+                                val delta = if (chronoRecent.size >= 2) {
+                                    chronoRecent.last().sensory.provisionalVeqv - chronoRecent.first().sensory.provisionalVeqv
+                                } else {
+                                    0f
+                                }
+                                SparshStatusPill(
+                                    label = if (delta > 0.1f) {
+                                        String.format(Locale.US, "%d visits · +%.1f V*", chronoRecent.size, delta)
+                                    } else {
+                                        "Sample"
+                                    },
+                                    fgColor = if (delta > 0.1f) c.amber else c.indigo,
+                                    bgColor = if (delta > 0.1f) c.amberSoft else c.indigoSoft,
+                                    showDot = true
+                                )
                             }
                         }
                         TierBadge(tier = rep.iwgdfTier)
-                        Text(
-                            text = String.format(
-                                Locale.US,
-                                "Threshold %.1f V-eqv* · Honesty %d%% · IDRS %d/100",
-                                rep.sensory.provisionalVeqv,
-                                rep.sensory.catchHonestyPct,
-                                rep.idrsScore
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = c.textSecondary
-                        )
+                        if (isRameshShowcase) {
+                            val firstV = chronoRecent.first().sensory.provisionalVeqv
+                            val lastV = chronoRecent.last().sensory.provisionalVeqv
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(c.surfaceAlt)
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                CaseStatCell("6-Month Shift", String.format(Locale.US, "%.1f → %.1f V*", firstV, lastV))
+                                CaseStatCell("Romberg Ratio", rep.romberg?.rombergRatio?.let { String.format(Locale.US, "%.2f×", it) } ?: "—")
+                                CaseStatCell("MDRF IDRS", "${rep.idrsScore}/100")
+                            }
+                            Text(
+                                text = "A single check still reads < 15 V*, yet longitudinal tracking across ${chronoRecent.size} visits catches steady upward drift early.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = c.textSecondary
+                            )
+                        } else {
+                            Text(
+                                text = String.format(
+                                    Locale.US,
+                                    "Threshold %.1f V-eqv* · Honesty %d%% · IDRS %d/100",
+                                    rep.sensory.provisionalVeqv,
+                                    rep.sensory.catchHonestyPct,
+                                    rep.idrsScore
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = c.textSecondary
+                            )
+                        }
                         ClinicalSecondaryButton(
                             text = "Open Full Report & 6-Month Trend",
                             onClick = { onViewReport(rep.sessionId) }
@@ -847,16 +825,11 @@ private fun BentoMetricTile(
                 val n = slice.size
                 val gap = 5.dp.toPx()
                 val bw = ((size.width - gap * (n - 1)) / n).coerceAtLeast(4f)
-                val minV = slice.minOrNull() ?: 0f
-                val maxV = slice.maxOrNull() ?: 1f
-                val span = maxV - minV
+                val maxV = (slice.maxOrNull() ?: 1f).coerceAtLeast(0.01f)
                 slice.forEachIndexed { idx, v ->
-                    val norm = if (span > 0.015f) {
-                        0.28f + 0.72f * ((v - minV) / span)
-                    } else {
-                        0.68f
-                    }
-                    val bh = norm.coerceIn(0.24f, 1f) * size.height
+                    // Honest zero-anchored proportional scale so mild dips aren't exaggerated
+                    val norm = (v / maxV).coerceIn(0.24f, 1f)
+                    val bh = norm * size.height
                     val x = idx * (bw + gap)
                     drawRoundRect(
                         color = if (idx == n - 1) accent else accent.copy(alpha = 0.20f),
@@ -873,6 +846,23 @@ private fun BentoMetricTile(
                 maxLines = 1
             )
         }
+    }
+}
+
+@Composable
+private fun CaseStatCell(label: String, value: String) {
+    val c = LocalSparshColors.current
+    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(
+            text = label.uppercase(Locale.US),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.5.sp),
+            color = c.textTertiary
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Bold),
+            color = c.textPrimary
+        )
     }
 }
 
@@ -940,7 +930,7 @@ private fun HomeSettingsDialog(
                     container.settings.replayMode = it
                 }
                 ClinicalSecondaryButton(
-                    text = "Open Clinical Guide & HAL Matrix",
+                    text = "Open Clinical Guide",
                     onClick = onOpenGuide
                 )
                 ClinicalSecondaryButton(

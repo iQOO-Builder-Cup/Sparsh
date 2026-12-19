@@ -112,7 +112,7 @@ fun CalibrationScreen(
     ) {
         EditorialTopBar(
             title = stringResource(R.string.cal_title),
-            subtitle = "${container.capabilities.deviceTier.name} · ${if (replayMode) "REPLAY" else "LIVE"}",
+            subtitle = "Closed-Loop Sweep · ${if (replayMode) "Sample Replay" else "Live Sensors"}",
             lang = lang,
             onOpenHud = onOpenHud,
             onBack = onBack,

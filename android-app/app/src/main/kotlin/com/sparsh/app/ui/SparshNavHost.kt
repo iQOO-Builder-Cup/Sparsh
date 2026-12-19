@@ -71,6 +71,7 @@ import com.sparsh.dsp.model.FusionInputs
 import com.sparsh.dsp.model.Outcome
 import com.sparsh.dsp.model.PriorExam
 import com.sparsh.dsp.model.SensoryExamResult
+import com.sparsh.vault.SampleHistorySeeder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
@@ -119,8 +120,10 @@ fun SparshNavHost(
         mutableStateOf(initialRoute == Routes.HOME && SparshSplashState.consumeShouldShow())
     }
 
-    val svptEnabled = remember(replayMode, verifiedOverrideRaw) {
-        replayMode || container.isSvptSupportedLive()
+    val activeProfileId by container.settings.activeProfileIdFlow.collectAsState()
+    val isSampleSelected = activeProfileId == SampleHistorySeeder.SAMPLE_PROFILE_ID
+    val svptEnabled = remember(replayMode, verifiedOverrideRaw, isSampleSelected) {
+        replayMode || isSampleSelected || container.isSvptSupportedLive()
     }
 
     val activeBottomTab: BottomNavTab? = when (currentRoute) {
@@ -381,7 +384,8 @@ fun SparshNavHost(
                     onOpenHud = { showHud = true },
                     onBack = { showStopConfirm = true },
                     onProceedCalibration = {
-                        val skipSvpt = !container.settings.replayMode && !container.isSvptSupportedLive()
+                        val isSample = container.settings.activeProfileId == SampleHistorySeeder.SAMPLE_PROFILE_ID
+                        val skipSvpt = !isSample && !container.settings.replayMode && !container.isSvptSupportedLive()
                         runOnMain {
                             if (skipSvpt) {
                                 navController.navigate(Routes.ROMBERG)
@@ -541,6 +545,9 @@ fun SparshNavHost(
         QuickActionFabSheet(
             svptEnabled = svptEnabled,
             onStartFull = {
+                if (container.settings.activeProfileId == SampleHistorySeeder.SAMPLE_PROFILE_ID && !container.isSvptSupportedLive()) {
+                    container.settings.replayMode = true
+                }
                 container.resetExamOutputs(keepCalibration = true)
                 container.updateSession {
                     it.copy(
@@ -552,6 +559,9 @@ fun SparshNavHost(
             },
             onStartDemo = {
                 scope.launch {
+                    if (container.settings.activeProfileId == SampleHistorySeeder.SAMPLE_PROFILE_ID && !container.isSvptSupportedLive()) {
+                        container.settings.replayMode = true
+                    }
                     val calKey = container.calibrationDeviceKey()
                     val cached = container.reports.latestValidCalibration(deviceModel = calKey)
                     container.resetExamOutputs(keepCalibration = false)
