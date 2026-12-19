@@ -6,8 +6,15 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.atomic.AtomicReference
+
+/** Phase A hardware/GPU resource that must close cleanly before Phase B loads the LLM. */
+interface PhaseAResource {
+    val name: String
+    suspend fun closeAndAwait()
+}
 
 enum class MemoryPhase {
     IDLE,
@@ -32,6 +39,19 @@ class ExamLifecycleManager(
     private val mutex = Mutex()
     private val mlDispatcher = mlExecutor.asCoroutineDispatcher()
     private val activeResource = AtomicReference<AutoCloseable?>(null)
+    private val phaseAResources = CopyOnWriteArrayList<PhaseAResource>()
+
+    fun register(resource: PhaseAResource) {
+        if (!phaseAResources.contains(resource)) {
+            phaseAResources.add(resource)
+        }
+    }
+
+    fun unregister(resource: PhaseAResource) {
+        phaseAResources.remove(resource)
+    }
+
+    suspend fun closeCameraAndVision(): Float = closePhaseA()
 
     @Volatile
     var currentPhase: MemoryPhase = MemoryPhase.IDLE
@@ -51,6 +71,9 @@ class ExamLifecycleManager(
     }
 
     suspend fun closePhaseA(releaseHardware: () -> Unit = {}): Float = mutex.withLock {
+        for (res in phaseAResources.toList()) {
+            runCatching { res.closeAndAwait() }
+        }
         withContext(Dispatchers.Default) {
             runCatching { releaseHardware() }
             System.gc()

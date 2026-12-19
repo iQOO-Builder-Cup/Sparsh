@@ -1,4 +1,5 @@
 -keep class com.sparsh.dsp.model.** { *; }
 -keep class com.sparsh.vault.** { *; }
+-keep class com.google.ai.edge.litert.** { *; }
 -keep class com.google.ai.edge.litertlm.** { *; }
 -dontwarn org.bouncycastle.**

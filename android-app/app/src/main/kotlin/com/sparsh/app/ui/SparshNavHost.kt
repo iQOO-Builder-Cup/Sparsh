@@ -56,6 +56,7 @@ import com.sparsh.app.ui.components.QuickActionFabSheet
 import com.sparsh.app.ui.components.SparshFloatingBottomBar
 import com.sparsh.app.ui.components.SparshSplashOverlay
 import com.sparsh.app.ui.components.SparshSplashState
+import com.sparsh.app.ui.exam.PlantarVisionScreen
 import com.sparsh.app.ui.exam.RombergScreen
 import com.sparsh.app.ui.exam.SensoryExamScreen
 import com.sparsh.app.ui.guide.GuideScreen
@@ -86,6 +87,7 @@ object Routes {
     const val CALIBRATION = "calibration"
     const val SENSORY = "sensory"
     const val ROMBERG = "romberg"
+    const val PLANTAR = "plantar"
     const val RESULTS_VIEW = "results/{sessionId}"
     const val PDF_VIEW = "pdf/{sessionId}"
     const val TRACES = "traces"
@@ -352,6 +354,11 @@ fun SparshNavHost(
                         runOnMain {
                             navController.navigate(Routes.hwBenchRoute(2)) { launchSingleTop = true }
                         }
+                    },
+                    onOpenPlantar = {
+                        runOnMain {
+                            navController.navigate(Routes.PLANTAR) { launchSingleTop = true }
+                        }
                     }
                 )
             }
@@ -440,6 +447,21 @@ fun SparshNavHost(
                     onBack = { showStopConfirm = true },
                     onComplete = {
                         scope.launch { finalizeAndNavigateToResults() }
+                    }
+                )
+            }
+
+            composable(Routes.PLANTAR) {
+                PlantarVisionScreen(
+                    container = container,
+                    activeProfileName = if (isSampleSelected) "Sample · Ramesh" else null,
+                    onOpenHud = { showHud = true },
+                    onBack = { runOnMain { navController.popBackStack() } },
+                    onComplete = { result ->
+                        if (result != null) {
+                            container.updateSession { it.copy(plantarVision = result) }
+                        }
+                        runOnMain { navController.popBackStack() }
                     }
                 )
             }

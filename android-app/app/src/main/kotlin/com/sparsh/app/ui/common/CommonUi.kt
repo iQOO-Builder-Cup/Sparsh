@@ -48,6 +48,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -606,4 +611,59 @@ fun StopScreeningDialog(
             }
         }
     )
+}
+
+@Composable
+fun PermissionDeniedCard(
+    title: String,
+    body: String,
+    onSkip: () -> Unit,
+    onRetryPermission: () -> Unit
+) {
+    val c = LocalSparshColors.current
+    val ctx = LocalContext.current
+    Column(
+        modifier = Modifier
+            .testTag("card_permission_denied")
+            .fillMaxWidth()
+            .background(c.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, c.amber, RoundedCornerShape(16.dp))
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = c.amber)
+        Text(body, fontSize = 15.sp, color = c.textPrimary)
+        Button(
+            onClick = onRetryPermission,
+            modifier = Modifier
+                .testTag("btn_grant_permission")
+                .fillMaxWidth()
+                .height(52.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = c.emerald, contentColor = Color.White)
+        ) {
+            Text(stringResource(R.string.btn_grant_permission), fontWeight = FontWeight.Bold)
+        }
+        OutlinedButton(
+            onClick = {
+                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.fromParts("package", ctx.packageName, null)
+                }
+                ctx.startActivity(intent)
+            },
+            modifier = Modifier
+                .testTag("btn_open_settings")
+                .fillMaxWidth()
+                .height(48.dp)
+        ) {
+            Text(stringResource(R.string.btn_open_settings))
+        }
+        TextButton(
+            onClick = onSkip,
+            modifier = Modifier
+                .testTag("btn_skip_permission")
+                .fillMaxWidth()
+        ) {
+            Text(stringResource(R.string.btn_skip_step), color = c.textSecondary)
+        }
+    }
 }

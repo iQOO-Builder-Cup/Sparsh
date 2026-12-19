@@ -52,7 +52,7 @@ android {
     }
 
     androidResources {
-        noCompress += listOf("litertlm")
+        noCompress += listOf("litertlm", "tflite")
     }
 }
 
@@ -60,6 +60,7 @@ dependencies {
     implementation(project(":core-dsp"))
     implementation(project(":core-sensors"))
     implementation(project(":core-ai-edge"))
+    implementation(project(":core-vision-gpu"))
     implementation(project(":core-vault-pdf"))
 
     implementation(libs.androidx.core.ktx)

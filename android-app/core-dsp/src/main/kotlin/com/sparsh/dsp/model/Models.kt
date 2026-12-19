@@ -15,6 +15,7 @@ enum class AcousticMaskingState { EARPHONES_ACTIVE, UNMASKED_QUIET_ROOM }
 enum class ReliabilityGrade { RELIABLE, UNRELIABLE_RETEST_ADVISED, INCOMPLETE }
 enum class IwgdfScreeningTier { TIER_0_VERY_LOW, TIER_1_LOW, TIER_2_MODERATE, TIER_3_HIGH }
 enum class IdrsBand { LOW, MODERATE, HIGH }
+enum class MlDelegate { QNN_HTP, GPU, CPU_XNNPACK, NONE }
 
 sealed interface Outcome<out T> {
     data class Ok<T>(val value: T) : Outcome<T>
@@ -241,6 +242,22 @@ data class RombergResult(
     val psdTremorPct: Float get() = eyesClosed.psdTremorPct
     val balanceStabilityPct: Int get() = eyesClosed.balanceStabilityPct
 }
+
+data class PlantarVisionResult(
+    val mode: String, // "FOOT" | "PALM_DEMO"
+    val flashAmbientSubtracted: Boolean,
+    val baselinePerfusionIndex: Float,
+    val maxRelativePerfusionDelta: Float,
+    val peakZoneName: String,
+    val lesionCount: Int,
+    val maxLesionConfidence: Float,
+    val lesionAreaPct: Float,
+    val coinCalibratedAreaCm2: Float?,
+    val activeDelegate: MlDelegate,
+    val inferenceMs: Float,
+    val roiImageUri: String,
+    val overlayImageUri: String
+)
 
 data class PriorExam(
     val timestampMs: Long,

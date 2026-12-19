@@ -31,6 +31,9 @@ class SettingsStore(context: Context) {
     private val _liveOverlay = MutableStateFlow(prefs.getBoolean(KEY_LIVE_OVERLAY, false))
     val liveOverlayFlow: StateFlow<Boolean> = _liveOverlay
 
+    private val _forceCpuVision = MutableStateFlow(prefs.getBoolean(KEY_FORCE_CPU_VISION, false))
+    val forceCpuVisionFlow: StateFlow<Boolean> = _forceCpuVision
+
     private val _verifiedHapticOverride = MutableStateFlow(loadVerifiedOverride())
     val verifiedHapticOverrideFlow: StateFlow<VerifiedHapticOverride?> = _verifiedHapticOverride
 
@@ -75,6 +78,13 @@ class SettingsStore(context: Context) {
         set(value) {
             prefs.edit().putBoolean(KEY_LIVE_OVERLAY, value).apply()
             _liveOverlay.value = value
+        }
+
+    var forceCpuVision: Boolean
+        get() = _forceCpuVision.value
+        set(value) {
+            prefs.edit().putBoolean(KEY_FORCE_CPU_VISION, value).apply()
+            _forceCpuVision.value = value
         }
 
     fun activeVerifiedHapticOverride(
@@ -146,6 +156,7 @@ class SettingsStore(context: Context) {
         private const val KEY_SAMPLE_HISTORY = "sample_history"
         private const val KEY_ACTIVE_PROFILE = "active_profile_id"
         private const val KEY_LIVE_OVERLAY = "live_hackmatrix_overlay"
+        private const val KEY_FORCE_CPU_VISION = "force_cpu_vision"
         private const val KEY_VERIFIED_DEVICE_MODEL = "verified_haptic_device_model"
         private const val KEY_VERIFIED_ANDROID_API = "verified_haptic_android_api"
         private const val KEY_VERIFIED_PATH_ID = "verified_haptic_path_id"
