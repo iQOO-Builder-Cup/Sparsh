@@ -249,6 +249,18 @@ class CalibratorAndFftTest {
         ) as Outcome.Ok).value
         assertTrue(analyzed.lutAmps.contentEquals(lowAmp))
         assertTrue(analyzed.lutGrms[7] > analyzed.lutGrms[1])
+
+        // Missing IMU slot window returns CAL_IMU_WINDOW_SHORT (distinct from CAL_WEAK_ACTUATOR)
+        val shortRing = ImuRing(1024)
+        val dtNs = 2_500_000L
+        for (i in 0 until 100) {
+            shortRing.push(1_000_000_000L + i * dtNs, 0f, 0f, ClinicalConstants.G0_MS2.toFloat(), 0f, 0f, 0f)
+        }
+        val latePulses = LongArray(8) { 2_000_000_000L + it * 240_000_000L }
+        val shortRes = cal.analyze(
+            SweepCapture(shortRing, latePulses), "Test", 36, LraDriverMode.LEGACY_AMP_CONTROL, 180f, 1000L
+        )
+        assertTrue(shortRes is Outcome.Retry && shortRes.code == "CAL_IMU_WINDOW_SHORT", "got $shortRes")
     }
 
     private fun buildSyntheticSweep(

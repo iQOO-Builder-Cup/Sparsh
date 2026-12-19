@@ -175,6 +175,26 @@ class RombergAndFusionTest {
         assertEquals(1.0, norm, 1e-9)
     }
 
+    @Test
+    @DisplayName("UT-RB-09 Inverted phone orientation (vy < 0) avoids 360-deg atan2 wraparound spike")
+    fun utRb09InvertedNoWrapSpike() {
+        val ring = ImuRing(4096)
+        val dtNs = 10_000_000L
+        val startNs = 1_000_000_000L
+        for (i in 0 until 1600) {
+            val swayRad = 0.5 * PI / 180.0 * sin(2.0 * PI * 0.5 * (i * 0.01))
+            val ay = (-ClinicalConstants.G0_MS2 * cos(swayRad)).toFloat()
+            val az = (ClinicalConstants.G0_MS2 * sin(swayRad)).toFloat()
+            val gx = (0.5 * PI / 180.0 * 2.0 * PI * 0.5 * cos(2.0 * PI * 0.5 * (i * 0.01))).toFloat()
+            ring.push(startNs + i * dtNs, 0f, ay, az, gx, 0f, 0f)
+        }
+        val res = RombergEngine().analyzePhase(ring, startNs)
+        assertTrue(res is Outcome.Ok, "expected Ok, got $res")
+        val m = (res as Outcome.Ok).value
+        assertTrue(m.rmsSwayDeg < 5.0f, "wraparound spike detected: rms=${m.rmsSwayDeg}")
+        assertTrue(m.ellipseArea95Deg2 < 10.0f, "wraparound spike detected: area=${m.ellipseArea95Deg2}")
+    }
+
     // ---- UT-IDRS-01..08 & DNS ----
 
     @Test

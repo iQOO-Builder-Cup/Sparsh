@@ -294,5 +294,11 @@ class CoreSensorsUnitTest {
         assertEquals(LraDriverMode.UNSUPPORTED, RealHapticActuator.resolveLegacyAmpMode(false, false))
         assertEquals(LraDriverMode.LEGACY_AMP_CONTROL, RealHapticActuator.resolveLegacyAmpMode(false, true))
         assertEquals(LraDriverMode.LEGACY_AMP_CONTROL, RealHapticActuator.resolveLegacyAmpMode(true, false))
+
+        // safeClampFreq guards inverted and NaN OEM frequency profiles without throwing
+        assertEquals(170f, RealHapticActuator.safeClampFreq(170f, 100f, 230f), 1e-4f)
+        assertEquals(170f, RealHapticActuator.safeClampFreq(170f, 250f, 100f), 1e-4f)
+        assertEquals(170f, RealHapticActuator.safeClampFreq(170f, Float.NaN, 230f), 1e-4f)
+        assertEquals(ClinicalConstants.F_EST_DEFAULT_HZ, RealHapticActuator.safeClampFreq(Float.NaN, 100f, 230f), 1e-4f)
     }
 }

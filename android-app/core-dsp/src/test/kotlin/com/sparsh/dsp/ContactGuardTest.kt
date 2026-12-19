@@ -25,7 +25,7 @@ class ContactGuardTest {
         f.apply { gMeas = 0.0627f; ratio = 0.25f }
         assertEquals(ContactState.OVER_DAMPED, guard.classify(f, 180, false, profile.deadzoneAmpMin))
 
-        f.apply { gMeas = 0.2458f; ratio = 0.98f }
+        f.apply { gMeas = 0.2475f; ratio = 0.99f }
         assertEquals(ContactState.FREE_AIR_NO_CONTACT, guard.classify(f, 180, false, profile.deadzoneAmpMin))
 
         f.apply { gMeas = 0.1806f; ratio = 0.72f; gyroRms = 0.60f }
@@ -40,9 +40,12 @@ class ContactGuardTest {
         f.ratio = 0.4499f
         assertEquals(ContactState.OVER_DAMPED, guard.classify(f, 180, false, 45))
 
-        f.ratio = 0.94f
+        // Light corner touch (0.95..0.98) must NOT trigger false FREE_AIR_NO_CONTACT warnings
+        f.ratio = 0.95f
         assertEquals(ContactState.OPTIMAL_LIGHT_TOUCH, guard.classify(f, 180, false, 45))
-        f.ratio = 0.9401f
+        f.ratio = 0.98f
+        assertEquals(ContactState.OPTIMAL_LIGHT_TOUCH, guard.classify(f, 180, false, 45))
+        f.ratio = 0.9801f
         assertEquals(ContactState.FREE_AIR_NO_CONTACT, guard.classify(f, 180, false, 45))
 
         f.ratio = 0.70f; f.gyroRms = 0.35f
@@ -103,7 +106,11 @@ class ContactGuardTest {
     @DisplayName("UT-CG-07 Free-air consecutive warning and 11-reject budget")
     fun utCg07() {
         val session = SensoryExamSession(profile, ExamSite.HALLUX_RIGHT, 20261217L, guard)
-        val freeFeat = GuardFeatures().apply { gRef = 0.25f; gMeas = 0.245f; ratio = 0.98f }
+        val freeFeat = GuardFeatures().apply { gRef = 0.25f; gMeas = 0.248f; ratio = 0.99f }
+        session.nextPresentation()
+        assertFalse(session.onGuardResult(ContactState.FREE_AIR_NO_CONTACT, freeFeat))
+        assertFalse(session.freeAirWarningActive)
+
         session.nextPresentation()
         assertFalse(session.onGuardResult(ContactState.FREE_AIR_NO_CONTACT, freeFeat))
         assertFalse(session.freeAirWarningActive)
@@ -113,12 +120,23 @@ class ContactGuardTest {
         assertTrue(session.freeAirWarningActive)
 
         // Reach 11 rejections -> finished as INCOMPLETE
-        for (i in 0 until 9) {
+        for (i in 0 until 8) {
             session.nextPresentation()
             session.onGuardResult(ContactState.MOTION_ARTIFACT, freeFeat)
         }
         assertTrue(session.isFinished())
         assertEquals(ReliabilityGrade.INCOMPLETE, session.result().reliabilityGrade)
+    }
+
+    @Test
+    @DisplayName("UT-CG-09 Missing IMU pulse/sub-window sets missingWindow=true instead of false OVER_DAMPED")
+    fun utCg09() {
+        val emptyRing = ImuRing(1024)
+        val f = GuardFeatures()
+        guard.extract(emptyRing, 1_000_000_000L, profile, 180, f)
+        assertTrue(f.missingWindow)
+        assertTrue(f.gyroRms.isNaN())
+        assertEquals(ContactState.MOTION_ARTIFACT, guard.classify(f, 180, false, profile.deadzoneAmpMin))
     }
 
     @Test
