@@ -12,6 +12,7 @@ import android.view.FrameMetrics
 import android.view.KeyEvent
 import android.view.Window
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
@@ -60,7 +61,16 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         currentOwnerInstanceId = instanceId
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
+            ),
+            navigationBarStyle = SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
+            )
+        )
         val sparshApp = application as SparshApp
         val container = sparshApp.container
 
@@ -81,7 +91,6 @@ class MainActivity : ComponentActivity() {
         handleSoakIntentIfPresent(intent, container)
 
         setContent {
-            val daylight by container.settings.daylightThemeFlow.collectAsState()
             val externalRoute by _externalRoute.collectAsState()
 
             LaunchedEffect(Unit) {
@@ -92,7 +101,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            SparshTheme(daylight = daylight) {
+            SparshTheme(daylight = true) {
                 SparshNavHost(
                     container = container,
                     volumeResponses = volumeResponses,

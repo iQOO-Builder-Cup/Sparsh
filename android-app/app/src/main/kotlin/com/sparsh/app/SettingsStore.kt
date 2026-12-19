@@ -16,7 +16,7 @@ class SettingsStore(context: Context) {
     private val _replayMode = MutableStateFlow(prefs.getBoolean(KEY_REPLAY_MODE, false))
     val replayModeFlow: StateFlow<Boolean> = _replayMode
 
-    private val _daylightTheme = MutableStateFlow(prefs.getBoolean(KEY_DAYLIGHT_THEME, false))
+    private val _daylightTheme = MutableStateFlow(true)
     val daylightThemeFlow: StateFlow<Boolean> = _daylightTheme
 
     private val _preferredLang = MutableStateFlow(prefs.getString(KEY_LANG, "en") ?: "en")

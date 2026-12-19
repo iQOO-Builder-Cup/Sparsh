@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,24 +21,30 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -48,7 +55,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.sparsh.app.R
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.model.ExamSite
@@ -64,103 +74,170 @@ fun SparshTopBar(
     lang: String,
     onToggleLang: (() -> Unit)? = null,
     onOpenHud: (() -> Unit)? = null,
-    onBack: (() -> Unit)? = null
+    onBack: (() -> Unit)? = null,
+    showOfflinePill: Boolean = false
 ) {
     val c = LocalSparshColors.current
     Surface(
-        color = c.bg,
+        color = c.surface,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (onBack != null) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier.size(44.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.cd_back),
-                        tint = c.textPrimary
-                    )
-                }
-            }
-            Column(modifier = Modifier.weight(1f).padding(horizontal = 4.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = androidx.compose.ui.unit.TextUnit(15.5f, androidx.compose.ui.unit.TextUnitType.Sp)),
-                    color = c.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() }
-                )
-                if (!profileLabel.isNullOrBlank()) {
-                    Text(
-                        text = profileLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = c.accent,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            if (onToggleLang != null) {
-                val chipSource = remember { MutableInteractionSource() }
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = c.surfaceAlt,
-                    border = BorderStroke(1.dp, c.border),
-                    modifier = Modifier
-                        .tactilePressScale(chipSource)
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(interactionSource = chipSource, indication = null, onClick = onToggleLang)
-                ) {
-                    Text(
-                        text = if (lang == "hi") "हिं/EN" else "EN/हिं",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = c.textPrimary,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(6.dp))
-            }
-            if (onOpenHud != null) {
-                val hudSource = remember { MutableInteractionSource() }
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = c.surfaceAlt,
-                    border = BorderStroke(1.dp, c.accent.copy(alpha = 0.6f)),
-                    modifier = Modifier
-                        .tactilePressScale(hudSource)
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(interactionSource = hudSource, indication = null, onClick = onOpenHud)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (onBack != null) {
+                    val backSource = remember { MutableInteractionSource() }
+                    IconButton(
+                        onClick = onBack,
+                        interactionSource = backSource,
+                        modifier = Modifier
+                            .size(42.dp)
+                            .tactilePressScale(backSource)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Bolt,
-                            contentDescription = stringResource(R.string.cd_open_hud),
-                            tint = c.accent,
-                            modifier = Modifier.size(15.dp)
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back),
+                            tint = c.textPrimary,
+                            modifier = Modifier.size(21.dp)
                         )
-                        Spacer(modifier = Modifier.width(3.dp))
+                    }
+                } else {
+                    Spacer(modifier = Modifier.width(6.dp))
+                }
+                Column(modifier = Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = TextUnit(16f, TextUnitType.Sp),
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = (-0.25).sp
+                        ),
+                        color = c.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (showOfflinePill) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(c.emerald)
+                                )
+                                Text(
+                                    text = "OFFLINE · 0B",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        letterSpacing = 0.4.sp
+                                    ),
+                                    color = c.emerald
+                                )
+                            }
+                            if (!profileLabel.isNullOrBlank()) {
+                                Text(
+                                    text = "·",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = c.borderStrong
+                                )
+                            }
+                        }
+                        if (!profileLabel.isNullOrBlank()) {
+                            Text(
+                                text = profileLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = c.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+                if (onToggleLang != null) {
+                    val chipSource = remember { MutableInteractionSource() }
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = c.surfaceAlt,
+                        border = BorderStroke(1.dp, c.border),
+                        modifier = Modifier
+                            .tactilePressScale(chipSource)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(interactionSource = chipSource, indication = null, onClick = onToggleLang)
+                    ) {
                         Text(
-                            text = "HUD",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = c.accent
+                            text = if (lang == "hi") "हिं/EN" else "EN/हिं",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = c.textPrimary,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp)
                         )
+                    }
+                    Spacer(modifier = Modifier.width(6.dp))
+                }
+                if (onOpenHud != null) {
+                    val hudSource = remember { MutableInteractionSource() }
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = c.accentSoft,
+                        border = BorderStroke(1.dp, c.accent.copy(alpha = 0.35f)),
+                        modifier = Modifier
+                            .tactilePressScale(hudSource)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(interactionSource = hudSource, indication = null, onClick = onOpenHud)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Bolt,
+                                contentDescription = stringResource(R.string.cd_open_hud),
+                                tint = c.accent,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text(
+                                text = "HUD",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = c.accent
+                            )
+                        }
                     }
                 }
             }
+            HorizontalDivider(thickness = 1.dp, color = c.border)
         }
     }
+}
+
+@Composable
+fun SectionKicker(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = LocalSparshColors.current.textTertiary
+) {
+    Text(
+        text = text.uppercase(Locale.US),
+        style = MaterialTheme.typography.labelSmall.copy(
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.8.sp
+        ),
+        color = color,
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -170,28 +247,35 @@ fun ClinicalActionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     containerColor: Color = LocalSparshColors.current.accent,
-    contentColor: Color = if (LocalSparshColors.current.isDark) Color(0xFF041016) else Color.White
+    contentColor: Color = Color.White
 ) {
+    val c = LocalSparshColors.current
     val interactionSource = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
         enabled = enabled,
         interactionSource = interactionSource,
         shape = RoundedCornerShape(14.dp),
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = if (enabled) 1.dp else 0.dp,
+            pressedElevation = 0.dp,
+            disabledElevation = 0.dp
+        ),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
             contentColor = contentColor,
-            disabledContainerColor = LocalSparshColors.current.surfaceAlt,
-            disabledContentColor = LocalSparshColors.current.textSecondary
+            disabledContainerColor = c.surfaceAlt,
+            disabledContentColor = c.textTertiary
         ),
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = 52.dp)
             .tactilePressScale(interactionSource, enabled = enabled)
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
             textAlign = TextAlign.Center
         )
     }
@@ -203,20 +287,27 @@ fun ClinicalSecondaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    borderColor: Color = LocalSparshColors.current.border,
+    borderColor: Color = LocalSparshColors.current.borderStrong,
     textColor: Color = LocalSparshColors.current.textPrimary
 ) {
+    val c = LocalSparshColors.current
     val interactionSource = remember { MutableInteractionSource() }
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
         interactionSource = interactionSource,
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, if (enabled) borderColor else borderColor.copy(alpha = 0.4f)),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = textColor),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        border = BorderStroke(1.dp, if (enabled) borderColor else c.border),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = c.surface,
+            contentColor = textColor,
+            disabledContainerColor = c.bg,
+            disabledContentColor = c.textTertiary
+        ),
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = 48.dp)
             .tactilePressScale(interactionSource, enabled = enabled)
     ) {
         Text(
@@ -232,16 +323,52 @@ fun SparshCard(
     modifier: Modifier = Modifier,
     borderColor: Color = LocalSparshColors.current.border,
     backgroundColor: Color = LocalSparshColors.current.surface,
+    elevationDp: Dp = 1.dp,
     content: @Composable () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         color = backgroundColor,
         border = BorderStroke(1.dp, borderColor),
+        shadowElevation = elevationDp,
         modifier = modifier.fillMaxWidth()
     ) {
-        Box(modifier = Modifier.padding(14.dp)) {
+        Box(modifier = Modifier.padding(16.dp)) {
             content()
+        }
+    }
+}
+
+@Composable
+fun SparshProgressBar(
+    progress: Float,
+    color: Color = LocalSparshColors.current.accent,
+    trackColor: Color = LocalSparshColors.current.track,
+    height: Dp = 7.dp,
+    modifier: Modifier = Modifier
+) {
+    val reducedMotion = rememberReducedMotion()
+    val animProgress by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = tween(
+            durationMillis = if (reducedMotion) 1 else 220,
+            easing = MotionTokens.EaseOut
+        ),
+        label = "sparsh_progress"
+    )
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+    ) {
+        val r = CornerRadius(size.height / 2f, size.height / 2f)
+        drawRoundRect(color = trackColor, size = size, cornerRadius = r)
+        if (animProgress > 0.005f) {
+            drawRoundRect(
+                color = color,
+                size = Size(width = size.width * animProgress, height = size.height),
+                cornerRadius = r
+            )
         }
     }
 }
@@ -260,7 +387,10 @@ fun MetricRing(
     val reducedMotion = rememberReducedMotion()
     val animProgress by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = if (reducedMotion) 1 else MotionTokens.RING_MS, easing = MotionTokens.EaseOutExpo),
+        animationSpec = tween(
+            durationMillis = if (reducedMotion) 1 else MotionTokens.RING_MS,
+            easing = MotionTokens.EaseOut
+        ),
         label = "ring_progress"
     )
 
@@ -273,32 +403,31 @@ fun MetricRing(
             modifier = Modifier.size(size)
         ) {
             Canvas(modifier = Modifier.size(size)) {
-                val strokeW = 9.dp.toPx()
+                val strokeW = 9.5.dp.toPx()
                 drawArc(
-                    color = c.surfaceAlt,
+                    color = c.track,
                     startAngle = -90f,
                     sweepAngle = 360f,
                     useCenter = false,
                     style = Stroke(width = strokeW, cap = StrokeCap.Round)
                 )
-                drawArc(
-                    color = color,
-                    startAngle = -90f,
-                    sweepAngle = 360f * animProgress,
-                    useCenter = false,
-                    style = Stroke(width = strokeW, cap = StrokeCap.Round)
-                )
+                if (animProgress > 0.005f) {
+                    drawArc(
+                        color = color,
+                        startAngle = -90f,
+                        sweepAngle = 360f * animProgress,
+                        useCenter = false,
+                        style = Stroke(width = strokeW, cap = StrokeCap.Round)
+                    )
+                }
             }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = valueText,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = c.textPrimary,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+            Text(
+                text = valueText,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = c.textPrimary
+            )
         }
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.labelLarge,
@@ -346,7 +475,7 @@ fun ThreeRingHero(
     }
 
     val balColor = when {
-        romberg == null -> c.textSecondary
+        romberg == null -> c.textTertiary
         romberg.balanceStabilityPct < 60 || (romberg.rombergRatio ?: 0f) >= 1.8f -> c.coral
         romberg.balanceStabilityPct < 80 -> c.amber
         else -> c.emerald
@@ -408,40 +537,32 @@ fun TierBadge(
 ) {
     val c = LocalSparshColors.current
     val (bg, fg, title) = when (tier) {
-        IwgdfScreeningTier.TIER_0_VERY_LOW -> Triple(
-            c.emerald.copy(alpha = 0.16f),
-            c.emerald,
-            stringResource(R.string.tier_0_title)
-        )
-        IwgdfScreeningTier.TIER_1_LOW -> Triple(
-            c.amber.copy(alpha = 0.16f),
-            c.amber,
-            stringResource(R.string.tier_1_title)
-        )
-        IwgdfScreeningTier.TIER_2_MODERATE -> Triple(
-            c.amber.copy(alpha = 0.22f),
-            c.amber,
-            stringResource(R.string.tier_2_title)
-        )
-        IwgdfScreeningTier.TIER_3_HIGH -> Triple(
-            c.coral.copy(alpha = 0.20f),
-            c.coral,
-            stringResource(R.string.tier_3_title)
-        )
+        IwgdfScreeningTier.TIER_0_VERY_LOW -> Triple(c.emeraldSoft, c.emerald, stringResource(R.string.tier_0_title))
+        IwgdfScreeningTier.TIER_1_LOW -> Triple(c.amberSoft, c.amber, stringResource(R.string.tier_1_title))
+        IwgdfScreeningTier.TIER_2_MODERATE -> Triple(c.amberSoft, c.amber, stringResource(R.string.tier_2_title))
+        IwgdfScreeningTier.TIER_3_HIGH -> Triple(c.coralSoft, c.coral, stringResource(R.string.tier_3_title))
     }
-    Box(
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(bg)
-            .border(1.dp, fg.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+            .border(1.dp, fg.copy(alpha = 0.28f), RoundedCornerShape(14.dp))
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
+        Box(
+            modifier = Modifier
+                .width(4.dp)
+                .height(22.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(fg)
+        )
+        Spacer(modifier = Modifier.width(10.dp))
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = fg,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = fg
         )
     }
 }
@@ -451,15 +572,15 @@ fun ClinicalDisclaimerStrip(modifier: Modifier = Modifier) {
     val c = LocalSparshColors.current
     Surface(
         color = c.surfaceAlt,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         border = BorderStroke(1.dp, c.border),
         modifier = modifier.fillMaxWidth()
     ) {
         Text(
             text = stringResource(R.string.clinical_disclaimer_full),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.labelSmall.copy(lineHeight = 17.sp),
             color = c.textSecondary,
-            modifier = Modifier.padding(12.dp)
+            modifier = Modifier.padding(14.dp)
         )
     }
 }
@@ -469,18 +590,21 @@ fun StopScreeningDialog(
     onConfirmStop: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    androidx.compose.material3.AlertDialog(
+    val c = LocalSparshColors.current
+    AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Exit Screening?") },
-        text = { Text("Current sensor measurements from this screening will be discarded.") },
+        containerColor = c.surface,
+        shape = RoundedCornerShape(22.dp),
+        title = { Text("Exit Screening?", color = c.textPrimary) },
+        text = { Text("Current sensor measurements from this screening will be discarded.", color = c.textSecondary) },
         confirmButton = {
-            androidx.compose.material3.TextButton(onClick = onConfirmStop) {
-                Text("Exit", color = LocalSparshColors.current.coral)
+            TextButton(onClick = onConfirmStop) {
+                Text("Exit", color = c.coral, fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
-            androidx.compose.material3.TextButton(onClick = onDismiss) {
-                Text("Continue")
+            TextButton(onClick = onDismiss) {
+                Text("Continue", color = c.textPrimary)
             }
         }
     )
