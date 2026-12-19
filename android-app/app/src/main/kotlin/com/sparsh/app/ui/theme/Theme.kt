@@ -101,15 +101,14 @@ val SparshShapes = Shapes(
     extraLarge = RoundedCornerShape(22.dp)
 )
 
-private fun sparshTypography(palette: SparshColors): Typography = Typography(
+private fun sparshTypography(): Typography = Typography(
     displayLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold,
         fontSize = 28.sp,
         lineHeight = 34.sp,
         letterSpacing = (-0.7).sp,
-        fontFeatureSettings = "tnum",
-        color = palette.textPrimary
+        fontFeatureSettings = "tnum"
     ),
     headlineMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
@@ -117,8 +116,7 @@ private fun sparshTypography(palette: SparshColors): Typography = Typography(
         fontSize = 21.sp,
         lineHeight = 27.sp,
         letterSpacing = (-0.4).sp,
-        fontFeatureSettings = "tnum",
-        color = palette.textPrimary
+        fontFeatureSettings = "tnum"
     ),
     titleMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
@@ -126,22 +124,19 @@ private fun sparshTypography(palette: SparshColors): Typography = Typography(
         fontSize = 16.sp,
         lineHeight = 22.sp,
         letterSpacing = (-0.2).sp,
-        fontFeatureSettings = "tnum",
-        color = palette.textPrimary
+        fontFeatureSettings = "tnum"
     ),
     bodyLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Normal,
         fontSize = 15.5.sp,
-        lineHeight = 22.sp,
-        color = palette.textPrimary
+        lineHeight = 22.sp
     ),
     bodyMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
-        lineHeight = 20.sp,
-        color = palette.textSecondary
+        lineHeight = 20.sp
     ),
     labelLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
@@ -149,8 +144,7 @@ private fun sparshTypography(palette: SparshColors): Typography = Typography(
         fontSize = 14.5.sp,
         lineHeight = 20.sp,
         letterSpacing = (-0.1).sp,
-        fontFeatureSettings = "tnum",
-        color = palette.textPrimary
+        fontFeatureSettings = "tnum"
     ),
     labelSmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
@@ -158,8 +152,7 @@ private fun sparshTypography(palette: SparshColors): Typography = Typography(
         fontSize = 11.5.sp,
         lineHeight = 16.sp,
         letterSpacing = 0.1.sp,
-        fontFeatureSettings = "tnum",
-        color = palette.textSecondary
+        fontFeatureSettings = "tnum"
     )
 )
 
@@ -204,7 +197,7 @@ fun SparshTheme(
     CompositionLocalProvider(LocalSparshColors provides palette) {
         MaterialTheme(
             colorScheme = m3Scheme,
-            typography = sparshTypography(palette),
+            typography = sparshTypography(),
             shapes = SparshShapes,
             content = content
         )
