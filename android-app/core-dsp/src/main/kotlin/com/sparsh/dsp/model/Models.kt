@@ -46,6 +46,7 @@ object ClinicalConstants {
     const val WARN_LIMITED_RANGE: Int = 1 shl 2
     const val WARN_LOW_LINEARITY: Int = 1 shl 3
     const val WARN_COMPRESSED_RANGE: Int = 1 shl 4
+    const val WARN_FLAT_ACTUATOR: Int = 1 shl 5
     const val MIN_DYNAMIC_RANGE_RATIO: Double = 1.8
     const val OPTIMAL_DYNAMIC_RANGE_RATIO: Double = 3.5
 }

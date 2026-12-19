@@ -86,7 +86,8 @@ class AppContainer(val app: Application) {
         RealHapticActuator(
             context = app,
             attrMode = ov?.attrMode ?: HapticAttrMode.DEFAULT,
-            imuVerifiedLegacyAmp = ov != null
+            imuVerifiedLegacyAmp = ov != null,
+            allowFixedVibratorFallback = true
         )
     }
 
@@ -102,7 +103,7 @@ class AppContainer(val app: Application) {
         settings.activeVerifiedHapticOverride()
 
     fun isSvptSupportedLive(): Boolean =
-        capabilities.deviceTier != DeviceTier.ERM_UNSUPPORTED_GUARD || activeHapticOverride() != null
+        capabilities.hasVibrator || capabilities.deviceTier != DeviceTier.ERM_UNSUPPORTED_GUARD || activeHapticOverride() != null
 
     fun isReplayEffective(): Boolean =
         settings.replayMode || _session.value.useReplayHal

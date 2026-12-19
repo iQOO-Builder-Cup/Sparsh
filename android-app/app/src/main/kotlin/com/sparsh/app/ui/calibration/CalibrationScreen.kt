@@ -42,6 +42,7 @@ import com.sparsh.app.ui.components.ObsidianInstrumentCard
 import com.sparsh.app.ui.components.ScreeningStepHeaderRail
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.model.CalibrationProfile
+import com.sparsh.dsp.model.ClinicalConstants
 import com.sparsh.dsp.model.LraDriverMode
 import com.sparsh.sensors.CalibrationRunner
 import com.sparsh.sensors.CalibrationUiState
@@ -123,7 +124,15 @@ fun CalibrationScreen(
         is CalibrationUiState.Sweeping -> listOf(st.stepIndex + 1, "${st.stepIndex + 1}/8", "Amp ${st.cmdAmp}", Color(0xFF7CE8FF))
         is CalibrationUiState.Retry -> listOf(2, "RETRY", "Attempt ${st.attempt}/3", Color(0xFFFCD34D))
         is CalibrationUiState.Error -> listOf(0, "ERR", st.code.take(10), Color(0xFFFDA4AF))
-        is CalibrationUiState.Result -> listOf(8, "8/8", String.format(Locale.US, "%.1f dB", st.profile.dynamicRangeDb), Color(0xFF4ADE80))
+        is CalibrationUiState.Result -> {
+            val isFlat = (st.profile.warningFlags and ClinicalConstants.WARN_FLAT_ACTUATOR) != 0
+            val sub = if (isFlat) {
+                String.format(Locale.US, "%.0f Hz", st.profile.dominantOrAliasHz)
+            } else {
+                String.format(Locale.US, "%.1f dB", st.profile.dynamicRangeDb)
+            }
+            listOf(8, "8/8", sub, Color(0xFF4ADE80))
+        }
     }
 
     Column(
@@ -224,11 +233,12 @@ fun CalibrationScreen(
                         is CalibrationUiState.Result -> {
                             val p = st.profile
                             SectionKicker("Monotonic PAVA Transfer Curve")
+                            val isFlatHal = (p.warningFlags and ClinicalConstants.WARN_FLAT_ACTUATOR) != 0
                             Text(
-                                text = if (usedCached) {
-                                    "Cached <24h Calibration (${p.lraDriverMode.name}) — tap Re-calibrate to run motor"
-                                } else {
-                                    "Calibration Ready (${p.lraDriverMode.name})"
+                                text = when {
+                                    usedCached -> "Cached <24h Calibration (${p.lraDriverMode.name}) — tap Re-calibrate to run motor"
+                                    isFlatHal -> "Live IMU Locked · Fixed-Gain OEM HAL (${p.lraDriverMode.name})"
+                                    else -> "Calibration Ready (${p.lraDriverMode.name})"
                                 },
                                 style = MaterialTheme.typography.titleMedium,
                                 color = c.emerald

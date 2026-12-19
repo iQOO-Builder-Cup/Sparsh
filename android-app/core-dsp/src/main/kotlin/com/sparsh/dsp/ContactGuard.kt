@@ -15,7 +15,7 @@ data class ContactGuardConfig(
     val tremorMaxG: Float = 0.08f,
     val tiltMaxDeg: Float = 8.0f,
     val overDampedRatio: Float = 0.45f,
-    val freeAirRatio: Float = 0.98f,
+    val freeAirRatio: Float = 1.35f,
     val freeAirMinAmpAboveDeadzone: Int = 20,
     val freeAirMicroMaxG: Float = Float.POSITIVE_INFINITY,
     val steadyStateMs: Int = 800,

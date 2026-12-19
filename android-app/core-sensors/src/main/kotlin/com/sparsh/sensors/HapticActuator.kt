@@ -64,7 +64,8 @@ class RealHapticActuator(
     context: Context,
     @Volatile var attrMode: HapticAttrMode = HapticAttrMode.DEFAULT,
     vibratorId: Int? = null,
-    @Volatile var imuVerifiedLegacyAmp: Boolean = false
+    @Volatile var imuVerifiedLegacyAmp: Boolean = false,
+    @Volatile var allowFixedVibratorFallback: Boolean = false
 ) : HapticActuator {
     private val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val mgr = context.getSystemService(VibratorManager::class.java)
@@ -164,7 +165,7 @@ class RealHapticActuator(
             }
         }
 
-        if (resolveLegacyAmpMode(vib.hasAmplitudeControl(), imuVerifiedLegacyAmp) == LraDriverMode.LEGACY_AMP_CONTROL) {
+        if (resolveLegacyAmpMode(vib.hasAmplitudeControl(), imuVerifiedLegacyAmp || allowFixedVibratorFallback) == LraDriverMode.LEGACY_AMP_CONTROL) {
             return HapticCapability(
                 mode = LraDriverMode.LEGACY_AMP_CONTROL,
                 targetFreqHz = Float.NaN,
@@ -232,9 +233,17 @@ class RealHapticActuator(
             }
         }
 
-        if (resolveLegacyAmpMode(vib.hasAmplitudeControl(), imuVerifiedLegacyAmp) == LraDriverMode.LEGACY_AMP_CONTROL) {
+        if (resolveLegacyAmpMode(vib.hasAmplitudeControl(), imuVerifiedLegacyAmp || allowFixedVibratorFallback) == LraDriverMode.LEGACY_AMP_CONTROL) {
             val fireNs = SystemClock.elapsedRealtimeNanos()
-            vibrateWithAttributes(vib, VibrationEffect.createOneShot(durationMs.toLong(), ampClamped), attrMode)
+            val fired = runCatching {
+                vibrateWithAttributes(vib, VibrationEffect.createOneShot(durationMs.toLong(), ampClamped), attrMode)
+                true
+            }.getOrDefault(false)
+            if (!fired) {
+                runCatching {
+                    vibrateWithAttributes(vib, VibrationEffect.createOneShot(durationMs.toLong(), VibrationEffect.DEFAULT_AMPLITUDE), attrMode)
+                }
+            }
             return fireNs
         }
         return tNs

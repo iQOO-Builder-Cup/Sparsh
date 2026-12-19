@@ -325,7 +325,7 @@ fun HeroCompactRadialGauge(
 
 /**
  * Semi-circular skin coupling arc gauge rendered inside the Sensory Exam hero header.
- * Visually maps the 0.45x - 0.98x emerald sweet spot against over-damped (< 0.45x) and free-air (> 0.98x).
+ * Visually maps the 0.45x - 1.35x emerald light-touch sweet spot against over-damped (< 0.45x) and loose (> 1.35x).
  */
 @Composable
 fun CouplingSweetSpotArcGauge(
@@ -334,7 +334,7 @@ fun CouplingSweetSpotArcGauge(
     modifier: Modifier = Modifier
 ) {
     val reducedMotion = rememberReducedMotion()
-    val normTarget = (couplingRatio / 1.2f).coerceIn(0f, 1f)
+    val normTarget = (couplingRatio / 1.5f).coerceIn(0f, 1f)
     val animNorm by animateFloatAsState(
         targetValue = normTarget,
         animationSpec = if (reducedMotion) tween(1) else MotionTokens.clinicalSpring(),
@@ -368,31 +368,31 @@ fun CouplingSweetSpotArcGauge(
                 val tl = Offset(cx - r, cy - r)
                 val arcSz = Size(r * 2f, r * 2f)
 
-                // Over-damped band: 0.0 -> 0.45 (0 -> 67.5 deg)
+                // Over-damped band: 0.0 -> 0.45 (0 -> 54 deg)
                 drawArc(
                     color = Color(0xFFFDA4AF).copy(alpha = 0.72f),
                     startAngle = 180f,
-                    sweepAngle = 67.5f,
+                    sweepAngle = 54f,
                     useCenter = false,
                     topLeft = tl,
                     size = arcSz,
                     style = Stroke(width = sw, cap = StrokeCap.Round)
                 )
-                // Optimal sweet spot: 0.45 -> 0.98 (67.5 -> 147 deg)
+                // Optimal light-touch sweet spot: 0.45 -> 1.35 (54 -> 162 deg)
                 drawArc(
                     color = Color(0xFF4ADE80).copy(alpha = 0.92f),
-                    startAngle = 247.5f,
-                    sweepAngle = 79.5f,
+                    startAngle = 234f,
+                    sweepAngle = 108f,
                     useCenter = false,
                     topLeft = tl,
                     size = arcSz,
                     style = Stroke(width = sw, cap = StrokeCap.Round)
                 )
-                // Free-air zone: 0.98 -> 1.20 (147 -> 180 deg)
+                // Loose / uncoupled zone: 1.35 -> 1.50 (162 -> 180 deg)
                 drawArc(
                     color = Color(0xFFFCD34D).copy(alpha = 0.78f),
-                    startAngle = 327f,
-                    sweepAngle = 33f,
+                    startAngle = 342f,
+                    sweepAngle = 18f,
                     useCenter = false,
                     topLeft = tl,
                     size = arcSz,
@@ -433,8 +433,8 @@ fun CouplingSweetSpotArcGauge(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text("0x pressed", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = Color(0xCCFFFFFF))
-            Text("0.45–0.98 ideal", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold), color = Color(0xFFD1FAE5))
-            Text("1.2x air", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = Color(0xCCFFFFFF))
+            Text("0.45–1.35 ideal", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold), color = Color(0xFFD1FAE5))
+            Text("1.5x loose", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = Color(0xCCFFFFFF))
         }
     }
 }

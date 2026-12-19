@@ -138,7 +138,8 @@ class Calibrator(
         targetFreqHz: Float,
         nowMs: Long,
         calibrationId: String = UUID.randomUUID().toString(),
-        sweepAmps: IntArray = ClinicalConstants.SWEEP_AMPS
+        sweepAmps: IntArray = ClinicalConstants.SWEEP_AMPS,
+        allowFlatActuator: Boolean = false
     ): Outcome<CalibrationProfile> {
         if (driver == LraDriverMode.UNSUPPORTED) {
             return Outcome.Unavailable("LRA_UNSUPPORTED")
@@ -235,7 +236,8 @@ class Calibrator(
             nowMs = nowMs,
             calibrationId = calibrationId,
             actuatorLatencyMs = latencyMs,
-            sweepAmps = sweepAmps
+            sweepAmps = sweepAmps,
+            allowFlatActuator = allowFlatActuator
         )
     }
 
@@ -253,7 +255,8 @@ class Calibrator(
         nowMs: Long,
         calibrationId: String = UUID.randomUUID().toString(),
         actuatorLatencyMs: Float = 0f,
-        sweepAmps: IntArray = ClinicalConstants.SWEEP_AMPS
+        sweepAmps: IntArray = ClinicalConstants.SWEEP_AMPS,
+        allowFlatActuator: Boolean = false
     ): Outcome<CalibrationProfile> {
         if (driver == LraDriverMode.UNSUPPORTED) return Outcome.Unavailable("LRA_UNSUPPORTED")
         if (!fsHz.isFinite() || fsHz < 100f) return Outcome.Unavailable("CAL_LOW_IMU_RATE")
@@ -292,7 +295,8 @@ class Calibrator(
             1.0
         }
         val dynamicRangeDb = (20.0 * log10(max(drRatio, 1.0))).toFloat()
-        if (deadzoneIdx < 7 && drRatio < ClinicalConstants.MIN_DYNAMIC_RANGE_RATIO) {
+        val isFlatActuator = deadzoneIdx < 7 && drRatio < ClinicalConstants.MIN_DYNAMIC_RANGE_RATIO
+        if (isFlatActuator && !allowFlatActuator) {
             return Outcome.Unavailable(
                 "CAL_FLAT_ACTUATOR",
                 "Measured dynamic range ratio $drRatio < ${ClinicalConstants.MIN_DYNAMIC_RANGE_RATIO}"
@@ -304,6 +308,9 @@ class Calibrator(
         if (fitR2 < 0.90f) warnings = warnings or ClinicalConstants.WARN_LOW_LINEARITY
         if (drRatio < ClinicalConstants.OPTIMAL_DYNAMIC_RANGE_RATIO) {
             warnings = warnings or ClinicalConstants.WARN_COMPRESSED_RANGE
+        }
+        if (isFlatActuator) {
+            warnings = warnings or ClinicalConstants.WARN_FLAT_ACTUATOR
         }
         if ((fsHz * 0.5f - fStarHz) < 15f || fStarHz < 28f) {
             warnings = warnings or ClinicalConstants.WARN_ALIAS_EDGE

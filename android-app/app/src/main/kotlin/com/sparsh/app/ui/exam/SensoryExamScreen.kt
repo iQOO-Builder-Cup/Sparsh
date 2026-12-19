@@ -240,7 +240,7 @@ fun SensoryExamScreen(
                                 cornerRadius = 14.dp,
                                 pulseOrigin = Offset(0.56f, 0.72f),
                                 pulseColor = Color(0xFF10B981),
-                                overlayBadge = "0.45× – 0.98× Sweet Spot"
+                                overlayBadge = "0.45× – 1.35× Sweet Spot"
                             )
                         }
                         InteractivePostureDiagram(site = session.site, posture = session.posture)
@@ -248,7 +248,7 @@ fun SensoryExamScreen(
                             text = if (session.posture == ExamPosture.FLOOR_REST_HOME) {
                                 "Rest the foot flat on the floor. Gently touch the bottom corner of the phone against the side/pad of the ${if (session.site == ExamSite.HALLUX_LEFT) "left" else "right"} big toe without pressing hard."
                             } else {
-                                "Rest one corner of the phone lightly on the skin (45%–98% transmission ratio). Avoid squeezing or lifting in air."
+                                "Rest one corner of the phone lightly on the skin (45%–135% light-touch window). Avoid squeezing hard."
                             },
                             style = MaterialTheme.typography.bodyLarge,
                             color = c.textSecondary

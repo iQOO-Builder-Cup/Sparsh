@@ -26,7 +26,8 @@ class SensoryExamSession(
     val site: ExamSite,
     seed: Long,
     private val guard: ContactGuard = ContactGuard(),
-    val posture: ExamPosture = if (site == ExamSite.FINGERTIP_DEMO) ExamPosture.CORNER_TOUCH_DEMO else ExamPosture.FLOOR_REST_HOME
+    val posture: ExamPosture = if (site == ExamSite.FINGERTIP_DEMO) ExamPosture.CORNER_TOUCH_DEMO else ExamPosture.FLOOR_REST_HOME,
+    private val rejectOnFreeAir: Boolean = true
 ) {
     val cfg: QuestPlusConfig = if (site == ExamSite.FINGERTIP_DEMO) {
         QuestPlusConfig.fingertipDemo()
@@ -80,6 +81,11 @@ class SensoryExamSession(
         pendingRatio = features.ratio
 
         if (state == ContactState.OPTIMAL_LIGHT_TOUCH) {
+            consecutiveFreeAir = 0
+            freeAirWarningActive = false
+            return true
+        }
+        if (state == ContactState.FREE_AIR_NO_CONTACT && !rejectOnFreeAir) {
             consecutiveFreeAir = 0
             freeAirWarningActive = false
             return true
