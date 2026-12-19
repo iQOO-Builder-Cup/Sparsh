@@ -138,13 +138,15 @@ object CaptureArtifacts {
         val overlayFile = File(dir, "overlay.png")
 
         val outSide = VisionConstants.ROI_ARTIFACT_PX
-        val roiBmp = Bitmap.createBitmap(outSide, outSide, Bitmap.Config.ARGB_8888)
-        val sideBySide = Bitmap.createBitmap(outSide * 2, outSide, Bitmap.Config.ARGB_8888)
+        val roiPixels = IntArray(outSide * outSide)
+        val sidePixels = IntArray(outSide * 2 * outSide)
 
         for (y in 0 until outSide) {
             val sy = (y * roiSide) / outSide
             val gy = (y * 180) / outSide
             val my = (y * 160) / outSide
+            val roiRow = y * outSide
+            val sideRow = y * outSide * 2
             for (x in 0 until outSide) {
                 val sx = (x * roiSide) / outSide
                 val gx = (x * 180) / outSide
@@ -154,8 +156,8 @@ object CaptureArtifacts {
                 val g = (roiRgb[base + 1].coerceIn(0f, 1f) * 255f).toInt()
                 val b = (roiRgb[base + 2].coerceIn(0f, 1f) * 255f).toInt()
                 val px = Color.rgb(r, g, b)
-                roiBmp.setPixel(x, y, px)
-                sideBySide.setPixel(x, y, px)
+                roiPixels[roiRow + x] = px
+                sidePixels[sideRow + x] = px
 
                 // Overlay pixel on right half
                 val d = perfusion.gridDelta180[gy * 180 + gx]
@@ -175,9 +177,12 @@ object CaptureArtifacts {
                     og = (og * 0.5f + 211 * 0.5f).toInt()
                     ob = (ob * 0.5f + 238 * 0.5f).toInt()
                 }
-                sideBySide.setPixel(outSide + x, y, Color.rgb(or, og, ob))
+                sidePixels[sideRow + outSide + x] = Color.rgb(or, og, ob)
             }
         }
+
+        val roiBmp = Bitmap.createBitmap(roiPixels, outSide, outSide, Bitmap.Config.ARGB_8888)
+        val sideBySide = Bitmap.createBitmap(sidePixels, outSide * 2, outSide, Bitmap.Config.ARGB_8888)
 
         FileOutputStream(roiFile).use { roiBmp.compress(Bitmap.CompressFormat.PNG, 95, it) }
         FileOutputStream(overlayFile).use { sideBySide.compress(Bitmap.CompressFormat.PNG, 95, it) }

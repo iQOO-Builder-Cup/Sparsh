@@ -23,6 +23,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.ln
 import kotlin.math.max
@@ -67,14 +68,18 @@ class PlantarCameraController(
     private var closedDeferred: CompletableDeferred<Unit>? = null
 
     @Volatile private var linearTonemapSupported = false
+    @Volatile private var sensorOrientationDeg = 90
     @Volatile private var aeAwbLocked = false
     @Volatile private var torchEnabled = false
     @Volatile private var consecutiveGoodFrames = 0
     @Volatile private var latestCenterPatchIndex: Float = 0.44f
     @Volatile private var pendingBurst: CompletableDeferred<FlashPairCapture>? = null
+    @Volatile private var grabSingleFrame: CompletableDeferred<FloatArray>? = null
     @Volatile private var burstOffFrame: Pair<Long, FloatArray>? = null
     @Volatile private var burstOnFrame: Pair<Long, FloatArray>? = null
     @Volatile private var lastFlashState: Int = CaptureResult.FLASH_STATE_READY
+    private val pendingFrameByTimestamp = ConcurrentHashMap<Long, Pair<Long, FloatArray>>()
+    private val frameTagByTimestamp = ConcurrentHashMap<Long, String>()
 
     fun latestBaselineIndex(): Float = latestCenterPatchIndex
 
@@ -86,6 +91,7 @@ class PlantarCameraController(
         val backId = findBackCamera() ?: return Outcome.Unavailable("CAMERA_OPEN_FAILED")
         cameraId = backId
         val chars = cameraManager.getCameraCharacteristics(backId)
+        sensorOrientationDeg = chars.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
         val tonemaps = chars.get(CameraCharacteristics.TONEMAP_AVAILABLE_TONE_MAP_MODES) ?: IntArray(0)
         linearTonemapSupported = tonemaps.contains(CameraCharacteristics.TONEMAP_MODE_CONTRAST_CURVE)
 
@@ -195,7 +201,11 @@ class PlantarCameraController(
         }
     }
 
-    /** Submits [flash off, torch, torch] burst with <= 60ms gap check; falls back to single frame if needed. */
+    /**
+     * Submits [flash off, torch, torch] burst matched by CaptureRequest tag + SENSOR_TIMESTAMP
+     * (reliable even on HALs that omit FLASH_STATE_FIRED for FLASH_MODE_TORCH).
+     * Falls back to a single live preview frame if the burst is rejected or times out.
+     */
     suspend fun captureFlashPair(): Outcome<FlashPairCapture> {
         val cam = cameraDevice ?: return Outcome.Unavailable("CAMERA_OPEN_FAILED")
         val sess = captureSession ?: return Outcome.Unavailable("CAMERA_OPEN_FAILED")
@@ -203,72 +213,162 @@ class PlantarCameraController(
         val h = camHandler ?: return Outcome.Unavailable("CAMERA_OPEN_FAILED")
 
         aeAwbLocked = true
-        for (attempt in 1..2) {
+        var lastError = ""
+        val useLinearAttempts = if (linearTonemapSupported) listOf(true, false) else listOf(false)
+
+        for (useLinear in useLinearAttempts) {
             burstOffFrame = null
             burstOnFrame = null
+            pendingFrameByTimestamp.clear()
+            frameTagByTimestamp.clear()
             val def = CompletableDeferred<FlashPairCapture>()
             pendingBurst = def
 
+            val burstCallback = object : CameraCaptureSession.CaptureCallback() {
+                override fun onCaptureCompleted(
+                    session: CameraCaptureSession,
+                    request: CaptureRequest,
+                    result: TotalCaptureResult
+                ) {
+                    val ts = result.get(CaptureResult.SENSOR_TIMESTAMP) ?: return
+                    val fState = result.get(CaptureResult.FLASH_STATE) ?: CaptureResult.FLASH_STATE_READY
+                    lastFlashState = fState
+                    val tag = (request.tag as? String)
+                        ?: if (fState == CaptureResult.FLASH_STATE_FIRED) "ON" else "OFF"
+                    frameTagByTimestamp[ts] = tag
+                    tryResolveBurst(ts, tag, def)
+                }
+            }
+
             try {
-                val linearCurve = if (linearTonemapSupported) {
+                val linearCurve = if (useLinear) {
                     val lin = floatArrayOf(0f, 0f, 1f, 1f)
                     TonemapCurve(lin, lin, lin)
                 } else null
 
-                fun req(flashOn: Boolean): CaptureRequest = cam.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
-                    addTarget(ir.surface)
-                    set(CaptureRequest.CONTROL_AE_LOCK, true)
-                    set(CaptureRequest.CONTROL_AWB_LOCK, true)
-                    set(CaptureRequest.FLASH_MODE, if (flashOn) CaptureRequest.FLASH_MODE_TORCH else CaptureRequest.FLASH_MODE_OFF)
-                    if (linearCurve != null) {
-                        set(CaptureRequest.TONEMAP_MODE, CaptureRequest.TONEMAP_MODE_CONTRAST_CURVE)
-                        set(CaptureRequest.TONEMAP_CURVE, linearCurve)
-                    }
-                }.build()
+                fun req(flashOn: Boolean, tag: String): CaptureRequest =
+                    cam.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
+                        addTarget(ir.surface)
+                        setTag(tag)
+                        set(CaptureRequest.CONTROL_AE_LOCK, true)
+                        set(CaptureRequest.CONTROL_AWB_LOCK, true)
+                        set(
+                            CaptureRequest.FLASH_MODE,
+                            if (flashOn) CaptureRequest.FLASH_MODE_TORCH else CaptureRequest.FLASH_MODE_OFF
+                        )
+                        if (linearCurve != null) {
+                            set(CaptureRequest.TONEMAP_MODE, CaptureRequest.TONEMAP_MODE_CONTRAST_CURVE)
+                            set(CaptureRequest.TONEMAP_CURVE, linearCurve)
+                        }
+                    }.build()
 
-                sess.captureBurst(listOf(req(false), req(true), req(true)), resultCallback, h)
+                sess.captureBurst(
+                    listOf(req(false, "OFF"), req(true, "ON"), req(true, "ON")),
+                    burstCallback,
+                    h
+                )
             } catch (t: Throwable) {
+                lastError = t.message.orEmpty()
                 pendingBurst = null
-                return Outcome.Unavailable("FLASH_PAIR_FAILED", t.message.orEmpty())
+                continue
             }
 
-            val pair = withTimeoutOrNull(1200L) { def.await() }
+            val pair = withTimeoutOrNull(1400L) { def.await() }
             pendingBurst = null
-            if (pair != null && pair.flashAmbientSubtracted) {
+            if (pair != null) {
+                applyPreviewRequest()
                 return Outcome.Ok(pair)
             }
-            if (attempt == 2 && pair != null) {
-                telemetry.update { it.copy(lastEventCode = "FLASH_PAIR_FAILED") }
-                return Outcome.Ok(pair)
+            // If we got at least one burst frame (e.g., ON or OFF arrived without its partner), use it.
+            val partial = burstOnFrame ?: burstOffFrame
+            if (partial != null) {
+                applyPreviewRequest()
+                telemetry.update { it.copy(lastEventCode = "FLASH_PAIR_SINGLE_FALLBACK") }
+                return Outcome.Ok(
+                    FlashPairCapture(
+                        flashOnRgb = partial.second,
+                        flashOffRgb = null,
+                        side = 180,
+                        flashAmbientSubtracted = false,
+                        isLinearTonemap = useLinear
+                    )
+                )
             }
         }
+
+        // Final fallback: capture a single frame straight from the live preview stream.
+        applyPreviewRequest()
+        val singleDef = CompletableDeferred<FloatArray>()
+        grabSingleFrame = singleDef
+        val liveRgb = withTimeoutOrNull(1200L) { singleDef.await() }
+        grabSingleFrame = null
+        if (liveRgb != null) {
+            telemetry.update { it.copy(lastEventCode = "FLASH_PAIR_PREVIEW_FALLBACK") }
+            return Outcome.Ok(
+                FlashPairCapture(
+                    flashOnRgb = liveRgb,
+                    flashOffRgb = null,
+                    side = 180,
+                    flashAmbientSubtracted = false,
+                    isLinearTonemap = false
+                )
+            )
+        }
+
         telemetry.update { it.copy(lastEventCode = "FLASH_PAIR_FAILED") }
-        return Outcome.Unavailable("FLASH_PAIR_FAILED")
+        return Outcome.Unavailable("FLASH_PAIR_FAILED", lastError)
+    }
+
+    private fun tryResolveBurst(
+        ts: Long,
+        tag: String,
+        burst: CompletableDeferred<FlashPairCapture>
+    ) {
+        if (burst.isCompleted) return
+        val frame = pendingFrameByTimestamp[ts] ?: return
+        if (tag == "ON") {
+            if (burstOnFrame == null) burstOnFrame = frame
+        } else {
+            burstOffFrame = frame
+        }
+        val off = burstOffFrame
+        val on = burstOnFrame
+        if (off != null && on != null) {
+            val gapMs = kotlin.math.abs(on.first - off.first) / 1_000_000L
+            burst.complete(
+                FlashPairCapture(
+                    flashOnRgb = on.second,
+                    flashOffRgb = if (gapMs <= VisionConstants.PAIR_MAX_GAP_MS) off.second else null,
+                    side = 180,
+                    flashAmbientSubtracted = gapMs <= VisionConstants.PAIR_MAX_GAP_MS,
+                    isLinearTonemap = linearTonemapSupported
+                )
+            )
+        }
     }
 
     private fun handleAnalysisFrame(img: Image) {
         if (closed.get()) return
+        val single = grabSingleFrame
+        if (single != null && !single.isCompleted) {
+            single.complete(extractSquareRoiRgb(img, 180))
+            return
+        }
         val burst = pendingBurst
         if (burst != null && !burst.isCompleted) {
+            val ts = img.timestamp
             val rgb = extractSquareRoiRgb(img, 180)
-            if (lastFlashState == CaptureResult.FLASH_STATE_FIRED) {
-                if (burstOnFrame == null) burstOnFrame = img.timestamp to rgb
+            pendingFrameByTimestamp[ts] = ts to rgb
+            val tag = frameTagByTimestamp[ts]
+            if (tag != null) {
+                tryResolveBurst(ts, tag, burst)
             } else {
-                burstOffFrame = img.timestamp to rgb
-            }
-            val off = burstOffFrame
-            val on = burstOnFrame
-            if (off != null && on != null) {
-                val gapMs = kotlin.math.abs(on.first - off.first) / 1_000_000L
-                burst.complete(
-                    FlashPairCapture(
-                        flashOnRgb = on.second,
-                        flashOffRgb = if (gapMs <= VisionConstants.PAIR_MAX_GAP_MS) off.second else null,
-                        side = 180,
-                        flashAmbientSubtracted = gapMs <= VisionConstants.PAIR_MAX_GAP_MS,
-                        isLinearTonemap = linearTonemapSupported
-                    )
-                )
+                // Keep a fallback reference even if onCaptureCompleted arrives later or omits timestamp match.
+                if (lastFlashState == CaptureResult.FLASH_STATE_FIRED) {
+                    if (burstOnFrame == null) burstOnFrame = ts to rgb
+                } else {
+                    burstOffFrame = ts to rgb
+                }
             }
             return
         }
@@ -343,10 +443,17 @@ class PlantarCameraController(
         val x0 = (img.width - roi) / 2
         val y0 = (img.height - roi) / 2
         val out = FloatArray(outSide * outSide * 3)
+        val rot = ((sensorOrientationDeg % 360) + 360) % 360
         for (oy in 0 until outSide) {
-            val py = y0 + (oy * roi) / outSide
             for (ox in 0 until outSide) {
-                val px = x0 + (ox * roi) / outSide
+                val (sx, sy) = when (rot) {
+                    90 -> oy to (outSide - 1 - ox)
+                    180 -> (outSide - 1 - ox) to (outSide - 1 - oy)
+                    270 -> (outSide - 1 - oy) to ox
+                    else -> ox to oy
+                }
+                val px = x0 + (sx * roi) / outSide
+                val py = y0 + (sy * roi) / outSide
                 val yy = (y.buffer.get(py * y.rowStride + px * y.pixelStride).toInt() and 0xFF).toFloat()
                 val ci = (py / 2) * u.rowStride + (px / 2) * u.pixelStride
                 val cb = (u.buffer.get(ci).toInt() and 0xFF) - 128f

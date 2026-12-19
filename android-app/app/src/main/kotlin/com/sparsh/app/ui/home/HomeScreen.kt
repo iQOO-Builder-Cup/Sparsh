@@ -1,5 +1,6 @@
 package com.sparsh.app.ui.home
 
+import android.graphics.BitmapFactory
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -9,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -66,7 +68,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -553,6 +557,9 @@ fun HomeScreen(
             // Plantar Vision & Adreno GLES 3.2 Relative Perfusion Scan (branch preview)
             HairlineSheet(modifier = Modifier.staggeredEntrance(2)) {
                 val pv = session.plantarVision
+                val pvThumb = remember(pv?.roiImageUri) {
+                    pv?.roiImageUri?.let { runCatching { BitmapFactory.decodeFile(it) }.getOrNull() }
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -562,17 +569,26 @@ fun HomeScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(48.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(c.accentSoft),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.PhotoCamera,
-                            contentDescription = null,
-                            tint = c.accent,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        if (pvThumb != null) {
+                            Image(
+                                bitmap = pvThumb.asImageBitmap(),
+                                contentDescription = "Latest plantar scan thumbnail",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Outlined.PhotoCamera,
+                                contentDescription = null,
+                                tint = c.accent,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
@@ -582,7 +598,7 @@ fun HomeScreen(
                         )
                         Text(
                             text = if (pv != null) {
-                                "${pv.mode} · Δ ${"%.2f".format(Locale.US, pv.maxRelativePerfusionDelta)} (${pv.peakZoneName}) · Lesions: ${pv.lesionCount} · ${pv.activeDelegate.name}"
+                                "${pv.mode} · Δ ${"%.2f".format(Locale.US, pv.maxRelativePerfusionDelta)} (${pv.peakZoneName}) · ${if (pv.flashAmbientSubtracted) "Flash pair" else "Single frame"}"
                             } else {
                                 "Camera2 + GLES 3.2 relative perfusion · Offline preview"
                             },

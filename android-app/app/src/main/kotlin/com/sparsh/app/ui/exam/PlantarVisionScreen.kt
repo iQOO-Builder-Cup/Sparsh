@@ -2,10 +2,13 @@ package com.sparsh.app.ui.exam
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.opengl.GLSurfaceView
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -13,11 +16,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -36,10 +43,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -110,6 +120,13 @@ fun PlantarVisionScreen(
     var capturing by remember { mutableStateOf(false) }
     var barrierActive by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf(ctx.getString(R.string.plantar_align)) }
+    var captureError by remember { mutableStateOf<String?>(null) }
+    var capturedResult by remember { mutableStateOf<PlantarVisionResult?>(null) }
+    var showOverlayInReview by remember { mutableStateOf(true) }
+
+    BackHandler(enabled = capturedResult != null && !capturing) {
+        capturedResult = null
+    }
 
     val renderer = remember { PerfusionRenderer(ctx, container.telemetry) }
     val camController = remember { PlantarCameraController(ctx, container.telemetry) }
@@ -203,10 +220,14 @@ fun PlantarVisionScreen(
             onOpenHud = onOpenHud,
             onBack = {
                 if (!capturing) {
-                    scope.launch {
-                        barrierActive = true
-                        container.lifecycle.closeCameraAndVision()
-                        onBack()
+                    if (capturedResult != null) {
+                        capturedResult = null
+                    } else {
+                        scope.launch {
+                            barrierActive = true
+                            container.lifecycle.closeCameraAndVision()
+                            onBack()
+                        }
                     }
                 }
             }
@@ -246,6 +267,9 @@ fun PlantarVisionScreen(
             return
         }
 
+        // Wrap preview + controls in a Box so Capture Review overlays without destroying the GL/Camera2 surface.
+        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+        Column(modifier = Modifier.fillMaxSize()) {
         // Camera + GLES 3.2 preview box
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             AndroidView(
@@ -372,9 +396,23 @@ fun PlantarVisionScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(c.surface)
+                .navigationBarsPadding()
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            if (captureError != null) {
+                Text(
+                    text = captureError.orEmpty(),
+                    fontSize = 12.sp,
+                    color = c.coral,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(c.coralSoft, RoundedCornerShape(10.dp))
+                        .border(1.dp, c.coral.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                )
+            }
             val footLbl = stringResource(R.string.mode_foot_scan)
             val palmLbl = stringResource(R.string.mode_palm_demo)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -456,63 +494,81 @@ fun PlantarVisionScreen(
                 Button(
                     onClick = {
                         if (capturing) return@Button
+                        captureError = null
                         capturing = true
                         scope.launch {
-                            val pairRes = camController.captureFlashPair()
-                            val result: PlantarVisionResult? = if (pairRes is Outcome.Ok) {
-                                val pair = pairRes.value
-                                val perfusion = withContext(Dispatchers.Default) {
-                                    PerfusionPairAnalyzer.analyze(
-                                        flashOnLinear = pair.flashOnRgb,
-                                        flashOffLinear = pair.flashOffRgb,
-                                        side = pair.side,
-                                        isLeftFoot = false,
-                                        isLinearInput = pair.isLinearTonemap
-                                    )
-                                }
-                                val seg = segmenter
-                                val detections = if (seg != null && mode == "FOOT") {
-                                    val rgb640 = withContext(Dispatchers.Default) {
-                                        upsample180To640(pair.flashOnRgb)
-                                    }
-                                    val coinPx = if (coinRingEnabled) coinRingDiameterFrac * 640f else null
-                                    val segDef = CompletableDeferred<com.sparsh.dsp.LesionDetections?>()
-                                    container.mlExecutor.execute {
-                                        segDef.complete(seg.segment(rgb640, isLeftFoot = false, coinRingDiameterPx640 = coinPx))
-                                    }
-                                    segDef.await()
-                                } else null
+                            try {
+                                val pairRes = camController.captureFlashPair()
+                                when (pairRes) {
+                                    is Outcome.Ok -> {
+                                        val pair = pairRes.value
+                                        val perfusion = withContext(Dispatchers.Default) {
+                                            PerfusionPairAnalyzer.analyze(
+                                                flashOnLinear = pair.flashOnRgb,
+                                                flashOffLinear = pair.flashOffRgb,
+                                                side = pair.side,
+                                                isLeftFoot = false,
+                                                isLinearInput = pair.isLinearTonemap
+                                            )
+                                        }
+                                        val seg = segmenter
+                                        val detections = if (seg != null && mode == "FOOT") {
+                                            val rgb640 = withContext(Dispatchers.Default) {
+                                                upsample180To640(pair.flashOnRgb)
+                                            }
+                                            val coinPx = if (coinRingEnabled) coinRingDiameterFrac * 640f else null
+                                            val segDef = CompletableDeferred<com.sparsh.dsp.LesionDetections?>()
+                                            container.mlExecutor.execute {
+                                                segDef.complete(seg.segment(rgb640, isLeftFoot = false, coinRingDiameterPx640 = coinPx))
+                                            }
+                                            segDef.await()
+                                        } else null
 
-                                val (roiPath, overlayPath) = withContext(Dispatchers.IO) {
-                                    CaptureArtifacts.save(
-                                        filesDir = ctx.filesDir,
-                                        sessionId = container.session.value.activeReportId ?: "plantar_${System.currentTimeMillis()}",
-                                        roiRgb = pair.flashOnRgb,
-                                        roiSide = pair.side,
-                                        perfusion = perfusion,
-                                        detections = detections
-                                    )
+                                        val (roiPath, overlayPath) = withContext(Dispatchers.IO) {
+                                            CaptureArtifacts.save(
+                                                filesDir = ctx.filesDir,
+                                                sessionId = container.session.value.activeReportId ?: "plantar_${System.currentTimeMillis()}",
+                                                roiRgb = pair.flashOnRgb,
+                                                roiSide = pair.side,
+                                                perfusion = perfusion,
+                                                detections = detections
+                                            )
+                                        }
+                                        val result = PlantarVisionResult(
+                                            mode = mode,
+                                            flashAmbientSubtracted = pair.flashAmbientSubtracted,
+                                            baselinePerfusionIndex = perfusion.baselinePerfusionIndex,
+                                            maxRelativePerfusionDelta = perfusion.maxRelativePerfusionDelta,
+                                            peakZoneName = perfusion.peakZoneName,
+                                            lesionCount = detections?.lesionCount ?: 0,
+                                            maxLesionConfidence = detections?.maxLesionConfidence ?: 0f,
+                                            lesionAreaPct = detections?.lesionAreaPct ?: 0f,
+                                            coinCalibratedAreaCm2 = if (coinRingEnabled) detections?.coinCalibratedAreaCm2 else null,
+                                            activeDelegate = seg?.activeDelegate ?: MlDelegate.NONE,
+                                            inferenceMs = seg?.lastInferenceMs ?: 0f,
+                                            roiImageUri = roiPath,
+                                            overlayImageUri = overlayPath
+                                        )
+                                        showOverlayInReview = true
+                                        capturedResult = result
+                                        statusText = if (pair.flashAmbientSubtracted) {
+                                            "Captured (Flash-On − Flash-Off pair)"
+                                        } else {
+                                            "Captured (single-frame fallback)"
+                                        }
+                                    }
+                                    is Outcome.Unavailable -> {
+                                        captureError = "Capture failed (${pairRes.code}${if (pairRes.detail.isNotBlank()) ": ${pairRes.detail}" else ""}). Hold steady and retry."
+                                    }
+                                    is Outcome.Retry -> {
+                                        captureError = "Capture busy (${pairRes.code}). Hold steady and try again."
+                                    }
                                 }
-                                PlantarVisionResult(
-                                    mode = mode,
-                                    flashAmbientSubtracted = pair.flashAmbientSubtracted,
-                                    baselinePerfusionIndex = perfusion.baselinePerfusionIndex,
-                                    maxRelativePerfusionDelta = perfusion.maxRelativePerfusionDelta,
-                                    peakZoneName = perfusion.peakZoneName,
-                                    lesionCount = detections?.lesionCount ?: 0,
-                                    maxLesionConfidence = detections?.maxLesionConfidence ?: 0f,
-                                    lesionAreaPct = detections?.lesionAreaPct ?: 0f,
-                                    coinCalibratedAreaCm2 = if (coinRingEnabled) detections?.coinCalibratedAreaCm2 else null,
-                                    activeDelegate = seg?.activeDelegate ?: MlDelegate.NONE,
-                                    inferenceMs = seg?.lastInferenceMs ?: 0f,
-                                    roiImageUri = roiPath,
-                                    overlayImageUri = overlayPath
-                                )
-                            } else null
-
-                            barrierActive = true
-                            container.lifecycle.closeCameraAndVision()
-                            onComplete(result)
+                            } catch (t: Throwable) {
+                                captureError = "Capture error: ${t.message ?: t::class.java.simpleName}"
+                            } finally {
+                                capturing = false
+                            }
                         }
                     },
                     enabled = !capturing,
@@ -526,6 +582,173 @@ fun PlantarVisionScreen(
                 }
             }
         }
+        }
+
+        val review = capturedResult
+        if (review != null) {
+            PlantarCaptureReviewOverlay(
+                result = review,
+                showOverlay = showOverlayInReview,
+                onToggleOverlay = { showOverlayInReview = it },
+                onRetake = { capturedResult = null },
+                onSaveAndFinish = {
+                    scope.launch {
+                        barrierActive = true
+                        container.lifecycle.closeCameraAndVision()
+                        onComplete(review)
+                    }
+                }
+            )
+        }
+        }
+    }
+}
+
+@Composable
+private fun PlantarCaptureReviewOverlay(
+    result: PlantarVisionResult,
+    showOverlay: Boolean,
+    onToggleOverlay: (Boolean) -> Unit,
+    onRetake: () -> Unit,
+    onSaveAndFinish: () -> Unit
+) {
+    val c = LocalSparshColors.current
+    val displayPath = if (showOverlay) result.overlayImageUri else result.roiImageUri
+    val bmp = remember(displayPath) { BitmapFactory.decodeFile(displayPath) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(c.bg)
+            .navigationBarsPadding()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = { onToggleOverlay(true) },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(if (showOverlay) "✓ Side-by-Side Map" else "Side-by-Side Map", fontSize = 12.sp)
+                }
+                OutlinedButton(
+                    onClick = { onToggleOverlay(false) },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(if (!showOverlay) "✓ Raw Sole ROI" else "Raw Sole ROI", fontSize = 12.sp)
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (showOverlay) Modifier.aspectRatio(2f) else Modifier.aspectRatio(1f))
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.Black)
+                    .border(1.dp, c.border, RoundedCornerShape(16.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (bmp != null) {
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = "Captured sole perfusion preview",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Text("Saved image could not be decoded", color = Color.White, fontSize = 13.sp)
+                }
+            }
+
+            Text(
+                text = if (showOverlay) {
+                    "Left: Raw Sole ROI · Right: Relative Perfusion Δ Map (red = higher Δ, blue = lower Δ vs. baseline)"
+                } else {
+                    "Cropped upright 512×512 sole ROI stored locally on device"
+                },
+                fontSize = 12.sp,
+                color = c.textSecondary
+            )
+
+            Text(
+                text = stringResource(R.string.perfusion_label),
+                fontSize = 11.sp,
+                color = c.amber,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(c.amberSoft, RoundedCornerShape(10.dp))
+                    .border(1.dp, c.amber.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+            )
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(c.surface, RoundedCornerShape(16.dp))
+                    .border(1.dp, c.border, RoundedCornerShape(16.dp))
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ReviewMetricRow("Mode", if (result.mode == "PALM_DEMO") "Palm Blanching Demo" else "Foot Scan")
+                ReviewMetricRow(
+                    "Ambient Subtraction",
+                    if (result.flashAmbientSubtracted) "Flash-On − Flash-Off pair" else "Single-frame fallback"
+                )
+                ReviewMetricRow("Baseline Index", "%.3f".format(Locale.US, result.baselinePerfusionIndex))
+                ReviewMetricRow("Max Relative Δ", "%.3f".format(Locale.US, result.maxRelativePerfusionDelta))
+                ReviewMetricRow("Peak Zone", result.peakZoneName)
+                ReviewMetricRow(
+                    "Suspected Lesions",
+                    if (result.activeDelegate == MlDelegate.NONE) {
+                        "Not run (YOLO model not bundled)"
+                    } else {
+                        "${result.lesionCount} (${"%.2f".format(Locale.US, result.lesionAreaPct)}%)"
+                    }
+                )
+                result.coinCalibratedAreaCm2?.let { area ->
+                    ReviewMetricRow("Coin-Calibrated Area", "%.2f cm²".format(Locale.US, area))
+                }
+                ReviewMetricRow(
+                    "Delegate / Latency",
+                    if (result.activeDelegate == MlDelegate.NONE) "Optical DSP only" else "${result.activeDelegate.name} · ${"%.1f".format(Locale.US, result.inferenceMs)} ms"
+                )
+            }
+        }
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(
+                onClick = onRetake,
+                modifier = Modifier.weight(1f).height(54.dp)
+            ) {
+                Text("Retake Scan")
+            }
+            Button(
+                onClick = onSaveAndFinish,
+                modifier = Modifier.weight(1.4f).height(54.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = c.emerald, contentColor = Color.White)
+            ) {
+                Text("Save & Return Home", fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReviewMetricRow(label: String, value: String) {
+    val c = LocalSparshColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, fontSize = 12.5.sp, color = c.textSecondary)
+        Text(value, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = c.textPrimary)
     }
 }
 
