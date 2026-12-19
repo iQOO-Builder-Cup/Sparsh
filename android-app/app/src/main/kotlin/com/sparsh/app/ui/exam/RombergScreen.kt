@@ -39,11 +39,11 @@ import com.sparsh.app.ui.common.ClinicalSecondaryButton
 import com.sparsh.app.ui.common.SectionKicker
 import com.sparsh.app.ui.common.SparshCard
 import com.sparsh.app.ui.common.SparshProgressBar
+import com.sparsh.app.ui.components.EditorialTopBar
 import com.sparsh.app.ui.components.HeroCompactRadialGauge
-import com.sparsh.app.ui.components.HeroTopActionRow
+import com.sparsh.app.ui.components.ObsidianInstrumentCard
 import com.sparsh.app.ui.components.PosturalBandDonutChart
 import com.sparsh.app.ui.components.ScreeningStepHeaderRail
-import com.sparsh.app.ui.components.SparshCurvedHeroHeader
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.model.Outcome
 import com.sparsh.dsp.model.RombergResult
@@ -117,39 +117,39 @@ fun RombergScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(c.bg)
-            .verticalScroll(rememberScrollState())
     ) {
-        SparshCurvedHeroHeader(bottomCornerRadius = 30.dp) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                HeroTopActionRow(
-                    title = stringResource(R.string.romberg_title),
-                    subtitle = "${ui.segment} · ${ui.phase}",
-                    lang = lang,
-                    onOpenHud = onOpenHud,
-                    onBack = onBack,
-                    showOfflineBadge = true
-                )
-                ScreeningStepHeaderRail(activeStep = 3)
-                HeroCompactRadialGauge(
-                    valueText = gaugeValue as String,
-                    unitText = gaugeUnit as String,
-                    badgeText = gaugeBadge as String,
-                    progress = gaugeFrac as Float,
-                    arcColor = gaugeColor as Color,
-                    size = 136.dp
-                )
-            }
-        }
-
+        EditorialTopBar(
+            title = stringResource(R.string.romberg_title),
+            subtitle = "${ui.segment} · ${ui.phase}",
+            lang = lang,
+            onOpenHud = onOpenHud,
+            onBack = onBack,
+            showDivider = true
+        )
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            ObsidianInstrumentCard(cornerRadius = 22.dp) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    ScreeningStepHeaderRail(activeStep = 3)
+                    HeroCompactRadialGauge(
+                        valueText = gaugeValue as String,
+                        unitText = gaugeUnit as String,
+                        badgeText = gaugeBadge as String,
+                        progress = gaugeFrac as Float,
+                        arcColor = gaugeColor as Color,
+                        size = 128.dp
+                    )
+                }
+            }
             SparshCard(elevationDp = 2.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(

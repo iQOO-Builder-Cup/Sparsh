@@ -100,15 +100,15 @@ fun TelemetryHudSheet(
                         )
                         SparshStatusPill(
                             label = "0 B Egress",
-                            fgColor = Color(0xFF064E3B),
-                            bgColor = Color(0xFFD1FAE5),
+                            fgColor = Color(0xFF6EE7B7),
+                            bgColor = Color(0x206EE7B7),
                             showDot = true
                         )
                     }
                     Text(
                         text = "Live Silicon, Memory Barrier & Zero-Egress Proof",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFFD9E8FF)
+                        color = Color(0xFFC2CEE0)
                     )
                 }
             }

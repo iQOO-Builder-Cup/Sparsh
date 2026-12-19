@@ -35,11 +35,11 @@ import com.sparsh.app.ui.common.SparshCard
 import com.sparsh.app.ui.common.SparshProgressBar
 import com.sparsh.app.ui.components.CalibrationCurveChart
 import com.sparsh.app.ui.components.CalibrationSweepDial
+import com.sparsh.app.ui.components.EditorialTopBar
 import com.sparsh.app.ui.components.HeroKpiCell
 import com.sparsh.app.ui.components.HeroKpiStrip
-import com.sparsh.app.ui.components.HeroTopActionRow
+import com.sparsh.app.ui.components.ObsidianInstrumentCard
 import com.sparsh.app.ui.components.ScreeningStepHeaderRail
-import com.sparsh.app.ui.components.SparshCurvedHeroHeader
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.model.CalibrationProfile
 import com.sparsh.dsp.model.LraDriverMode
@@ -109,38 +109,38 @@ fun CalibrationScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(c.bg)
-            .verticalScroll(rememberScrollState())
     ) {
-        SparshCurvedHeroHeader(bottomCornerRadius = 30.dp) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                HeroTopActionRow(
-                    title = stringResource(R.string.cal_title),
-                    subtitle = "${container.capabilities.deviceTier.name} · ${if (replayMode) "REPLAY" else "LIVE"}",
-                    lang = lang,
-                    onOpenHud = onOpenHud,
-                    onBack = onBack,
-                    showOfflineBadge = true
-                )
-                ScreeningStepHeaderRail(activeStep = 1)
-                CalibrationSweepDial(
-                    completedSteps = completedSteps as Int,
-                    totalSteps = 8,
-                    centerTitle = dialCenter as String,
-                    centerSubtitle = dialSub as String,
-                    accentColor = dialAccent as Color
-                )
-            }
-        }
-
+        EditorialTopBar(
+            title = stringResource(R.string.cal_title),
+            subtitle = "${container.capabilities.deviceTier.name} · ${if (replayMode) "REPLAY" else "LIVE"}",
+            lang = lang,
+            onOpenHud = onOpenHud,
+            onBack = onBack,
+            showDivider = true
+        )
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            ObsidianInstrumentCard(cornerRadius = 22.dp) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    ScreeningStepHeaderRail(activeStep = 1)
+                    CalibrationSweepDial(
+                        completedSteps = completedSteps as Int,
+                        totalSteps = 8,
+                        centerTitle = dialCenter as String,
+                        centerSubtitle = dialSub as String,
+                        accentColor = dialAccent as Color
+                    )
+                }
+            }
             SparshCard(elevationDp = 2.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     when (val st = uiState) {

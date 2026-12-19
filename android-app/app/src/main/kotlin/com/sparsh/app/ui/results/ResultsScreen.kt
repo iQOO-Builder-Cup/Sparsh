@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.sparsh.ai.CarePlanRequest
 import com.sparsh.ai.CoPilotAvailability
@@ -61,14 +62,13 @@ import com.sparsh.app.ui.common.SparshCard
 import com.sparsh.app.ui.common.ThreeRingHero
 import com.sparsh.app.ui.common.TierBadge
 import com.sparsh.app.ui.common.staggeredEntrance
-import com.sparsh.app.ui.components.ClinicalRadialDialGauge
-import com.sparsh.app.ui.components.DialOrbitNode
-import com.sparsh.app.ui.components.HeroTopActionRow
+import com.sparsh.app.ui.components.EditorialScreenTitle
+import com.sparsh.app.ui.components.EditorialTopBar
 import com.sparsh.app.ui.components.IwgdfRiskLadderCard
 import com.sparsh.app.ui.components.MetricExplainerSheet
 import com.sparsh.app.ui.components.MetricExplainerTopic
+import com.sparsh.app.ui.components.ObsidianInstrumentCard
 import com.sparsh.app.ui.components.PosturalBandDonutChart
-import com.sparsh.app.ui.components.SparshCurvedHeroHeader
 import com.sparsh.app.ui.components.SparshStatusPill
 import com.sparsh.app.ui.components.VitalSparklineItem
 import com.sparsh.app.ui.components.VitalsSparklineCard
@@ -178,17 +178,15 @@ fun ResultsScreen(
                 .fillMaxSize()
                 .background(c.bg)
         ) {
-            SparshCurvedHeroHeader(bottomCornerRadius = 28.dp) {
-                HeroTopActionRow(
-                    title = stringResource(R.string.results_title),
-                    subtitle = profile?.displayName,
-                    lang = lang,
-                    onToggleLang = { container.settings.preferredLang = if (lang == "hi") "en" else "hi" },
-                    onOpenHud = onOpenHud,
-                    onBack = onBackHome,
-                    showOfflineBadge = true
-                )
-            }
+            EditorialTopBar(
+                title = stringResource(R.string.results_title),
+                subtitle = profile?.displayName,
+                lang = lang,
+                onToggleLang = { container.settings.preferredLang = if (lang == "hi") "en" else "hi" },
+                onOpenHud = onOpenHud,
+                onBack = onBackHome,
+                showDivider = true
+            )
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -219,125 +217,102 @@ fun ResultsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(c.bg)
-            .verticalScroll(rememberScrollState())
     ) {
-        // Compact Royal-Cobalt hero keeping ThreeRingHero squarely above the fold
-        SparshCurvedHeroHeader(bottomCornerRadius = 30.dp) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                HeroTopActionRow(
-                    title = stringResource(R.string.results_title),
-                    subtitle = profile?.displayName,
-                    lang = lang,
-                    onToggleLang = { container.settings.preferredLang = if (lang == "hi") "en" else "hi" },
-                    onOpenHud = onOpenHud,
-                    onBack = onBackHome,
-                    showOfflineBadge = true
-                )
-
-                ClinicalRadialDialGauge(
-                    heroValue = dialValue,
-                    heroUnit = String.format(Locale.US, "V-eqv* · %.0f dB", rep.sensory.isoDb),
-                    heroLabel = rep.sensory.site.name.replace('_', ' '),
-                    progress = if (rep.sensory.aboveDeviceRange) 0.96f else (rep.sensory.provisionalVeqv / 40f).coerceIn(0.14f, 0.96f),
-                    accentColor = dialAccent,
-                    dialSize = 190.dp,
-                    nodes = listOf(
-                        DialOrbitNode(
-                            id = "sens",
-                            label = "Explain sensitivity score",
-                            valueText = String.format(Locale.US, "%.0fV*", rep.sensory.provisionalVeqv),
-                            icon = Icons.Default.Sensors,
-                            tint = c.accent,
-                            angleDeg = 225f,
-                            onClick = { explainerTopic = MetricExplainerTopic.SENSITIVITY }
-                        ),
-                        DialOrbitNode(
-                            id = "bal",
-                            label = "Explain balance score",
-                            valueText = rep.romberg?.let { "${it.balanceStabilityPct}%" } ?: "Skip",
-                            icon = Icons.Default.AccessibilityNew,
-                            tint = c.indigo,
-                            angleDeg = 180f,
-                            onClick = { explainerTopic = MetricExplainerTopic.BALANCE }
-                        ),
-                        DialOrbitNode(
-                            id = "hon",
-                            label = "Explain honesty score",
-                            valueText = "${rep.sensory.catchHonestyPct}%",
-                            icon = Icons.Default.CheckCircle,
-                            tint = c.emerald,
-                            angleDeg = 135f,
-                            onClick = { explainerTopic = MetricExplainerTopic.HONESTY }
-                        )
-                    )
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-            }
-        }
+        EditorialTopBar(
+            title = stringResource(R.string.results_title),
+            subtitle = profile?.displayName,
+            lang = lang,
+            onToggleLang = { container.settings.preferredLang = if (lang == "hi") "en" else "hi" },
+            onOpenHud = onOpenHud,
+            onBack = onBackHome,
+            showDivider = false
+        )
 
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (rep.isSampleRecord) {
-                Surface(
-                    color = c.coralSoft,
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, c.coral.copy(alpha = 0.35f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "SAMPLE DEMO RECORD — Illustrative 6-month trend",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = c.coral,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                    )
+            EditorialScreenTitle(
+                kicker = if (rep.isSampleRecord) "Sample demo record · illustrative trend" else "Completed offline · 0 bytes sent",
+                title = when (rep.sensory.site) {
+                    com.sparsh.dsp.model.ExamSite.HALLUX_RIGHT -> "Right Big Toe Report"
+                    com.sparsh.dsp.model.ExamSite.HALLUX_LEFT -> "Left Big Toe Report"
+                    com.sparsh.dsp.model.ExamSite.FINGERTIP_DEMO -> "Fingertip Demo Report"
                 }
-            }
+            )
 
             TierBadge(tier = rep.iwgdfTier, modifier = Modifier.staggeredEntrance(0))
 
             // Primary Three-Ring Summary — single exact "Sensitivity", "Balance", "Catch Honesty" nodes above the fold
-            SparshCard(elevationDp = 2.dp, modifier = Modifier.staggeredEntrance(1)) {
+            SparshCard(modifier = Modifier.staggeredEntrance(1)) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     ThreeRingHero(sensory = rep.sensory, romberg = rep.romberg)
-                    HorizontalDivider(color = c.border)
+                    HorizontalDivider(thickness = 0.8.dp, color = c.border)
+                    Text(
+                        text = "Unvalidated provisional V-eqv index (pending OPD biothesiometer study); raw physical threshold shown below in g RMS, μm & ISO dB.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = c.textSecondary
+                    )
+                }
+            }
+
+            // Sculpted Obsidian Instrument Slab for raw clinical biophysics
+            ObsidianInstrumentCard(cornerRadius = 20.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "RAW PHYSICAL MEASUREMENT",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.8.sp
+                            ),
+                            color = Color(0xFFAAB9CF)
+                        )
+                        SparshStatusPill(
+                            label = rep.sensory.reliabilityGrade.name,
+                            fgColor = Color(0xFF6EE7B7),
+                            bgColor = Color(0x206EE7B7)
+                        )
+                    }
                     Text(
                         text = if (rep.sensory.aboveDeviceRange) {
                             String.format(
                                 Locale.US,
-                                "Above phone ceiling: ≥ %.1f V-eqv* (extrapolated QUEST+ mean ≥ %.1f V-eqv*, 95%% CI [%.1f, %.1f]) · Reliability: %s",
+                                "≥ %.1f V-eqv*  (95%% CI %.1f–%.1f)",
                                 rep.sensory.deviceMaxVeqv,
-                                rep.sensory.provisionalVeqv,
                                 rep.sensory.ci95LowVeqv,
-                                rep.sensory.ci95HighVeqv,
-                                rep.sensory.reliabilityGrade.name
+                                rep.sensory.ci95HighVeqv
                             )
                         } else {
                             String.format(
                                 Locale.US,
-                                "Threshold: %.4fg RMS · %.2f μm · %.1f dB · 95%% CI [%.1f, %.1f] V-eqv* · Reliability: %s",
+                                "%.4fg RMS · %.2f μm · %.1f dB",
                                 rep.sensory.thresholdGrms,
                                 rep.sensory.estimatedDisplacementUm,
-                                rep.sensory.isoDb,
-                                rep.sensory.ci95LowVeqv,
-                                rep.sensory.ci95HighVeqv,
-                                rep.sensory.reliabilityGrade.name
+                                rep.sensory.isoDb
                             )
                         },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = c.textPrimary
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
+                        color = Color.White
                     )
                     Text(
-                        text = "Unvalidated provisional V-eqv index (pending OPD biothesiometer study); raw physical threshold shown in g RMS, μm & ISO dB.",
+                        text = String.format(
+                            Locale.US,
+                            "95%% credible interval [%.1f, %.1f] V-eqv* · SHA-256 %s",
+                            rep.sensory.ci95LowVeqv,
+                            rep.sensory.ci95HighVeqv,
+                            rep.sha256Checksum.take(10)
+                        ),
                         style = MaterialTheme.typography.labelSmall,
-                        color = c.textSecondary
+                        color = Color(0xFFC2CEE0)
                     )
                 }
             }

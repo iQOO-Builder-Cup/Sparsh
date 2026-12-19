@@ -71,8 +71,7 @@ import com.sparsh.app.AppContainer
 import com.sparsh.app.ui.common.ClinicalActionButton
 import com.sparsh.app.ui.common.ClinicalSecondaryButton
 import com.sparsh.app.ui.common.SparshCard
-import com.sparsh.app.ui.components.HeroTopActionRow
-import com.sparsh.app.ui.components.SparshCurvedHeroHeader
+import com.sparsh.app.ui.components.EditorialTopBar
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.Calibrator
 import com.sparsh.dsp.ClinicalFusion
@@ -184,21 +183,19 @@ fun HardwareBenchScreen(
             .fillMaxSize()
             .background(c.bg)
     ) {
-        SparshCurvedHeroHeader(bottomCornerRadius = 26.dp) {
-            HeroTopActionRow(
-                title = "Hardware & HackMatrix",
-                subtitle = "${Build.MODEL} · API ${Build.VERSION.SDK_INT}",
-                lang = lang,
-                onBack = onBack,
-                onOpenHud = onOpenHud,
-                showOfflineBadge = true
-            )
-        }
+        EditorialTopBar(
+            title = "Hardware & HackMatrix",
+            subtitle = "${Build.MODEL} · API ${Build.VERSION.SDK_INT}",
+            lang = lang,
+            onBack = onBack,
+            onOpenHud = onOpenHud,
+            showDivider = true
+        )
         Column(modifier = Modifier.fillMaxSize()) {
             PrimaryTabRow(
                 selectedTabIndex = selectedTab,
-                containerColor = c.surface,
-                contentColor = c.accent
+                containerColor = c.bg,
+                contentColor = c.textPrimary
             ) {
                 Tab(
                     selected = selectedTab == 0,
@@ -360,7 +357,7 @@ private fun HardwareCapabilityCard(
             BenchKvRow(
                 "Audio-Haptic / Prims",
                 "ogg=${caps.isHapticPlaybackSupported} · gen=${caps.isHapticGeneratorAvailable} · ${
-                    if (caps.supportedPrimitives.isEmpty()) "none" else caps.supportedPrimitives.joinToString(",")
+                    if (caps.supportedPrimitives.isEmpty()) "none" else caps.supportedPrimitives.joinToString(", ")
                 }"
             )
             BenchKvRow(

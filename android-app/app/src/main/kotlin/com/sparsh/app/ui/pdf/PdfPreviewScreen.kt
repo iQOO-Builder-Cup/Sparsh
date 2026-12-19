@@ -40,8 +40,7 @@ import com.sparsh.app.AppContainer
 import com.sparsh.app.R
 import com.sparsh.app.ui.common.ClinicalActionButton
 import com.sparsh.app.ui.common.SparshCard
-import com.sparsh.app.ui.components.HeroTopActionRow
-import com.sparsh.app.ui.components.SparshCurvedHeroHeader
+import com.sparsh.app.ui.components.EditorialTopBar
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.model.ScreeningReport
 import kotlinx.coroutines.Dispatchers
@@ -89,16 +88,14 @@ fun PdfPreviewScreen(
             .fillMaxSize()
             .background(c.bg)
     ) {
-        SparshCurvedHeroHeader(bottomCornerRadius = 26.dp) {
-            HeroTopActionRow(
-                title = stringResource(R.string.pdf_title),
-                subtitle = report?.sha256Checksum?.take(8)?.let { "SHA-256 $it" },
-                lang = lang,
-                onOpenHud = onOpenHud,
-                onBack = onBack,
-                showOfflineBadge = true
-            )
-        }
+        EditorialTopBar(
+            title = stringResource(R.string.pdf_title),
+            subtitle = report?.sha256Checksum?.take(8)?.let { "SHA-256 $it" },
+            lang = lang,
+            onOpenHud = onOpenHud,
+            onBack = onBack,
+            showDivider = true
+        )
         Column(
             modifier = Modifier
                 .fillMaxSize()

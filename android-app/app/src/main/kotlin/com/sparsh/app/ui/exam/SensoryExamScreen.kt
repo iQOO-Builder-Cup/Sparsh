@@ -53,10 +53,10 @@ import com.sparsh.app.ui.common.SectionKicker
 import com.sparsh.app.ui.common.SparshCard
 import com.sparsh.app.ui.common.SparshProgressBar
 import com.sparsh.app.ui.components.CouplingSweetSpotArcGauge
-import com.sparsh.app.ui.components.HeroTopActionRow
+import com.sparsh.app.ui.components.EditorialTopBar
 import com.sparsh.app.ui.components.InteractivePostureDiagram
+import com.sparsh.app.ui.components.ObsidianInstrumentCard
 import com.sparsh.app.ui.components.ScreeningStepHeaderRail
-import com.sparsh.app.ui.components.SparshCurvedHeroHeader
 import com.sparsh.app.ui.components.SparshStatusPill
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.model.AcousticMaskingState
@@ -166,44 +166,44 @@ fun SensoryExamScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(c.bg)
-            .verticalScroll(rememberScrollState())
     ) {
-        SparshCurvedHeroHeader(bottomCornerRadius = 30.dp) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                HeroTopActionRow(
-                    title = stringResource(R.string.sensory_title),
-                    subtitle = "${session.site.name} · ${session.posture.name}",
-                    lang = lang,
-                    onOpenHud = onOpenHud,
-                    onBack = onBack,
-                    showOfflineBadge = true
-                )
-                ScreeningStepHeaderRail(activeStep = 2)
-                if (started) {
-                    CouplingSweetSpotArcGauge(
-                        couplingRatio = ui.couplingRatio,
-                        contactState = ui.contactState
-                    )
-                } else {
-                    Text(
-                        text = "Prepare Light Corner Touch",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
-            }
-        }
-
+        EditorialTopBar(
+            title = stringResource(R.string.sensory_title),
+            subtitle = "${session.site.name} · ${session.posture.name}",
+            lang = lang,
+            onOpenHud = onOpenHud,
+            onBack = onBack,
+            showDivider = true
+        )
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            ObsidianInstrumentCard(cornerRadius = 22.dp) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    ScreeningStepHeaderRail(activeStep = 2)
+                    if (started) {
+                        CouplingSweetSpotArcGauge(
+                            couplingRatio = ui.couplingRatio,
+                            contactState = ui.contactState
+                        )
+                    } else {
+                        Text(
+                            text = "Prepare Light Corner Touch",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = Color.White,
+                            modifier = Modifier.padding(vertical = 8.dp)
+                        )
+                    }
+                }
+            }
             if (!started) {
                 SparshCard(elevationDp = 2.dp) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -41,8 +41,7 @@ import com.sparsh.app.R
 import com.sparsh.app.ui.common.ClinicalActionButton
 import com.sparsh.app.ui.common.ClinicalSecondaryButton
 import com.sparsh.app.ui.common.SparshCard
-import com.sparsh.app.ui.components.HeroTopActionRow
-import com.sparsh.app.ui.components.SparshCurvedHeroHeader
+import com.sparsh.app.ui.components.EditorialTopBar
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.model.Outcome
 import com.sparsh.sensors.RealHapticActuator
@@ -105,15 +104,13 @@ fun TraceCollectorScreen(
             .fillMaxSize()
             .background(c.bg)
     ) {
-        SparshCurvedHeroHeader(bottomCornerRadius = 26.dp) {
-            HeroTopActionRow(
-                title = stringResource(R.string.trace_collector_title),
-                subtitle = "${Build.MODEL} · API ${Build.VERSION.SDK_INT}",
-                lang = container.settings.preferredLang,
-                onBack = onBack,
-                showOfflineBadge = true
-            )
-        }
+        EditorialTopBar(
+            title = stringResource(R.string.trace_collector_title),
+            subtitle = "${Build.MODEL} · API ${Build.VERSION.SDK_INT}",
+            lang = container.settings.preferredLang,
+            onBack = onBack,
+            showDivider = true
+        )
         Column(
             modifier = Modifier
                 .fillMaxSize()

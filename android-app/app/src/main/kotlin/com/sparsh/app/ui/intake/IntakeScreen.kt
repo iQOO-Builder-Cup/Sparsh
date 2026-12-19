@@ -49,10 +49,11 @@ import com.sparsh.app.ui.common.ClinicalActionButton
 import com.sparsh.app.ui.common.SectionKicker
 import com.sparsh.app.ui.common.SparshCard
 import com.sparsh.app.ui.common.SparshProgressBar
+import com.sparsh.app.ui.components.EditorialScreenTitle
+import com.sparsh.app.ui.components.EditorialTopBar
 import com.sparsh.app.ui.components.HeroCompactRadialGauge
-import com.sparsh.app.ui.components.HeroTopActionRow
+import com.sparsh.app.ui.components.ObsidianInstrumentCard
 import com.sparsh.app.ui.components.ScreeningStepHeaderRail
-import com.sparsh.app.ui.components.SparshCurvedHeroHeader
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.DnsSymptomChecker
 import com.sparsh.dsp.IdrsCalculator
@@ -140,60 +141,61 @@ fun IntakeScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(c.bg)
-            .verticalScroll(rememberScrollState())
     ) {
-        SparshCurvedHeroHeader(bottomCornerRadius = 30.dp) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                HeroTopActionRow(
-                    title = stringResource(R.string.intake_title),
-                    subtitle = baseProfile?.displayName,
-                    lang = lang,
-                    onOpenHud = onOpenHud,
-                    onBack = onBack,
-                    showOfflineBadge = true
-                )
-                ScreeningStepHeaderRail(activeStep = 0)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    HeroCompactRadialGauge(
-                        valueText = "$liveIdrs",
-                        unitText = "/ 100 IDRS",
-                        badgeText = liveBand.name,
-                        progress = liveIdrs / 100f,
-                        arcColor = idrsArcColor,
-                        size = 112.dp
-                    )
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = if (isKnownDiabetic) "Known Diabetic Foot Check" else "Live Diabetes Risk Score",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White
-                        )
-                        Text(
-                            text = if (liveBand == IdrsBand.HIGH) {
-                                "High score (≥60) flags need for confirmatory HbA1c lab testing."
-                            } else {
-                                "MDRF IDRS scores age, waist, activity, and family history offline."
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFFD9E8FF)
-                        )
-                    }
-                }
-            }
-        }
-
+        EditorialTopBar(
+            title = stringResource(R.string.intake_title),
+            subtitle = baseProfile?.displayName,
+            lang = lang,
+            onOpenHud = onOpenHud,
+            onBack = onBack,
+            showDivider = true
+        )
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            EditorialScreenTitle(
+                kicker = "Step 1 of 4 · Offline intake",
+                title = "Risk & Symptom Check"
+            )
+            ObsidianInstrumentCard(cornerRadius = 22.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    ScreeningStepHeaderRail(activeStep = 0)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        HeroCompactRadialGauge(
+                            valueText = "$liveIdrs",
+                            unitText = "/ 100 IDRS",
+                            badgeText = liveBand.name,
+                            progress = liveIdrs / 100f,
+                            arcColor = idrsArcColor,
+                            size = 104.dp
+                        )
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = if (isKnownDiabetic) "Known Diabetic Foot Check" else "Live Diabetes Risk Score",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = Color.White
+                            )
+                            Text(
+                                text = if (liveBand == IdrsBand.HIGH) {
+                                    "High score (≥60) flags need for confirmatory HbA1c lab testing."
+                                } else {
+                                    "MDRF IDRS scores age, waist, activity, and family history offline."
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color(0xFFC2CEE0)
+                            )
+                        }
+                    }
+                }
+            }
             SparshCard(elevationDp = 2.dp) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
