@@ -6,6 +6,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -30,51 +31,80 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlin.math.abs
 
 /**
- * Motion tokens built directly on Emil Kowalski's design-engineering discipline:
- * - Strong custom ease-out curve (never weak default ease or sluggish ease-in).
- * - Asymmetric enter/exit timing (snappy exits faster than enters).
- * - Never animate from scale(0); start from >= 0.95 combined with opacity.
- * - GPU-only graphicsLayer transforms (alpha, scale, translationY) under load.
- * - Full reduced-motion respect via Settings.Global.ANIMATOR_DURATION_SCALE.
+ * Fluid motion system combining Emil Kowalski's curve discipline and Apple's
+ * WWDC *Designing Fluid Interfaces* spring physics:
+ * - Default UI springs are critically damped (`dampingRatio = 1.0f`) — graceful, zero overshoot.
+ * - Momentum springs (`dampingRatio = 0.8f`) are reserved strictly for gesture release/flicks.
+ * - Instant pointer-down press compression (`scale = 0.97f`) reacts on frame 1.
+ * - Includes Apple's exact exponential-decay momentum projection and rubber-banding math.
  */
 object MotionTokens {
     val EaseOut = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
     val EaseInOut = CubicBezierEasing(0.77f, 0f, 0.175f, 1f)
     val EaseDrawer = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
-
-    // Backwards-compatible alias used across existing ring & chart components.
     val EaseOutExpo = EaseOut
 
     const val PRESS_MS = 140
     const val ENTER_MS = 220
     const val EXIT_MS = 150
-    const val NAV_ENTER_MS = 210
-    const val NAV_EXIT_MS = 140
-    const val RING_MS = 620
+    const val NAV_ENTER_MS = 280
+    const val NAV_EXIT_MS = 240
+    const val RING_MS = 640
     const val STAGGER_STEP_MS = 45
     const val PRESS_SCALE = 0.97f
 
-    fun <T> clinicalSpring(): AnimationSpec<T> = spring(
-        dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = Spring.StiffnessMediumLow
+    /** Critically damped default Apple UI spring (damping 1.0, response ~0.31s, zero bounce). */
+    fun <T> fluidSpring(stiffness: Float = 400f): FiniteAnimationSpec<T> = spring(
+        dampingRatio = 1.0f,
+        stiffness = stiffness
     )
 
+    /** Lightly under-damped spring reserved for gesture-release / momentum snap (damping 0.8). */
+    fun <T> momentumSpring(stiffness: Float = 380f): FiniteAnimationSpec<T> = spring(
+        dampingRatio = 0.80f,
+        stiffness = stiffness
+    )
+
+    /** Snappy press spring so buttons react instantaneously on touch-down. */
+    fun pressSpring(): FiniteAnimationSpec<Float> = spring(
+        dampingRatio = 0.90f,
+        stiffness = 900f
+    )
+
+    fun <T> clinicalSpring(): FiniteAnimationSpec<T> = fluidSpring(stiffness = 380f)
+
+    /**
+     * Apple *Designing Fluid Interfaces* exponential-decay momentum projection.
+     * Predicts the resting coordinate from a release velocity before snapping to nearest target.
+     */
+    fun projectMomentum(initialVelocityPxPerSec: Float, decelerationRate: Float = 0.998f): Float =
+        (initialVelocityPxPerSec / 1000f) * decelerationRate / (1f - decelerationRate)
+
+    /**
+     * Apple soft-boundary rubber-banding — resists progressively instead of hard-stopping.
+     */
+    fun rubberband(overshoot: Float, dimension: Float, constant: Float = 0.55f): Float {
+        if (dimension <= 0f) return 0f
+        return (overshoot * dimension * constant) / (dimension + constant * abs(overshoot))
+    }
+
     fun cardEnter(reducedMotion: Boolean): EnterTransition = if (reducedMotion) {
-        fadeIn(tween(1))
+        fadeIn(tween(140))
     } else {
         fadeIn(tween(ENTER_MS, easing = EaseOut)) +
             scaleIn(
                 initialScale = 0.96f,
                 transformOrigin = TransformOrigin(0.5f, 0f),
-                animationSpec = tween(ENTER_MS, easing = EaseOut)
+                animationSpec = fluidSpring(stiffness = 440f)
             ) +
-            expandVertically(tween(ENTER_MS, easing = EaseOut))
+            expandVertically(fluidSpring(stiffness = 420f))
     }
 
     fun cardExit(reducedMotion: Boolean): ExitTransition = if (reducedMotion) {
-        fadeOut(tween(1))
+        fadeOut(tween(100))
     } else {
         fadeOut(tween(EXIT_MS, easing = EaseOut)) +
             scaleOut(
@@ -102,23 +132,20 @@ fun rememberReducedMotion(): Boolean {
 }
 
 /**
- * Subtle tactile press compression (0.97x) that feels crisp, responsive, and interruptible.
+ * Interruptible spring press scale reacting immediately on pointer-down (frame 1).
  */
 @Composable
 fun Modifier.tactilePressScale(
     interactionSource: InteractionSource,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    pressedScale: Float = MotionTokens.PRESS_SCALE
 ): Modifier {
     val reducedMotion = rememberReducedMotion()
     val pressed by interactionSource.collectIsPressedAsState()
-    val target = if (enabled && pressed && !reducedMotion) MotionTokens.PRESS_SCALE else 1f
+    val target = if (enabled && pressed && !reducedMotion) pressedScale else 1f
     val scale by animateFloatAsState(
         targetValue = target,
-        animationSpec = if (pressed) {
-            tween(durationMillis = 90, easing = MotionTokens.EaseOut)
-        } else {
-            tween(durationMillis = MotionTokens.PRESS_MS, easing = MotionTokens.EaseOut)
-        },
+        animationSpec = if (reducedMotion) tween(1) else MotionTokens.pressSpring(),
         label = "tactile_press_scale"
     )
     return this.graphicsLayer {
@@ -128,7 +155,7 @@ fun Modifier.tactilePressScale(
 }
 
 /**
- * GPU-only staggered container entrance (never scale(0), capped delay so UI never feels slow).
+ * GPU-only staggered container entrance using critically damped springs (never scale(0)).
  */
 @Composable
 fun Modifier.staggeredEntrance(order: Int): Modifier {
@@ -148,12 +175,12 @@ fun Modifier.staggeredEntrance(order: Int): Modifier {
     )
     val scale by animateFloatAsState(
         targetValue = if (visible) 1f else 0.97f,
-        animationSpec = tween(if (reducedMotion) 1 else MotionTokens.ENTER_MS, easing = MotionTokens.EaseOut),
+        animationSpec = if (reducedMotion) tween(1) else MotionTokens.fluidSpring(stiffness = 420f),
         label = "stagger_scale"
     )
     val translateY by animateFloatAsState(
-        targetValue = if (visible) 0f else 8f,
-        animationSpec = tween(if (reducedMotion) 1 else MotionTokens.ENTER_MS, easing = MotionTokens.EaseOut),
+        targetValue = if (visible) 0f else 10f,
+        animationSpec = if (reducedMotion) tween(1) else MotionTokens.fluidSpring(stiffness = 380f),
         label = "stagger_y"
     )
     return this.graphicsLayer {

@@ -189,51 +189,53 @@ private fun sparshTypography(): Typography = Typography(
         fontFamily = SparshSansFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 32.sp,
-        lineHeight = 36.sp,
-        letterSpacing = (-1.1).sp,
+        lineHeight = 35.sp,
+        letterSpacing = (-1.15).sp,
         fontFeatureSettings = "tnum"
     ),
     headlineMedium = TextStyle(
         fontFamily = SparshSerifFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 28.sp,
-        lineHeight = 32.sp,
-        letterSpacing = (-0.2).sp
+        lineHeight = 31.sp,
+        letterSpacing = (-0.42).sp
     ),
     titleMedium = TextStyle(
         fontFamily = SparshSansFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 15.5.sp,
-        lineHeight = 21.sp,
-        letterSpacing = (-0.25).sp,
+        lineHeight = 20.5.sp,
+        letterSpacing = (-0.28).sp,
         fontFeatureSettings = "tnum"
     ),
     bodyLarge = TextStyle(
         fontFamily = SparshSansFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 14.5.sp,
-        lineHeight = 21.sp
+        lineHeight = 21.5.sp,
+        letterSpacing = 0.sp
     ),
     bodyMedium = TextStyle(
         fontFamily = SparshSansFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 13.sp,
-        lineHeight = 19.sp
+        lineHeight = 19.sp,
+        letterSpacing = 0.05.sp
     ),
     labelLarge = TextStyle(
         fontFamily = SparshSansFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
-        lineHeight = 19.sp,
-        letterSpacing = (-0.15).sp,
+        lineHeight = 18.5.sp,
+        letterSpacing = (-0.12).sp,
         fontFeatureSettings = "tnum"
     ),
     labelSmall = TextStyle(
         fontFamily = SparshSansFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 11.5.sp,
-        lineHeight = 15.sp,
-        letterSpacing = 0.05.sp,
+        lineHeight = 15.5.sp,
+        letterSpacing = 0.18.sp,
         fontFeatureSettings = "tnum"
     )
 )
