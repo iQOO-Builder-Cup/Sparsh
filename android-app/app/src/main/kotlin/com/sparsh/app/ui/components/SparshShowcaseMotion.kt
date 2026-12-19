@@ -110,9 +110,9 @@ fun SparshSplashOverlay(
             return@LaunchedEffect
         }
         entered = true
-        delay(820L)
+        delay(720L)
         exiting = true
-        delay(220L)
+        delay(200L)
         onFinished()
     }
 
@@ -135,13 +135,13 @@ fun SparshSplashOverlay(
         label = "splash_hero_zoom"
     )
     val titleAlpha by animateFloatAsState(
-        targetValue = if (entered) 1f else 0f,
-        animationSpec = tween(if (reducedMotion) 100 else 320, easing = MotionTokens.EaseOut),
+        targetValue = if (entered) 1f else 0.18f,
+        animationSpec = tween(if (reducedMotion) 100 else 240, easing = MotionTokens.EaseOut),
         label = "splash_title_alpha"
     )
     val titleOffsetDp by animateFloatAsState(
-        targetValue = if (entered || reducedMotion) 0f else 14f,
-        animationSpec = if (reducedMotion) tween(1) else MotionTokens.fluidSpring(stiffness = 280f),
+        targetValue = if (entered || reducedMotion) 0f else 10f,
+        animationSpec = if (reducedMotion) tween(1) else MotionTokens.fluidSpring(stiffness = 320f),
         label = "splash_title_y"
     )
     var subEntered by remember { mutableStateOf(reducedMotion) }
@@ -535,7 +535,7 @@ fun StudioShowcasePager(
                 kicker = "03 · Zero-Cloud Vault",
                 title = "0 Bytes Leave Device",
                 body = "Pure Kotlin DSP and local Room SQLite run without INTERNET, network state, or camera permissions.",
-                actionLabel = "Run HAL Probe",
+                actionLabel = "View Telemetry",
                 imageRes = R.drawable.sparsh_offline_vault,
                 pulseOrigin = Offset(0.50f, 0.50f),
                 pulseColor = Color(0xFF10B981),
@@ -659,11 +659,13 @@ fun StudioShowcasePager(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(36.dp)
+                                .height(52.dp)
                                 .align(Alignment.BottomCenter)
                                 .background(
                                     Brush.verticalGradient(
-                                        listOf(Color.Transparent, c.surface.copy(alpha = 0.92f))
+                                        0f to Color.Transparent,
+                                        0.55f to c.surface.copy(alpha = 0.65f),
+                                        1f to c.surface
                                     )
                                 )
                         )

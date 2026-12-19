@@ -153,8 +153,8 @@ fun ResultsScreen(
 
     DisposableEffect(Unit) {
         onDispose {
-            runCatching { container.audioRecorder.stop() }
-            runCatching { container.offlineTts.stop() }
+            try { container.audioRecorder.stop() } catch (_: Throwable) {}
+            try { container.offlineTts.stop() } catch (_: Throwable) {}
         }
     }
 
@@ -405,6 +405,45 @@ fun ResultsScreen(
 
             IwgdfRiskLadderCard(activeTier = rep.iwgdfTier)
 
+            if (trend.size >= 2) {
+                val firstPt = trend.first()
+                val lastPt = trend.last()
+                val delta = lastPt.provisionalVeqv - firstPt.provisionalVeqv
+                SparshCard(
+                    borderColor = if (delta >= 2.0f) c.amber.copy(alpha = 0.35f) else c.border,
+                    backgroundColor = if (delta >= 2.0f) c.amberSoft else c.surfaceAlt,
+                    elevationDp = 0.dp
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        SectionKicker(
+                            text = if (rep.isSampleRecord) "Longitudinal Case Insight · ${trend.size} Visits" else "6-Month Threshold Shift",
+                            color = if (delta >= 2.0f) c.amber else c.textTertiary
+                        )
+                        Text(
+                            text = String.format(
+                                Locale.US,
+                                "%.1f → %.1f V-eqv* (%+.1f V* across %d visits)",
+                                firstPt.provisionalVeqv,
+                                lastPt.provisionalVeqv,
+                                delta,
+                                trend.size
+                            ),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = c.textPrimary
+                        )
+                        Text(
+                            text = if (delta >= 2.0f && lastPt.provisionalVeqv < 15f) {
+                                "Still below the 15 V* borderline today, yet steady upward drift across visits signals the need for closer follow-up."
+                            } else {
+                                "Tracks repeat screenings locally on-device with 95% credible intervals."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = c.textSecondary
+                        )
+                    }
+                }
+            }
+
             if (trend.isNotEmpty()) {
                 WhiskerConfidenceChart(
                     points = trend,
@@ -449,15 +488,15 @@ fun ResultsScreen(
 
                     if (modelAvail != CoPilotAvailability.READY) {
                         Surface(
-                            color = c.amberSoft,
+                            color = c.surfaceAlt,
                             shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, c.amber.copy(alpha = 0.35f)),
+                            border = BorderStroke(0.8.dp, c.border),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = "Gemma 3n E2B sidecar (${modelAvail.name}) not loaded — verified deterministic template is active. Push sidecar to: ${container.coPilot.modelFile().absolutePath}",
+                                text = "Verified offline bilingual template active · Optional on-device Gemma 3n E2B model can be loaded locally later.",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = c.amber,
+                                color = c.textSecondary,
                                 modifier = Modifier.padding(10.dp)
                             )
                         }

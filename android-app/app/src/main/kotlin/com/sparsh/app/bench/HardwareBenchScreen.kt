@@ -1374,14 +1374,14 @@ private fun BenchKvRow(label: String, value: String) {
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = c.textSecondary,
-            modifier = Modifier.weight(0.42f)
+            modifier = Modifier.weight(0.39f)
         )
         Text(
             text = value,
             style = MaterialTheme.typography.labelSmall,
             color = c.textPrimary,
             textAlign = TextAlign.End,
-            modifier = Modifier.weight(0.58f)
+            modifier = Modifier.weight(0.61f)
         )
     }
 }
