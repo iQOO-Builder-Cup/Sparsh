@@ -29,8 +29,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -60,16 +60,17 @@ import com.sparsh.app.R
 import com.sparsh.app.ui.common.rememberReducedMotion
 import com.sparsh.app.ui.common.tactilePressScale
 import com.sparsh.app.ui.theme.LocalSparshColors
+import com.sparsh.app.ui.theme.SparshSerifFamily
 import kotlin.math.abs
 
 /**
- * Custom vector brand emblem for Sparsh — sensory fingertip pulse drop + concentric
- * vibrotactile resonance rings + emerald offline live indicator.
+ * Minimalist precision biometric mark matching the obsidian adaptive launcher icon:
+ * dual resonance brackets, crisp damped sine pulse, and single sage-emerald live dot.
  */
 @Composable
 fun SparshBrandLogo(
-    size: Dp = 40.dp,
-    onLight: Boolean = false,
+    size: Dp = 32.dp,
+    onLight: Boolean = true,
     animated: Boolean = false,
     modifier: Modifier = Modifier
 ) {
@@ -81,7 +82,7 @@ fun SparshBrandLogo(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 2200, easing = LinearEasing),
+                animation = tween(durationMillis = 2600, easing = LinearEasing),
                 repeatMode = RepeatMode.Restart
             ),
             label = "logo_wave"
@@ -95,153 +96,367 @@ fun SparshBrandLogo(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(size)
-            .clip(RoundedCornerShape(size * 0.28f))
+            .clip(RoundedCornerShape(size * 0.27f))
             .background(
                 if (onLight) {
                     Brush.linearGradient(listOf(c.heroStart, c.heroMid, c.heroEnd))
                 } else {
-                    Brush.linearGradient(listOf(Color(0x38FFFFFF), Color(0x1CFFFFFF)))
+                    Brush.linearGradient(listOf(Color(0x28FFFFFF), Color(0x14FFFFFF)))
                 }
             )
             .border(
-                width = 1.dp,
-                color = if (onLight) Color.Transparent else Color(0x40FFFFFF),
-                shape = RoundedCornerShape(size * 0.28f)
+                width = 0.75.dp,
+                color = if (onLight) Color(0x240B1220) else Color(0x38FFFFFF),
+                shape = RoundedCornerShape(size * 0.27f)
             )
     ) {
-        Canvas(modifier = Modifier.size(size * 0.78f)) {
+        Canvas(modifier = Modifier.size(size * 0.76f)) {
             val w = this.size.width
             val h = this.size.height
             val cx = w / 2f
             val cy = h / 2f
 
             if (animated && !reducedMotion) {
-                val ringR = w * (0.28f + pulseFrac * 0.22f)
                 drawCircle(
-                    color = Color.White.copy(alpha = (1f - pulseFrac) * 0.35f),
-                    radius = ringR,
+                    color = Color(0xFF34D399).copy(alpha = (1f - pulseFrac) * 0.35f),
+                    radius = w * (0.20f + pulseFrac * 0.28f),
                     center = Offset(cx, cy),
-                    style = Stroke(width = w * 0.045f)
+                    style = Stroke(width = w * 0.04f)
                 )
             }
 
-            // Concentric tactile arc brackets
+            // Minimal left/right resonance arcs
             drawArc(
-                color = Color(0xAAFFFFFF),
-                startAngle = 215f,
-                sweepAngle = 110f,
+                color = Color(0x88FFFFFF),
+                startAngle = 142f,
+                sweepAngle = 76f,
                 useCenter = false,
-                topLeft = Offset(cx - w * 0.39f, cy - h * 0.39f),
-                size = Size(w * 0.78f, h * 0.78f),
-                style = Stroke(width = w * 0.065f, cap = StrokeCap.Round)
+                topLeft = Offset(cx - w * 0.40f, cy - h * 0.40f),
+                size = Size(w * 0.80f, h * 0.80f),
+                style = Stroke(width = w * 0.055f, cap = StrokeCap.Round)
             )
             drawArc(
-                color = Color(0xAAFFFFFF),
-                startAngle = 35f,
-                sweepAngle = 110f,
+                color = Color(0x88FFFFFF),
+                startAngle = -38f,
+                sweepAngle = 76f,
                 useCenter = false,
-                topLeft = Offset(cx - w * 0.39f, cy - h * 0.39f),
-                size = Size(w * 0.78f, h * 0.78f),
-                style = Stroke(width = w * 0.065f, cap = StrokeCap.Round)
+                topLeft = Offset(cx - w * 0.40f, cy - h * 0.40f),
+                size = Size(w * 0.80f, h * 0.80f),
+                style = Stroke(width = w * 0.055f, cap = StrokeCap.Round)
             )
 
-            // White pulse drop / fingertip shield
-            val drop = Path().apply {
-                moveTo(cx, cy - h * 0.28f)
-                cubicTo(
-                    cx + w * 0.19f, cy - h * 0.28f,
-                    cx + w * 0.28f, cy - h * 0.13f,
-                    cx + w * 0.28f, cy + h * 0.02f
-                )
-                cubicTo(
-                    cx + w * 0.28f, cy + h * 0.18f,
-                    cx + w * 0.14f, cy + h * 0.31f,
-                    cx, cy + h * 0.39f
-                )
-                cubicTo(
-                    cx - w * 0.14f, cy + h * 0.31f,
-                    cx - w * 0.28f, cy + h * 0.18f,
-                    cx - w * 0.28f, cy + h * 0.02f
-                )
-                cubicTo(
-                    cx - w * 0.28f, cy - h * 0.13f,
-                    cx - w * 0.19f, cy - h * 0.28f,
-                    cx, cy - h * 0.28f
-                )
-                close()
-            }
-            drawPath(drop, color = Color.White)
-
-            // Carved cobalt vibrotactile waveform
+            // Crisp single-stroke damped tactile waveform
             val wave = Path().apply {
-                moveTo(cx - w * 0.19f, cy + h * 0.03f)
-                lineTo(cx - w * 0.10f, cy + h * 0.03f)
-                lineTo(cx - w * 0.045f, cy - h * 0.11f)
-                lineTo(cx + w * 0.025f, cy + h * 0.16f)
-                lineTo(cx + w * 0.085f, cy - h * 0.02f)
-                lineTo(cx + w * 0.125f, cy + h * 0.03f)
-                lineTo(cx + w * 0.19f, cy + h * 0.03f)
+                moveTo(cx - w * 0.31f, cy)
+                cubicTo(cx - w * 0.21f, cy, cx - w * 0.18f, cy - h * 0.18f, cx - w * 0.11f, cy - h * 0.18f)
+                cubicTo(cx - w * 0.05f, cy - h * 0.18f, cx - w * 0.03f, cy + h * 0.24f, cx + w * 0.02f, cy + h * 0.24f)
+                cubicTo(cx + w * 0.08f, cy + h * 0.24f, cx + w * 0.11f, cy - h * 0.14f, cx + w * 0.17f, cy - h * 0.14f)
+                cubicTo(cx + w * 0.22f, cy - h * 0.14f, cx + w * 0.24f, cy, cx + w * 0.31f, cy)
             }
             drawPath(
                 wave,
-                color = c.heroMid,
-                style = Stroke(width = w * 0.068f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                color = Color.White,
+                style = Stroke(width = w * 0.085f, cap = StrokeCap.Round, join = StrokeJoin.Round)
             )
 
-            // Live offline emerald indicator node
-            drawCircle(color = Color.White, radius = w * 0.105f, center = Offset(cx + w * 0.31f, cy - h * 0.29f))
-            drawCircle(color = Color(0xFF22D39A), radius = w * 0.075f, center = Offset(cx + w * 0.31f, cy - h * 0.29f))
+            // Tiny sage-emerald offline calibration dot
+            drawCircle(
+                color = Color(0xFF34D399),
+                radius = w * 0.075f,
+                center = Offset(cx + w * 0.28f, cy - h * 0.28f)
+            )
         }
     }
 }
 
 /**
- * Signature Royal-Cobalt curved hero container matching our reference medical suite aesthetic.
- * Adds subtle architectural translucent circles so the surface feels crafted, never flat.
+ * Clean porcelain editorial navigation bar inspired by Apple Health, Oura Ring v4, and One Medical.
+ * Eliminates the heavy blue header block while preserving 1-tap EN/हिं and HUD access.
  */
 @Composable
-fun SparshCurvedHeroHeader(
+fun EditorialTopBar(
+    title: String,
+    subtitle: String? = null,
+    lang: String,
+    onToggleLang: (() -> Unit)? = null,
+    onOpenHud: (() -> Unit)? = null,
+    onBack: (() -> Unit)? = null,
+    showBrandLogo: Boolean = false,
+    showDivider: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val c = LocalSparshColors.current
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(c.bg)
+            .statusBarsPadding()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (onBack != null) {
+                val src = remember { MutableInteractionSource() }
+                Surface(
+                    shape = CircleShape,
+                    color = c.surface,
+                    border = BorderStroke(0.8.dp, c.border),
+                    modifier = Modifier
+                        .size(38.dp)
+                        .tactilePressScale(src)
+                        .clip(CircleShape)
+                        .clickable(interactionSource = src, indication = null, onClick = onBack)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back),
+                            tint = c.textPrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+            } else if (showBrandLogo) {
+                SparshBrandLogo(size = 32.dp, onLight = true, animated = false)
+                Spacer(modifier = Modifier.width(10.dp))
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = if (showBrandLogo) {
+                        MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.4).sp
+                        )
+                    } else {
+                        MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = (-0.3).sp
+                        )
+                    },
+                    color = c.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                        color = c.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            if (onToggleLang != null) {
+                val langSrc = remember { MutableInteractionSource() }
+                Surface(
+                    shape = RoundedCornerShape(99.dp),
+                    color = c.surface,
+                    border = BorderStroke(0.8.dp, c.border),
+                    modifier = Modifier
+                        .tactilePressScale(langSrc)
+                        .clip(RoundedCornerShape(99.dp))
+                        .clickable(interactionSource = langSrc, indication = null, onClick = onToggleLang)
+                ) {
+                    Text(
+                        text = if (lang == "hi") "हिं/EN" else "EN/हिं",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = c.textPrimary,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(6.dp))
+            }
+
+            if (onOpenHud != null) {
+                val hudSrc = remember { MutableInteractionSource() }
+                Surface(
+                    shape = RoundedCornerShape(99.dp),
+                    color = c.surface,
+                    border = BorderStroke(0.8.dp, c.border),
+                    modifier = Modifier
+                        .tactilePressScale(hudSrc)
+                        .clip(RoundedCornerShape(99.dp))
+                        .clickable(interactionSource = hudSrc, indication = null, onClick = onOpenHud)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Bolt,
+                            contentDescription = stringResource(R.string.cd_open_hud),
+                            tint = c.accent,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = "HUD",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = c.textPrimary
+                        )
+                    }
+                }
+            }
+        }
+        if (showDivider) {
+            HorizontalDivider(thickness = 0.8.dp, color = c.border)
+        }
+    }
+}
+
+/**
+ * Editorial serif display header block placed under [EditorialTopBar] (Oura v4 / Function Health pattern).
+ */
+@Composable
+fun EditorialScreenTitle(
+    kicker: String? = null,
+    title: String,
+    subtitle: String? = null,
+    modifier: Modifier = Modifier
+) {
+    val c = LocalSparshColors.current
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        if (!kicker.isNullOrBlank()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(c.emerald)
+                )
+                Text(
+                    text = kicker,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.3.sp
+                    ),
+                    color = c.textSecondary
+                )
+            }
+        }
+        Text(
+            text = title,
+            fontFamily = SparshSerifFamily,
+            fontSize = 34.sp,
+            lineHeight = 38.sp,
+            letterSpacing = (-0.4).sp,
+            color = c.textPrimary
+        )
+        if (!subtitle.isNullOrBlank()) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = c.textSecondary
+            )
+        }
+    }
+}
+
+/**
+ * Sculpted deep obsidian-navy hardware instrument card used selectively (one per screen)
+ * to anchor flagship metrics against the quiet porcelain canvas.
+ */
+@Composable
+fun ObsidianInstrumentCard(
     modifier: Modifier = Modifier,
-    bottomCornerRadius: Dp = 30.dp,
+    cornerRadius: Dp = 24.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
     val c = LocalSparshColors.current
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(bottomStart = bottomCornerRadius, bottomEnd = bottomCornerRadius))
+            .clip(RoundedCornerShape(cornerRadius))
             .background(c.heroGradient())
+            .border(0.8.dp, Color(0x1FFFFFFF), RoundedCornerShape(cornerRadius))
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
+            // Very subtle optical corner sheen, never loud circles
             drawCircle(
-                color = Color(0x16FFFFFF),
-                radius = size.width * 0.42f,
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0x203B82F6), Color.Transparent),
+                    center = Offset(size.width * 0.92f, size.height * 0.08f),
+                    radius = size.width * 0.72f
+                ),
+                radius = size.width * 0.72f,
                 center = Offset(size.width * 0.92f, size.height * 0.08f)
-            )
-            drawCircle(
-                color = Color(0x10FFFFFF),
-                radius = size.width * 0.32f,
-                center = Offset(size.width * 0.08f, size.height * 0.92f)
-            )
-            drawCircle(
-                color = Color(0x12FFFFFF),
-                radius = size.width * 0.52f,
-                center = Offset(size.width * 0.5f, size.height * 0.55f),
-                style = Stroke(width = 1.5f)
             )
         }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(bottom = 18.dp),
+                .padding(20.dp),
             content = content
         )
     }
 }
 
 /**
- * Transparent top navigation bar designed to sit inside [SparshCurvedHeroHeader].
+ * Clean hairline white surface (zero heavy elevation stacking).
+ */
+@Composable
+fun HairlineSheet(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 20.dp,
+    backgroundColor: Color = LocalSparshColors.current.surface,
+    borderColor: Color = LocalSparshColors.current.border,
+    contentPaddingDp: Dp = 16.dp,
+    content: @Composable () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(cornerRadius),
+        color = backgroundColor,
+        border = BorderStroke(0.8.dp, borderColor),
+        shadowElevation = 0.dp,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Box(modifier = Modifier.padding(contentPaddingDp)) {
+            content()
+        }
+    }
+}
+
+/**
+ * Backwards-compatible hero alias now routed to a refined compact obsidian instrument header.
+ */
+@Composable
+fun SparshCurvedHeroHeader(
+    modifier: Modifier = Modifier,
+    bottomCornerRadius: Dp = 24.dp,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val c = LocalSparshColors.current
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(c.bg)
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+    ) {
+        ObsidianInstrumentCard(cornerRadius = bottomCornerRadius, content = content)
+    }
+}
+
+/**
+ * Backwards-compatible transparent top row for legacy call sites inside obsidian cards.
  */
 @Composable
 fun HeroTopActionRow(
@@ -255,155 +470,98 @@ fun HeroTopActionRow(
     showOfflineBadge: Boolean = true
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onBack != null) {
             val src = remember { MutableInteractionSource() }
-            IconButton(
-                onClick = onBack,
-                interactionSource = src,
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(36.dp)
                     .clip(CircleShape)
-                    .background(Color(0x24FFFFFF))
+                    .background(Color(0x1FFFFFFF))
                     .tactilePressScale(src)
+                    .clickable(interactionSource = src, indication = null, onClick = onBack)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(R.string.cd_back),
                     tint = Color.White,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
             Spacer(modifier = Modifier.width(10.dp))
         } else if (showBrandLogo) {
-            SparshBrandLogo(size = 40.dp, onLight = false, animated = true)
+            SparshBrandLogo(size = 32.dp, onLight = false, animated = false)
             Spacer(modifier = Modifier.width(10.dp))
         }
-
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.3).sp
-                ),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() }
             )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                if (showOfflineBadge) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF4ADE80))
-                        )
-                        Text(
-                            text = "OFFLINE · 0B",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                letterSpacing = 0.4.sp
-                            ),
-                            color = Color(0xFFD1FAE5)
-                        )
-                    }
-                    if (!subtitle.isNullOrBlank()) {
-                        Text(
-                            text = "·",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color(0x88FFFFFF)
-                        )
-                    }
-                }
-                if (!subtitle.isNullOrBlank()) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFFD9E8FF),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+            if (!subtitle.isNullOrBlank() || showOfflineBadge) {
+                Text(
+                    text = listOfNotNull(if (showOfflineBadge) "Offline · 0 B" else null, subtitle).joinToString(" · "),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                    color = Color(0xFFC2CEE0),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
-
         if (onToggleLang != null) {
             val langSrc = remember { MutableInteractionSource() }
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = Color(0x26FFFFFF),
-                border = BorderStroke(1.dp, Color(0x40FFFFFF)),
+            Box(
                 modifier = Modifier
+                    .clip(RoundedCornerShape(99.dp))
+                    .background(Color(0x1FFFFFFF))
                     .tactilePressScale(langSrc)
-                    .clip(RoundedCornerShape(10.dp))
                     .clickable(interactionSource = langSrc, indication = null, onClick = onToggleLang)
+                    .padding(horizontal = 9.dp, vertical = 5.dp)
             ) {
                 Text(
                     text = if (lang == "hi") "हिं/EN" else "EN/हिं",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = Color.White,
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp)
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White
                 )
             }
             Spacer(modifier = Modifier.width(6.dp))
         }
-
         if (onOpenHud != null) {
             val hudSrc = remember { MutableInteractionSource() }
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = Color(0x30FFFFFF),
-                border = BorderStroke(1.dp, Color(0x55FFFFFF)),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
+                    .clip(RoundedCornerShape(99.dp))
+                    .background(Color(0x22FFFFFF))
                     .tactilePressScale(hudSrc)
-                    .clip(RoundedCornerShape(10.dp))
                     .clickable(interactionSource = hudSrc, indication = null, onClick = onOpenHud)
+                    .padding(horizontal = 9.dp, vertical = 5.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Bolt,
-                        contentDescription = stringResource(R.string.cd_open_hud),
-                        tint = Color.White,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(modifier = Modifier.width(3.dp))
-                    Text(
-                        text = "HUD",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Default.Bolt,
+                    contentDescription = stringResource(R.string.cd_open_hud),
+                    tint = Color.White,
+                    modifier = Modifier.size(13.dp)
+                )
+                Spacer(modifier = Modifier.width(2.dp))
+                Text(text = "HUD", style = MaterialTheme.typography.labelSmall, color = Color.White)
             }
         }
     }
 }
 
-/**
- * Rounded initials avatar with crisp white perimeter ring (used on overlapping patient cards).
- */
 @Composable
 fun SparshAvatarBadge(
     name: String,
-    size: Dp = 36.dp,
-    borderColor: Color = Color.White,
+    size: Dp = 32.dp,
+    borderColor: Color = LocalSparshColors.current.border,
     modifier: Modifier = Modifier
 ) {
     val initials = remember(name) {
@@ -415,11 +573,11 @@ fun SparshAvatarBadge(
         }
     }
     val palette = listOf(
-        Color(0xFF1B5EC4) to Color(0xFFE8F1FF),
-        Color(0xFF057A55) to Color(0xFFE7F9F2),
-        Color(0xFF4338CA) to Color(0xFFECEBFF),
-        Color(0xFFB45309) to Color(0xFFFFF4E1),
-        Color(0xFF0E7490) to Color(0xFFE5F8FC)
+        Color(0xFF0B1220) to Color(0xFFECEFF3),
+        Color(0xFF175CD3) to Color(0xFFEEF4FD),
+        Color(0xFF067647) to Color(0xFFECF8F2),
+        Color(0xFF3E47C4) to Color(0xFFF0F1FC),
+        Color(0xFFB54708) to Color(0xFFFEF5EB)
     )
     val (fg, bg) = palette[abs(name.hashCode()) % palette.size]
 
@@ -429,7 +587,7 @@ fun SparshAvatarBadge(
             .size(size)
             .clip(CircleShape)
             .background(bg)
-            .border(width = 2.dp, color = borderColor, shape = CircleShape)
+            .border(width = 1.dp, color = borderColor, shape = CircleShape)
     ) {
         Text(
             text = initials,
@@ -453,25 +611,27 @@ fun SparshStatusPill(
     Surface(
         color = bgColor,
         shape = RoundedCornerShape(99.dp),
-        border = BorderStroke(1.dp, fgColor.copy(alpha = 0.25f)),
         modifier = modifier
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             if (showDot) {
                 Box(
                     modifier = Modifier
-                        .size(6.dp)
+                        .size(5.5.dp)
                         .clip(CircleShape)
                         .background(fgColor)
                 )
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                ),
                 color = fgColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

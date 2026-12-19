@@ -1,18 +1,22 @@
 package com.sparsh.app.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -25,10 +29,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Timeline
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.ShowChart
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.ShowChart
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -41,14 +50,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sparsh.app.ui.common.MotionTokens
+import com.sparsh.app.ui.common.rememberReducedMotion
 import com.sparsh.app.ui.common.tactilePressScale
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.model.IwgdfScreeningTier
@@ -58,16 +68,22 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-enum class BottomNavTab(val label: String, val icon: ImageVector) {
-    HOME("Home", Icons.Default.Home),
-    HISTORY("History", Icons.Default.Timeline),
-    GUIDE("Guide", Icons.Default.MenuBook),
-    BENCH("Bench", Icons.Default.Memory)
+enum class BottomNavTab(
+    val label: String,
+    val icon: ImageVector,
+    val activeIcon: ImageVector
+) {
+    HOME("Home", Icons.Outlined.Home, Icons.Rounded.Home),
+    HISTORY("Trends", Icons.Outlined.ShowChart, Icons.Rounded.ShowChart),
+    GUIDE("Guide", Icons.Outlined.MenuBook, Icons.Rounded.MenuBook),
+    BENCH("Bench", Icons.Outlined.Memory, Icons.Rounded.Memory)
 }
 
 /**
- * Floating white bottom navigation dock with a raised circular Royal-Cobalt `+` FAB
- * directly inspired by the middle-right phone in our reference suite.
+ * Refined single-height frosted navigation capsule inspired by iOS 18 / Apple Health / Linear:
+ * - Zero protruding oversized blue bubble hanging over cards
+ * - Smooth sliding active indicator pill under the selected tab
+ * - Integrated obsidian `+` quick-screen action cleanly tucked at right end
  */
 @Composable
 fun SparshFloatingBottomBar(
@@ -77,141 +93,146 @@ fun SparshFloatingBottomBar(
     modifier: Modifier = Modifier
 ) {
     val c = LocalSparshColors.current
+    val reducedMotion = rememberReducedMotion()
+    val tabs = BottomNavTab.entries
+
     Box(
         contentAlignment = Alignment.BottomCenter,
         modifier = modifier
             .fillMaxWidth()
             .background(
-                androidx.compose.ui.graphics.Brush.verticalGradient(
+                Brush.verticalGradient(
                     0f to Color.Transparent,
-                    0.38f to c.bg.copy(alpha = 0.86f),
+                    0.42f to c.bg.copy(alpha = 0.88f),
                     1f to c.bg
                 )
             )
             .navigationBarsPadding()
-            .padding(start = 14.dp, end = 14.dp, top = 22.dp, bottom = 10.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 10.dp)
     ) {
-        Surface(
-            shape = RoundedCornerShape(26.dp),
-            color = c.surface,
-            border = BorderStroke(1.dp, c.border),
-            shadowElevation = 10.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(66.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
+            // Compact frosted tab capsule
+            Surface(
+                shape = RoundedCornerShape(99.dp),
+                color = Color(0xF5FFFFFF),
+                border = BorderStroke(0.8.dp, Color(0xFFE0E4EC)),
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceAround
+                    .weight(1f)
+                    .height(58.dp)
+                    .shadow(
+                        elevation = 14.dp,
+                        shape = RoundedCornerShape(99.dp),
+                        ambientColor = Color(0x180B1220),
+                        spotColor = Color(0x180B1220)
+                    )
             ) {
-                BottomBarItem(
-                    tab = BottomNavTab.HOME,
-                    selected = activeTab == BottomNavTab.HOME,
-                    onClick = { onSelectTab(BottomNavTab.HOME) },
-                    modifier = Modifier.weight(1f)
-                )
-                BottomBarItem(
-                    tab = BottomNavTab.HISTORY,
-                    selected = activeTab == BottomNavTab.HISTORY,
-                    onClick = { onSelectTab(BottomNavTab.HISTORY) },
-                    modifier = Modifier.weight(1f)
-                )
-                // Center slot reserved for raised FAB
-                Spacer(modifier = Modifier.width(64.dp))
-                BottomBarItem(
-                    tab = BottomNavTab.GUIDE,
-                    selected = activeTab == BottomNavTab.GUIDE,
-                    onClick = { onSelectTab(BottomNavTab.GUIDE) },
-                    modifier = Modifier.weight(1f)
-                )
-                BottomBarItem(
-                    tab = BottomNavTab.BENCH,
-                    selected = activeTab == BottomNavTab.BENCH,
-                    onClick = { onSelectTab(BottomNavTab.BENCH) },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(4.dp)
+                ) {
+                    val slotW = maxWidth / tabs.size
+                    val activeIdx = tabs.indexOf(activeTab).coerceAtLeast(0)
+                    val indicatorX by animateDpAsState(
+                        targetValue = slotW * activeIdx,
+                        animationSpec = tween(
+                            durationMillis = if (reducedMotion) 1 else 220,
+                            easing = MotionTokens.EaseOut
+                        ),
+                        label = "nav_pill_slide"
+                    )
 
-        val fabSrc = remember { MutableInteractionSource() }
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .offset(y = (-18).dp)
-                .size(58.dp)
-                .tactilePressScale(fabSrc)
-                .shadow(10.dp, CircleShape, ambientColor = c.heroStart, spotColor = c.heroMid)
-                .clip(CircleShape)
-                .background(c.heroGradient())
-                .clickable(interactionSource = fabSrc, indication = null, onClick = onCenterFabClick)
-        ) {
+                    // Smooth sliding active capsule
+                    Box(
+                        modifier = Modifier
+                            .offset(x = indicatorX)
+                            .width(slotW)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(99.dp))
+                            .background(Color(0xFFF0F2F6))
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .fillMaxHeight(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        tabs.forEach { tab ->
+                            val selected = tab == activeTab
+                            val src = remember(tab) { MutableInteractionSource() }
+                            val fg by animateColorAsState(
+                                targetValue = if (selected) c.textPrimary else c.textTertiary,
+                                animationSpec = tween(if (reducedMotion) 1 else 180, easing = MotionTokens.EaseOut),
+                                label = "nav_fg_${tab.name}"
+                            )
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .clip(RoundedCornerShape(99.dp))
+                                    .tactilePressScale(src)
+                                    .clickable(interactionSource = src, indication = null) { onSelectTab(tab) }
+                            ) {
+                                Icon(
+                                    imageVector = if (selected) tab.activeIcon else tab.icon,
+                                    contentDescription = tab.label,
+                                    tint = fg,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                                Spacer(modifier = Modifier.height(1.dp))
+                                Text(
+                                    text = tab.label,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 10.sp,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                                    ),
+                                    color = fg,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Sleek integrated obsidian `+` action button matching pill height
+            val fabSrc = remember { MutableInteractionSource() }
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(58.dp)
-                    .padding(3.dp)
+                    .tactilePressScale(fabSrc)
+                    .shadow(
+                        elevation = 14.dp,
+                        shape = CircleShape,
+                        ambientColor = Color(0x280B1424),
+                        spotColor = Color(0x280B1424)
+                    )
                     .clip(CircleShape)
-                    .background(Color.Transparent)
+                    .background(c.heroGradient())
+                    .border(0.8.dp, Color(0x28FFFFFF), CircleShape)
+                    .clickable(interactionSource = fabSrc, indication = null, onClick = onCenterFabClick)
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = "Quick Screening",
                     tint = Color.White,
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(24.dp)
                 )
             }
         }
     }
 }
 
-@Composable
-private fun BottomBarItem(
-    tab: BottomNavTab,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val c = LocalSparshColors.current
-    val src = remember(tab) { MutableInteractionSource() }
-    val fg by animateColorAsState(
-        targetValue = if (selected) c.accent else c.textTertiary,
-        animationSpec = tween(MotionTokens.ENTER_MS, easing = MotionTokens.EaseOut),
-        label = "nav_fg"
-    )
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .tactilePressScale(src)
-            .clickable(interactionSource = src, indication = null, onClick = onClick)
-            .padding(vertical = 8.dp)
-    ) {
-        Icon(
-            imageVector = tab.icon,
-            contentDescription = tab.label,
-            tint = fg,
-            modifier = Modifier.size(21.dp)
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = tab.label,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 10.5.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-            ),
-            color = fg,
-            maxLines = 1
-        )
-    }
-}
-
 /**
- * Horizontal overlapping patient/profile cards inspired by the `My Patients` blue carousel
- * in our reference suite. Active profile uses deep cobalt-tinted highlight.
+ * Clean minimal porcelain patient switcher pills (no heavy blue boxes or borders).
  */
 @Composable
 fun PatientCarouselRow(
@@ -225,83 +246,71 @@ fun PatientCarouselRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         profiles.forEach { prof ->
             val selected = prof.profileId == activeProfileId
             val src = remember(prof.profileId) { MutableInteractionSource() }
             Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = if (selected) c.surface else Color(0x28FFFFFF),
-                border = BorderStroke(
-                    1.dp,
-                    if (selected) Color.White else Color(0x45FFFFFF)
-                ),
-                shadowElevation = if (selected) 6.dp else 0.dp,
+                shape = RoundedCornerShape(99.dp),
+                color = if (selected) c.textPrimary else c.surface,
+                border = BorderStroke(0.8.dp, if (selected) c.textPrimary else c.border),
                 modifier = Modifier
-                    .width(176.dp)
                     .tactilePressScale(src)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(99.dp))
                     .clickable(interactionSource = src, indication = null) { onSelectProfile(prof) }
             ) {
                 Row(
-                    modifier = Modifier.padding(10.dp),
+                    modifier = Modifier.padding(start = 5.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     SparshAvatarBadge(
                         name = prof.displayName,
-                        size = 38.dp,
-                        borderColor = if (selected) c.accent.copy(alpha = 0.25f) else Color.White
+                        size = 26.dp,
+                        borderColor = if (selected) Color(0x33FFFFFF) else c.border
                     )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = prof.displayName,
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 13.5.sp),
-                            color = if (selected) c.textPrimary else Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${prof.ageYears}y · ${if (prof.isKnownDiabetic) "DM" else "Screen"}",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                            color = if (selected) c.textSecondary else Color(0xFFD9E8FF),
-                            maxLines = 1
-                        )
-                    }
+                    Text(
+                        text = prof.displayName,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = if (selected) Color.White else c.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
 
         val addSrc = remember { MutableInteractionSource() }
         Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = Color(0x24FFFFFF),
-            border = BorderStroke(1.dp, Color(0x55FFFFFF)),
+            shape = RoundedCornerShape(99.dp),
+            color = c.surface,
+            border = BorderStroke(0.8.dp, c.borderStrong),
             modifier = Modifier
-                .height(58.dp)
                 .tactilePressScale(addSrc)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(99.dp))
                 .clickable(interactionSource = addSrc, indication = null, onClick = onAddProfile)
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = "Add Profile",
-                    tint = Color.White,
-                    modifier = Modifier.size(18.dp)
+                    tint = c.textPrimary,
+                    modifier = Modifier.size(14.dp)
                 )
                 Text(
-                    text = "Add",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Color.White
+                    text = "New",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+                    color = c.textPrimary
                 )
             }
         }
@@ -309,8 +318,8 @@ fun PatientCarouselRow(
 }
 
 /**
- * Vertical screening visit timeline feed inspired by the middle-right screen of our reference suite.
- * Left rail: compact date + time. Center: dotted vertical connector + risk-colored dot. Right: white card.
+ * Editorial grouped visit timeline inspired by Apple Health / One Medical:
+ * crisp single outer white sheet, hairline horizontal dividers, risk status dots, zero nested card spam.
  */
 @Composable
 fun VisitTimelineFeed(
@@ -322,119 +331,107 @@ fun VisitTimelineFeed(
     val dayFmt = remember { SimpleDateFormat("dd MMM", Locale.US) }
     val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.US) }
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        reports.forEachIndexed { idx, rep ->
-            val tierCol = when (rep.iwgdfTier) {
-                IwgdfScreeningTier.TIER_0_VERY_LOW -> c.emerald
-                IwgdfScreeningTier.TIER_1_LOW, IwgdfScreeningTier.TIER_2_MODERATE -> c.amber
-                IwgdfScreeningTier.TIER_3_HIGH -> c.coral
-            }
-            val tierBg = when (rep.iwgdfTier) {
-                IwgdfScreeningTier.TIER_0_VERY_LOW -> c.emeraldSoft
-                IwgdfScreeningTier.TIER_1_LOW, IwgdfScreeningTier.TIER_2_MODERATE -> c.amberSoft
-                IwgdfScreeningTier.TIER_3_HIGH -> c.coralSoft
-            }
-            val tierShort = when (rep.iwgdfTier) {
-                IwgdfScreeningTier.TIER_0_VERY_LOW -> "Tier 0"
-                IwgdfScreeningTier.TIER_1_LOW -> "Tier 1"
-                IwgdfScreeningTier.TIER_2_MODERATE -> "Tier 2"
-                IwgdfScreeningTier.TIER_3_HIGH -> "Tier 3"
-            }
-            val src = remember(rep.sessionId) { MutableInteractionSource() }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 2.dp),
-                verticalAlignment = Alignment.Top
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    modifier = Modifier
-                        .width(54.dp)
-                        .padding(top = 12.dp)
-                ) {
-                    Text(
-                        text = dayFmt.format(Date(rep.timestampMs)),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = c.textPrimary
-                    )
-                    Text(
-                        text = timeFmt.format(Date(rep.timestampMs)),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        color = c.textTertiary
-                    )
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = c.surface,
+        border = BorderStroke(0.8.dp, c.border),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            reports.forEachIndexed { idx, rep ->
+                val tierCol = when (rep.iwgdfTier) {
+                    IwgdfScreeningTier.TIER_0_VERY_LOW -> c.emerald
+                    IwgdfScreeningTier.TIER_1_LOW, IwgdfScreeningTier.TIER_2_MODERATE -> c.amber
+                    IwgdfScreeningTier.TIER_3_HIGH -> c.coral
                 }
-
-                Box(
-                    contentAlignment = Alignment.TopCenter,
-                    modifier = Modifier
-                        .width(26.dp)
-                        .height(86.dp)
-                ) {
-                    Canvas(modifier = Modifier.matchParentSize()) {
-                        val dash = PathEffect.dashPathEffect(floatArrayOf(5f, 6f), 0f)
-                        val cx = size.width / 2f
-                        if (idx > 0) {
-                            drawLine(c.borderStrong, Offset(cx, 0f), Offset(cx, 16.dp.toPx()), strokeWidth = 1.5.dp.toPx(), pathEffect = dash)
-                        }
-                        if (idx < reports.lastIndex) {
-                            drawLine(c.borderStrong, Offset(cx, 24.dp.toPx()), Offset(cx, size.height), strokeWidth = 1.5.dp.toPx(), pathEffect = dash)
-                        }
-                        drawCircle(tierCol.copy(alpha = 0.22f), radius = 8.dp.toPx(), center = Offset(cx, 18.dp.toPx()))
-                        drawCircle(Color.White, radius = 5.5.dp.toPx(), center = Offset(cx, 18.dp.toPx()))
-                        drawCircle(tierCol, radius = 3.8.dp.toPx(), center = Offset(cx, 18.dp.toPx()))
-                    }
+                val tierShort = when (rep.iwgdfTier) {
+                    IwgdfScreeningTier.TIER_0_VERY_LOW -> "Tier 0"
+                    IwgdfScreeningTier.TIER_1_LOW -> "Tier 1"
+                    IwgdfScreeningTier.TIER_2_MODERATE -> "Tier 2"
+                    IwgdfScreeningTier.TIER_3_HIGH -> "Tier 3"
                 }
+                val siteLabel = when {
+                    rep.sensory.site.name.contains("RIGHT") -> "Right big toe"
+                    rep.sensory.site.name.contains("LEFT") -> "Left big toe"
+                    rep.sensory.site.name.contains("FINGERTIP") -> "Fingertip demo"
+                    else -> "Screening visit"
+                }
+                val src = remember(rep.sessionId) { MutableInteractionSource() }
 
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = c.surface,
-                    border = BorderStroke(1.dp, c.border),
-                    shadowElevation = 1.5.dp,
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .padding(bottom = 10.dp)
+                        .fillMaxWidth()
                         .tactilePressScale(src)
-                        .clip(RoundedCornerShape(16.dp))
                         .clickable(interactionSource = src, indication = null) { onOpenReport(rep.sessionId) }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalAlignment = Alignment.Start,
+                        modifier = Modifier.width(50.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = rep.sensory.site.name.replace('_', ' '),
-                                style = MaterialTheme.typography.titleMedium.copy(fontSize = 13.5.sp),
-                                color = c.textPrimary
-                            )
-                            SparshStatusPill(
-                                label = if (rep.isSampleRecord) "$tierShort · Sample" else tierShort,
-                                fgColor = tierCol,
-                                bgColor = tierBg
-                            )
-                        }
+                        Text(
+                            text = dayFmt.format(Date(rep.timestampMs)),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = c.textPrimary
+                        )
+                        Text(
+                            text = timeFmt.format(Date(rep.timestampMs)),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                            color = c.textTertiary
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(tierCol)
+                    )
+
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = if (rep.isSampleRecord) "$siteLabel · Sample" else siteLabel,
+                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp),
+                            color = c.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                         Text(
                             text = String.format(
                                 Locale.US,
-                                "%.1f V-eqv* · Bal %s · Honesty %d%% · IDRS %d",
-                                rep.sensory.provisionalVeqv,
+                                "%s · Balance %s · Honesty %d%%",
+                                tierShort,
                                 rep.romberg?.let { "${it.balanceStabilityPct}%" } ?: "—",
-                                rep.sensory.catchHonestyPct,
-                                rep.idrsScore
+                                rep.sensory.catchHonestyPct
                             ),
                             style = MaterialTheme.typography.labelSmall,
-                            color = c.textSecondary
+                            color = c.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
+
+                    Text(
+                        text = String.format(Locale.US, "%.1f V*", rep.sensory.provisionalVeqv),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = c.textPrimary
+                    )
+                }
+
+                if (idx < reports.lastIndex) {
+                    HorizontalDivider(
+                        thickness = 0.8.dp,
+                        color = c.border,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
                 }
             }
         }

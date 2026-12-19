@@ -298,38 +298,35 @@ fun WhiskerConfidenceChart(
     var selectedIdx by remember(points.size) { mutableIntStateOf((points.size - 1).coerceAtLeast(0)) }
     val dateFmt = remember { SimpleDateFormat("dd MMM", Locale.US) }
 
-    val containerBg = if (darkRoyalBackground) {
-        Brush.verticalGradient(listOf(c.heroStart, c.heroMid, c.heroEnd))
-    } else {
-        Brush.verticalGradient(listOf(Color(0xFFF6F9FF), Color(0xFFFFFFFF)))
-    }
-    val labelColor = if (darkRoyalBackground) Color(0xFFD9E8FF) else c.textSecondary
-    val primaryLine = if (darkRoyalBackground) Color(0x99FFFFFF) else c.accent
-    val gridColor = if (darkRoyalBackground) Color(0x28FFFFFF) else c.border
-    val warnLine = if (darkRoyalBackground) Color(0xFFFCD34D) else c.amber
-    val critLine = if (darkRoyalBackground) Color(0xFFFDA4AF) else c.coral
+    val bgCol = if (darkRoyalBackground) c.heroVerticalGradient() else Brush.verticalGradient(listOf(c.surface, c.surface))
+    val labelColor = if (darkRoyalBackground) Color(0xFFB5C4DA) else c.textTertiary
+    val primaryLine = if (darkRoyalBackground) Color(0xFFE5EDF9) else c.textPrimary
+    val gridColor = if (darkRoyalBackground) Color(0x1CFFFFFF) else Color(0xFFEAECEF)
+    val warnLine = if (darkRoyalBackground) Color(0xFFFBBF24) else c.amber
+    val critLine = if (darkRoyalBackground) Color(0xFFFB7185) else c.coral
+    val safeBandFill = if (darkRoyalBackground) Color(0x1234D399) else Color(0x0D067647)
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(containerBg)
+            .background(bgCol)
             .border(
-                1.dp,
-                if (darkRoyalBackground) Color(0x30FFFFFF) else c.border,
+                0.8.dp,
+                if (darkRoyalBackground) Color(0x20FFFFFF) else c.border,
                 RoundedCornerShape(20.dp)
             )
-            .padding(14.dp)
+            .padding(16.dp)
     ) {
         val activePt = points.getOrNull(selectedIdx)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "95% CI THRESHOLD TREND",
+                    text = "SENSITIVITY TREND · 95% CI",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -341,32 +338,46 @@ fun WhiskerConfidenceChart(
                     text = activePt?.let {
                         String.format(
                             Locale.US,
-                            "%.1f V-eqv*  [%.1f – %.1f]",
-                            it.provisionalVeqv,
-                            it.ci95LowVeqv,
-                            it.ci95HighVeqv
+                            "%.1f V-eqv*",
+                            it.provisionalVeqv
                         )
-                    } ?: "No visits recorded",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    } ?: "No visits",
+                    style = MaterialTheme.typography.displayLarge.copy(fontSize = 26.sp, lineHeight = 30.sp),
                     color = if (darkRoyalBackground) Color.White else c.textPrimary
                 )
+                activePt?.let {
+                    Text(
+                        text = String.format(Locale.US, "95%% CI %.1f–%.1f · %s", it.ci95LowVeqv, it.ci95HighVeqv, dateFmt.format(Date(it.timestampMs))),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = labelColor
+                    )
+                }
             }
             activePt?.let {
+                val pillCol = when {
+                    it.provisionalVeqv >= 25f -> if (darkRoyalBackground) Color(0xFFFDA4AF) else c.coral
+                    it.provisionalVeqv >= 15f -> if (darkRoyalBackground) Color(0xFFFCD34D) else c.amber
+                    else -> if (darkRoyalBackground) Color(0xFF6EE7B7) else c.emerald
+                }
                 Surface(
-                    color = if (darkRoyalBackground) Color(0x2BFFFFFF) else c.accentSoft,
+                    color = pillCol.copy(alpha = if (darkRoyalBackground) 0.16f else 0.12f),
                     shape = RoundedCornerShape(99.dp)
                 ) {
                     Text(
-                        text = dateFmt.format(Date(it.timestampMs)),
+                        text = when {
+                            it.provisionalVeqv >= 25f -> "Elevated"
+                            it.provisionalVeqv >= 15f -> "Borderline"
+                            else -> "Normal range"
+                        },
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = if (darkRoyalBackground) Color.White else c.accent,
+                        color = pillCol,
                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                     )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         if (points.isEmpty()) {
             Box(
@@ -383,111 +394,135 @@ fun WhiskerConfidenceChart(
                 )
             }
         } else {
-            BoxWithConstraints(
+            val maxV = maxOf(34f, points.maxOf { it.ci95HighVeqv } + 5f)
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(152.dp)
+                    .height(152.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                val widthPx = with(LocalDensity.current) { maxWidth.toPx() }
-                Canvas(
+                // Crisp Y-axis numeric labels (Apple Health / Withings standard)
+                Column(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .pointerInput(points) {
-                            detectTapGestures { offset ->
-                                if (points.size == 1) {
-                                    selectedIdx = 0
-                                    return@detectTapGestures
-                                }
-                                val padX = 24.dp.toPx()
-                                val usableW = (widthPx - 2 * padX).coerceAtLeast(1f)
-                                val frac = ((offset.x - padX) / usableW).coerceIn(0f, 1f)
-                                selectedIdx = (frac * (points.size - 1)).roundToInt()
-                                    .coerceIn(0, points.lastIndex)
-                            }
-                        }
+                        .width(26.dp)
+                        .height(132.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                    horizontalAlignment = Alignment.End
                 ) {
-                    val padX = 24.dp.toPx()
-                    val padTop = 10.dp.toPx()
-                    val padBot = 16.dp.toPx()
-                    val plotW = (size.width - padX * 2f).coerceAtLeast(1f)
-                    val plotH = (size.height - padTop - padBot).coerceAtLeast(1f)
-                    val maxV = maxOf(36f, points.maxOf { it.ci95HighVeqv } + 4f)
-                    fun xFor(idx: Int): Float =
-                        if (points.size <= 1) size.width / 2f else padX + plotW * (idx.toFloat() / (points.size - 1))
-                    fun yFor(v: Float): Float = padTop + plotH * (1f - (v / maxV).coerceIn(0f, 1f))
+                    Text("${maxV.toInt()}", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = labelColor)
+                    Text("25", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = critLine.copy(alpha = 0.85f))
+                    Text("15", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = warnLine.copy(alpha = 0.85f))
+                    Text("0", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = labelColor)
+                }
+                Spacer(modifier = Modifier.width(6.dp))
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(152.dp)
+                ) {
+                    val widthPx = with(LocalDensity.current) { maxWidth.toPx() }
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .pointerInput(points) {
+                                detectTapGestures { offset ->
+                                    if (points.size == 1) {
+                                        selectedIdx = 0
+                                        return@detectTapGestures
+                                    }
+                                    val padX = 14.dp.toPx()
+                                    val usableW = (widthPx - 2 * padX).coerceAtLeast(1f)
+                                    val frac = ((offset.x - padX) / usableW).coerceIn(0f, 1f)
+                                    selectedIdx = (frac * (points.size - 1)).roundToInt()
+                                        .coerceIn(0, points.lastIndex)
+                                }
+                            }
+                    ) {
+                        val padX = 14.dp.toPx()
+                        val padTop = 10.dp.toPx()
+                        val padBot = 10.dp.toPx()
+                        val plotW = (size.width - padX * 2f).coerceAtLeast(1f)
+                        val plotH = (size.height - padTop - padBot).coerceAtLeast(1f)
+                        fun xFor(idx: Int): Float =
+                            if (points.size <= 1) size.width / 2f else padX + plotW * (idx.toFloat() / (points.size - 1))
+                        fun yFor(v: Float): Float = padTop + plotH * (1f - (v / maxV).coerceIn(0f, 1f))
 
-                    // Subtle vertical guide columns behind each visit
-                    val dash = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
-                    for (i in points.indices) {
-                        val x = xFor(i)
-                        drawLine(gridColor, Offset(x, padTop), Offset(x, size.height - padBot), strokeWidth = 1f)
-                    }
+                        // Subtle shaded safe zone (0 - 15 V*)
+                        val y15 = yFor(15f)
+                        drawRect(
+                            color = safeBandFill,
+                            topLeft = Offset(0f, y15),
+                            size = Size(size.width, (size.height - padBot - y15).coerceAtLeast(0f))
+                        )
 
-                    // Clinical thresholds: 15 V-eqv* & 25 V-eqv*
-                    drawLine(warnLine.copy(alpha = 0.65f), Offset(0f, yFor(15f)), Offset(size.width, yFor(15f)), strokeWidth = 1.4.dp.toPx(), pathEffect = dash)
-                    drawLine(critLine.copy(alpha = 0.65f), Offset(0f, yFor(25f)), Offset(size.width, yFor(25f)), strokeWidth = 1.4.dp.toPx(), pathEffect = dash)
+                        // Hairline horizontal reference lines
+                        val dash = PathEffect.dashPathEffect(floatArrayOf(5f, 5f), 0f)
+                        drawLine(gridColor, Offset(0f, padTop), Offset(size.width, padTop), strokeWidth = 1f)
+                        drawLine(warnLine.copy(alpha = 0.55f), Offset(0f, y15), Offset(size.width, y15), strokeWidth = 1.dp.toPx(), pathEffect = dash)
+                        drawLine(critLine.copy(alpha = 0.55f), Offset(0f, yFor(25f)), Offset(size.width, yFor(25f)), strokeWidth = 1.dp.toPx(), pathEffect = dash)
+                        drawLine(gridColor, Offset(0f, size.height - padBot), Offset(size.width, size.height - padBot), strokeWidth = 1f)
 
-                    // Connecting baseline path
-                    if (points.size > 1) {
-                        val p = Path()
+                        // Subtle area gradient under connecting curve
+                        if (points.size > 1) {
+                            val area = Path().apply {
+                                moveTo(xFor(0), size.height - padBot)
+                                points.forEachIndexed { idx, pt -> lineTo(xFor(idx), yFor(pt.provisionalVeqv)) }
+                                lineTo(xFor(points.lastIndex), size.height - padBot)
+                                close()
+                            }
+                            drawPath(
+                                area,
+                                brush = Brush.verticalGradient(
+                                    colors = listOf(
+                                        (if (darkRoyalBackground) Color(0xFF60A5FA) else c.accent).copy(alpha = 0.16f),
+                                        Color.Transparent
+                                    )
+                                )
+                            )
+                            val p = Path()
+                            points.forEachIndexed { idx, pt ->
+                                val x = xFor(idx)
+                                val y = yFor(pt.provisionalVeqv)
+                                if (idx == 0) p.moveTo(x, y) else p.lineTo(x, y)
+                            }
+                            drawPath(p, color = primaryLine, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+                        }
+
+                        // 95% CI whisker bars + crisp minimal dots
                         points.forEachIndexed { idx, pt ->
                             val x = xFor(idx)
-                            val y = yFor(pt.provisionalVeqv)
-                            if (idx == 0) p.moveTo(x, y) else p.lineTo(x, y)
+                            val yMean = yFor(pt.provisionalVeqv)
+                            val yLo = yFor(pt.ci95LowVeqv)
+                            val yHi = yFor(pt.ci95HighVeqv)
+                            val isSel = idx == selectedIdx
+                            val dotCol = when {
+                                pt.provisionalVeqv >= 25f -> if (darkRoyalBackground) Color(0xFFFB7185) else c.coral
+                                pt.provisionalVeqv >= 15f -> if (darkRoyalBackground) Color(0xFFFBBF24) else c.amber
+                                else -> if (darkRoyalBackground) Color(0xFF34D399) else c.emerald
+                            }
+                            drawLine(
+                                color = if (isSel) dotCol else labelColor.copy(alpha = 0.55f),
+                                start = Offset(x, yHi),
+                                end = Offset(x, yLo),
+                                strokeWidth = if (isSel) 2.dp.toPx() else 1.2.dp.toPx(),
+                                cap = StrokeCap.Round
+                            )
+                            if (isSel) {
+                                drawCircle(dotCol.copy(alpha = 0.25f), radius = 10.dp.toPx(), center = Offset(x, yMean))
+                            }
+                            drawCircle(if (darkRoyalBackground) c.heroStart else Color.White, radius = (if (isSel) 6.0 else 4.2).dp.toPx(), center = Offset(x, yMean))
+                            drawCircle(dotCol, radius = (if (isSel) 4.0 else 2.8).dp.toPx(), center = Offset(x, yMean))
                         }
-                        drawPath(p, color = primaryLine, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
-                    }
-
-                    // 95% CI whisker bars + glowing markers
-                    points.forEachIndexed { idx, pt ->
-                        val x = xFor(idx)
-                        val yMean = yFor(pt.provisionalVeqv)
-                        val yLo = yFor(pt.ci95LowVeqv)
-                        val yHi = yFor(pt.ci95HighVeqv)
-                        val isSel = idx == selectedIdx
-                        val dotCol = when {
-                            pt.provisionalVeqv >= 25f -> if (darkRoyalBackground) Color(0xFFFF8BA7) else c.coral
-                            pt.provisionalVeqv >= 15f -> if (darkRoyalBackground) Color(0xFFFDE68A) else c.amber
-                            else -> if (darkRoyalBackground) Color(0xFF6EE7B7) else c.emerald
-                        }
-
-                        drawLine(
-                            color = if (isSel) Color.White else primaryLine.copy(alpha = 0.7f),
-                            start = Offset(x, yHi),
-                            end = Offset(x, yLo),
-                            strokeWidth = if (isSel) 3.dp.toPx() else 2.dp.toPx(),
-                            cap = StrokeCap.Round
-                        )
-                        drawLine(
-                            color = if (isSel) Color.White else primaryLine.copy(alpha = 0.7f),
-                            start = Offset(x - 4.dp.toPx(), yHi),
-                            end = Offset(x + 4.dp.toPx(), yHi),
-                            strokeWidth = 1.6.dp.toPx(),
-                            cap = StrokeCap.Round
-                        )
-                        drawLine(
-                            color = if (isSel) Color.White else primaryLine.copy(alpha = 0.7f),
-                            start = Offset(x - 4.dp.toPx(), yLo),
-                            end = Offset(x + 4.dp.toPx(), yLo),
-                            strokeWidth = 1.6.dp.toPx(),
-                            cap = StrokeCap.Round
-                        )
-
-                        if (isSel) {
-                            drawCircle(dotCol.copy(alpha = 0.35f), radius = 12.dp.toPx(), center = Offset(x, yMean))
-                        }
-                        drawCircle(Color.White, radius = (if (isSel) 7.5 else 5.5).dp.toPx(), center = Offset(x, yMean))
-                        drawCircle(dotCol, radius = (if (isSel) 4.8 else 3.5).dp.toPx(), center = Offset(x, yMean))
                     }
                 }
             }
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(start = 32.dp, top = 2.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("15V* borderline", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = warnLine)
-                Text("Tap a point to inspect CI", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = labelColor)
-                Text("25V* elevated", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = critLine)
+                Text(dateFmt.format(Date(points.first().timestampMs)), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = labelColor)
+                Text("Tap a visit to inspect CI", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = labelColor)
+                Text(dateFmt.format(Date(points.last().timestampMs)), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = labelColor)
             }
         }
     }
@@ -517,8 +552,8 @@ fun VitalsSparklineCard(
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = c.surface,
-        border = BorderStroke(1.dp, c.border),
-        shadowElevation = 2.dp,
+        border = BorderStroke(0.8.dp, c.border),
+        shadowElevation = 0.dp,
         modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
@@ -668,127 +703,113 @@ fun InteractivePostureDiagram(
         0.35f
     }
 
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = c.surfaceAlt,
-        border = BorderStroke(1.dp, c.border),
-        modifier = modifier.fillMaxWidth()
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        Canvas(
+            modifier = Modifier
+                .size(width = 88.dp, height = 74.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color(0xFFF6F7F9))
         ) {
-            Canvas(
-                modifier = Modifier
-                    .size(width = 96.dp, height = 84.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White)
-                    .border(1.dp, c.border, RoundedCornerShape(12.dp))
-            ) {
-                val w = size.width
-                val h = size.height
-                val isLeft = site == ExamSite.HALLUX_LEFT
-                val footX = if (isLeft) w * 0.44f else w * 0.36f
-                val toeX = if (isLeft) w * 0.35f else w * 0.44f
-                val toeY = h * 0.32f
+            val w = size.width
+            val h = size.height
+            val isLeft = site == ExamSite.HALLUX_LEFT
+            val footX = if (isLeft) w * 0.44f else w * 0.36f
+            val toeX = if (isLeft) w * 0.34f else w * 0.42f
+            val toeY = h * 0.33f
 
-                if (posture == ExamPosture.CORNER_TOUCH_DEMO) {
-                    // Stylised fingertip arc
-                    drawRoundRect(
-                        color = Color(0xFFDCE7FA),
-                        topLeft = Offset(w * 0.14f, h * 0.34f),
-                        size = Size(w * 0.34f, h * 0.50f),
-                        cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx())
-                    )
-                    drawCircle(
-                        color = Color(0xFF93B8F5),
-                        radius = w * 0.08f,
-                        center = Offset(w * 0.31f, h * 0.46f)
-                    )
-                } else {
-                    // Stylized foot silhouette + 5 toes
-                    val footPath = Path().apply {
-                        moveTo(footX - w * 0.14f, h * 0.86f)
-                        cubicTo(
-                            footX - w * 0.17f, h * 0.62f,
-                            footX - w * 0.13f, h * 0.44f,
-                            footX, h * 0.42f
-                        )
-                        cubicTo(
-                            footX + w * 0.16f, h * 0.42f,
-                            footX + w * 0.19f, h * 0.65f,
-                            footX + w * 0.12f, h * 0.86f
-                        )
-                        close()
-                    }
-                    drawPath(footPath, color = Color(0xFFDCE7FA))
-                    // Big toe (Hallux) target
-                    drawCircle(color = Color(0xFFBFD4FA), radius = 9.5.dp.toPx(), center = Offset(toeX, toeY))
-                    // Other toes
-                    val dir = if (isLeft) 1f else -1f
-                    for (t in 1..4) {
-                        val tx = toeX + dir * (t * 8.dp.toPx() * 0.82f)
-                        val ty = toeY + t * 3.dp.toPx()
-                        drawCircle(color = Color(0xFFDCE7FA), radius = (6.2f - t * 0.8f).dp.toPx(), center = Offset(tx, ty))
-                    }
-                }
+            // Subtle technical blueprint grid
+            val grid = Color(0xFFE7EBF0)
+            for (gx in 1..4) drawLine(grid, Offset(w * gx / 5f, 0f), Offset(w * gx / 5f, h), strokeWidth = 0.8f)
+            for (gy in 1..3) drawLine(grid, Offset(0f, h * gy / 4f), Offset(w, h * gy / 4f), strokeWidth = 0.8f)
 
-                val target = if (posture == ExamPosture.CORNER_TOUCH_DEMO) {
-                    Offset(w * 0.44f, h * 0.41f)
-                } else {
-                    Offset(toeX + (if (isLeft) -4.dp.toPx() else 4.dp.toPx()), toeY)
-                }
-
-                // Animated sensory ripple rings
-                val r1 = (4f + pulse * 14f).dp.toPx()
-                drawCircle(
-                    color = c.accent.copy(alpha = (1f - pulse) * 0.6f),
-                    radius = r1,
-                    center = target,
-                    style = Stroke(width = 1.6.dp.toPx())
+            if (posture == ExamPosture.CORNER_TOUCH_DEMO) {
+                drawRoundRect(
+                    color = Color(0xFFE2E8F0),
+                    topLeft = Offset(w * 0.14f, h * 0.35f),
+                    size = Size(w * 0.34f, h * 0.50f),
+                    cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx())
                 )
-                drawCircle(color = c.emerald, radius = 3.5.dp.toPx(), center = target)
-
-                // Stylized angled smartphone corner resting lightly on target
-                val phonePath = Path().apply {
-                    moveTo(target.x, target.y)
-                    lineTo(target.x + 26.dp.toPx(), target.y - 18.dp.toPx())
-                    lineTo(target.x + 38.dp.toPx(), target.y - 2.dp.toPx())
-                    lineTo(target.x + 12.dp.toPx(), target.y + 16.dp.toPx())
+                drawRoundRect(
+                    color = Color(0xFF94A3B8),
+                    topLeft = Offset(w * 0.14f, h * 0.35f),
+                    size = Size(w * 0.34f, h * 0.50f),
+                    cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
+                    style = Stroke(width = 1.dp.toPx())
+                )
+            } else {
+                val footPath = Path().apply {
+                    moveTo(footX - w * 0.14f, h * 0.88f)
+                    cubicTo(footX - w * 0.16f, h * 0.62f, footX - w * 0.12f, h * 0.45f, footX, h * 0.43f)
+                    cubicTo(footX + w * 0.16f, h * 0.43f, footX + w * 0.19f, h * 0.65f, footX + w * 0.12f, h * 0.88f)
                     close()
                 }
-                drawPath(phonePath, color = c.heroMid)
-                drawPath(phonePath, color = Color.White, style = Stroke(width = 1.2.dp.toPx()))
-                drawLine(
-                    color = Color(0xFF93C5FD),
-                    start = Offset(target.x + 10.dp.toPx(), target.y + 2.dp.toPx()),
-                    end = Offset(target.x + 24.dp.toPx(), target.y - 8.dp.toPx()),
-                    strokeWidth = 1.8.dp.toPx(),
-                    cap = StrokeCap.Round
-                )
+                drawPath(footPath, color = Color(0xFFE6EAF0))
+                drawPath(footPath, color = Color(0xFF94A3B8), style = Stroke(width = 1.dp.toPx()))
+                drawCircle(color = Color(0xFFDDE3EC), radius = 9.dp.toPx(), center = Offset(toeX, toeY))
+                drawCircle(color = Color(0xFF94A3B8), radius = 9.dp.toPx(), center = Offset(toeX, toeY), style = Stroke(width = 1.dp.toPx()))
+                val dir = if (isLeft) 1f else -1f
+                for (t in 1..4) {
+                    val tx = toeX + dir * (t * 7.2.dp.toPx() * 0.82f)
+                    val ty = toeY + t * 2.8.dp.toPx()
+                    drawCircle(color = Color(0xFFE6EAF0), radius = (5.6f - t * 0.7f).dp.toPx(), center = Offset(tx, ty))
+                }
             }
 
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    text = when {
-                        posture == ExamPosture.CORNER_TOUCH_DEMO -> "Corner-Touch · Fingertip Demo"
-                        site == ExamSite.HALLUX_LEFT -> "Left Hallux · Light Touch"
-                        else -> "Right Hallux · Light Touch"
-                    },
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp),
-                    color = c.textPrimary
-                )
-                Text(
-                    text = if (posture == ExamPosture.FLOOR_REST_HOME) {
-                        "Foot flat on floor. Rest one phone corner lightly (0.45x–0.94x coupling) without pressing down."
-                    } else {
-                        "Hold one bottom corner gently against the fingertip pad for a quick 30s demo."
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = c.textSecondary
-                )
+            val target = if (posture == ExamPosture.CORNER_TOUCH_DEMO) {
+                Offset(w * 0.44f, h * 0.41f)
+            } else {
+                Offset(toeX + (if (isLeft) -3.dp.toPx() else 3.dp.toPx()), toeY)
             }
+
+            val r1 = (4f + pulse * 12f).dp.toPx()
+            drawCircle(
+                color = c.emerald.copy(alpha = (1f - pulse) * 0.55f),
+                radius = r1,
+                center = target,
+                style = Stroke(width = 1.3.dp.toPx())
+            )
+            drawCircle(color = c.emerald, radius = 3.dp.toPx(), center = target)
+
+            val phonePath = Path().apply {
+                moveTo(target.x, target.y)
+                lineTo(target.x + 24.dp.toPx(), target.y - 16.dp.toPx())
+                lineTo(target.x + 35.dp.toPx(), target.y - 1.dp.toPx())
+                lineTo(target.x + 11.dp.toPx(), target.y + 15.dp.toPx())
+                close()
+            }
+            drawPath(phonePath, color = c.heroMid)
+            drawLine(
+                color = Color(0xFF60A5FA),
+                start = Offset(target.x + 9.dp.toPx(), target.y + 2.dp.toPx()),
+                end = Offset(target.x + 22.dp.toPx(), target.y - 7.dp.toPx()),
+                strokeWidth = 1.4.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+        }
+
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = when {
+                    posture == ExamPosture.CORNER_TOUCH_DEMO -> "Fingertip · Corner touch"
+                    site == ExamSite.HALLUX_LEFT -> "Left big toe · Light touch"
+                    else -> "Right big toe · Light touch"
+                },
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp),
+                color = c.textPrimary
+            )
+            Text(
+                text = if (posture == ExamPosture.FLOOR_REST_HOME) {
+                    "Foot flat on floor. Rest one bottom corner gently without pressing down."
+                } else {
+                    "Hold one phone corner gently on the fingertip pad for a quick 30s check."
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = c.textSecondary
+            )
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.sparsh.app.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -11,11 +12,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -63,6 +67,7 @@ import com.sparsh.app.ui.common.MotionTokens
 import com.sparsh.app.ui.common.rememberReducedMotion
 import com.sparsh.app.ui.common.tactilePressScale
 import com.sparsh.app.ui.theme.LocalSparshColors
+import com.sparsh.app.ui.theme.SparshSerifFamily
 import com.sparsh.dsp.model.ContactState
 import com.sparsh.dsp.model.IwgdfScreeningTier
 import java.util.Locale
@@ -513,8 +518,8 @@ fun IwgdfRiskLadderCard(
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = c.surface,
-        border = BorderStroke(1.dp, c.border),
-        shadowElevation = 2.dp,
+        border = BorderStroke(0.8.dp, c.border),
+        shadowElevation = 0.dp,
         modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -616,65 +621,40 @@ fun ProtocolTimelineCard(
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = c.surface,
-        border = BorderStroke(1.dp, c.border),
-        shadowElevation = 2.dp,
+        border = BorderStroke(0.8.dp, c.border),
+        shadowElevation = 0.dp,
         modifier = modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "90-SECOND CLINICAL PROTOCOL",
+                text = "90-SECOND PROTOCOL",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.7.sp
+                    letterSpacing = 0.8.sp
                 ),
                 color = c.textTertiary
             )
             Spacer(modifier = Modifier.height(10.dp))
             steps.forEachIndexed { idx, step ->
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 10.dp),
                     verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(step.softBg)
-                                .border(1.dp, step.tint.copy(alpha = 0.35f), CircleShape)
-                        ) {
-                            Icon(
-                                imageVector = step.icon,
-                                contentDescription = step.title,
-                                tint = step.tint,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                        if (idx < steps.lastIndex) {
-                            Canvas(
-                                modifier = Modifier
-                                    .width(2.dp)
-                                    .height(34.dp)
-                            ) {
-                                val dash = PathEffect.dashPathEffect(floatArrayOf(5f, 5f), 0f)
-                                drawLine(
-                                    color = c.borderStrong,
-                                    start = Offset(size.width / 2f, 2f),
-                                    end = Offset(size.width / 2f, size.height - 2f),
-                                    strokeWidth = 2f,
-                                    pathEffect = dash
-                                )
-                            }
-                        }
-                    }
+                    Text(
+                        text = "0${step.stepNumber}",
+                        fontFamily = SparshSerifFamily,
+                        fontSize = 30.sp,
+                        lineHeight = 30.sp,
+                        color = step.tint,
+                        modifier = Modifier.width(38.dp)
+                    )
                     Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(bottom = if (idx < steps.lastIndex) 12.dp else 0.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -682,14 +662,15 @@ fun ProtocolTimelineCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "${step.stepNumber}. ${step.title}",
+                                text = step.title,
                                 style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.5.sp),
-                                color = c.textPrimary
+                                color = c.textPrimary,
+                                modifier = Modifier.weight(1f).padding(end = 8.dp)
                             )
-                            SparshStatusPill(
-                                label = step.durationBadge,
-                                fgColor = step.tint,
-                                bgColor = step.softBg
+                            Text(
+                                text = step.durationBadge,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = c.textTertiary
                             )
                         }
                         Text(
@@ -698,6 +679,9 @@ fun ProtocolTimelineCard(
                             color = c.textSecondary
                         )
                     }
+                }
+                if (idx < steps.lastIndex) {
+                    HorizontalDivider(thickness = 0.8.dp, color = c.border)
                 }
             }
         }
@@ -727,8 +711,8 @@ fun HalCompatibilityMatrixCard(
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = c.surface,
-        border = BorderStroke(1.dp, c.border),
-        shadowElevation = 2.dp,
+        border = BorderStroke(0.8.dp, c.border),
+        shadowElevation = 0.dp,
         modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -817,8 +801,8 @@ fun ZeroCloudPrivacyDiagramCard(modifier: Modifier = Modifier) {
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = c.surface,
-        border = BorderStroke(1.dp, c.border),
-        shadowElevation = 2.dp,
+        border = BorderStroke(0.8.dp, c.border),
+        shadowElevation = 0.dp,
         modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -949,8 +933,8 @@ fun MetricGlossaryRowCard(
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = c.surface,
-        border = BorderStroke(1.dp, c.border),
-        shadowElevation = 1.dp,
+        border = BorderStroke(0.8.dp, c.border),
+        shadowElevation = 0.dp,
         modifier = modifier
             .fillMaxWidth()
             .tactilePressScale(src)
@@ -1005,52 +989,76 @@ fun PillSegmentSelector(
     modifier: Modifier = Modifier
 ) {
     val c = LocalSparshColors.current
+    val reducedMotion = rememberReducedMotion()
+    val trackBg = if (onHeroSurface) Color(0x20FFFFFF) else Color(0xFFECEEF2)
+    val thumbBg = if (onHeroSurface) Color.White else c.surface
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = if (onHeroSurface) Color(0x22FFFFFF) else c.surfaceAlt,
-        border = BorderStroke(1.dp, if (onHeroSurface) Color(0x35FFFFFF) else c.border),
+        shape = RoundedCornerShape(12.dp),
+        color = trackBg,
         modifier = modifier.fillMaxWidth()
     ) {
-        Row(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                .padding(3.dp)
+                .height(34.dp)
         ) {
-            options.forEachIndexed { idx, label ->
-                val sel = idx == selectedIndex
-                val src = remember(label) { MutableInteractionSource() }
-                val bg = when {
-                    onHeroSurface && sel -> Color.White
-                    onHeroSurface -> Color.Transparent
-                    sel -> c.accent
-                    else -> Color.Transparent
-                }
-                val fg = when {
-                    onHeroSurface && sel -> c.heroStart
-                    onHeroSurface -> Color.White
-                    sel -> Color.White
-                    else -> c.textSecondary
-                }
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(bg)
-                        .tactilePressScale(src)
-                        .clickable(interactionSource = src, indication = null) { onSelect(idx) }
-                        .padding(vertical = 8.dp)
-                ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 12.sp,
-                            fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium
-                        ),
-                        color = fg,
-                        maxLines = 1
+            val slotW = maxWidth / options.size.coerceAtLeast(1)
+            val thumbX by animateDpAsState(
+                targetValue = slotW * selectedIndex.coerceIn(0, (options.size - 1).coerceAtLeast(0)),
+                animationSpec = tween(
+                    durationMillis = if (reducedMotion) 1 else 210,
+                    easing = MotionTokens.EaseOut
+                ),
+                label = "seg_thumb_x"
+            )
+            // Sliding tactile capsule (iOS / Family / Linear discipline)
+            Box(
+                modifier = Modifier
+                    .offset(x = thumbX)
+                    .width(slotW)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(thumbBg)
+                    .border(
+                        width = if (onHeroSurface) 0.dp else 0.6.dp,
+                        color = if (onHeroSurface) Color.Transparent else Color(0xFFE0E4EB),
+                        shape = RoundedCornerShape(9.dp)
                     )
+            )
+            Row(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
+                options.forEachIndexed { idx, label ->
+                    val sel = idx == selectedIndex
+                    val src = remember(label) { MutableInteractionSource() }
+                    val fg by animateColorAsState(
+                        targetValue = when {
+                            onHeroSurface && sel -> c.heroStart
+                            onHeroSurface -> Color(0xE0FFFFFF)
+                            sel -> c.textPrimary
+                            else -> c.textSecondary
+                        },
+                        animationSpec = tween(if (reducedMotion) 1 else 160, easing = MotionTokens.EaseOut),
+                        label = "seg_fg_$idx"
+                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(9.dp))
+                            .clickable(interactionSource = src, indication = null) { onSelect(idx) }
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 12.sp,
+                                fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium
+                            ),
+                            color = fg,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }

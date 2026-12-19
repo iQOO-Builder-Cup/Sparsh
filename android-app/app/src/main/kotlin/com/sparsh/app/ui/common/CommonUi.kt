@@ -246,7 +246,7 @@ fun ClinicalActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    containerColor: Color = LocalSparshColors.current.accent,
+    containerColor: Color = LocalSparshColors.current.textPrimary,
     contentColor: Color = Color.White
 ) {
     val c = LocalSparshColors.current
@@ -257,7 +257,7 @@ fun ClinicalActionButton(
         interactionSource = interactionSource,
         shape = RoundedCornerShape(14.dp),
         elevation = ButtonDefaults.buttonElevation(
-            defaultElevation = if (enabled) 1.dp else 0.dp,
+            defaultElevation = 0.dp,
             pressedElevation = 0.dp,
             disabledElevation = 0.dp
         ),
@@ -298,7 +298,7 @@ fun ClinicalSecondaryButton(
         interactionSource = interactionSource,
         shape = RoundedCornerShape(14.dp),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        border = BorderStroke(1.dp, if (enabled) borderColor else c.border),
+        border = BorderStroke(0.8.dp, if (enabled) borderColor else c.border),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = c.surface,
             contentColor = textColor,
@@ -323,13 +323,13 @@ fun SparshCard(
     modifier: Modifier = Modifier,
     borderColor: Color = LocalSparshColors.current.border,
     backgroundColor: Color = LocalSparshColors.current.surface,
-    elevationDp: Dp = 1.dp,
+    elevationDp: Dp = 0.dp,
     content: @Composable () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = backgroundColor,
-        border = BorderStroke(1.dp, borderColor),
+        border = BorderStroke(0.8.dp, borderColor),
         shadowElevation = elevationDp,
         modifier = modifier.fillMaxWidth()
     ) {
@@ -403,7 +403,7 @@ fun MetricRing(
             modifier = Modifier.size(size)
         ) {
             Canvas(modifier = Modifier.size(size)) {
-                val strokeW = 9.5.dp.toPx()
+                val strokeW = 7.dp.toPx()
                 drawArc(
                     color = c.track,
                     startAngle = -90f,
@@ -546,22 +546,20 @@ fun TierBadge(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(bg)
-            .border(1.dp, fg.copy(alpha = 0.28f), RoundedCornerShape(14.dp))
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
         Box(
             modifier = Modifier
-                .width(4.dp)
-                .height(22.dp)
-                .clip(RoundedCornerShape(2.dp))
+                .size(8.dp)
+                .clip(CircleShape)
                 .background(fg)
         )
         Spacer(modifier = Modifier.width(10.dp))
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold),
             color = fg
         )
     }
@@ -570,17 +568,11 @@ fun TierBadge(
 @Composable
 fun ClinicalDisclaimerStrip(modifier: Modifier = Modifier) {
     val c = LocalSparshColors.current
-    Surface(
-        color = c.surfaceAlt,
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, c.border),
-        modifier = modifier.fillMaxWidth()
-    ) {
+    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp)) {
         Text(
             text = stringResource(R.string.clinical_disclaimer_full),
-            style = MaterialTheme.typography.labelSmall.copy(lineHeight = 17.sp),
-            color = c.textSecondary,
-            modifier = Modifier.padding(14.dp)
+            style = MaterialTheme.typography.labelSmall.copy(lineHeight = 16.5.sp),
+            color = c.textTertiary
         )
     }
 }
