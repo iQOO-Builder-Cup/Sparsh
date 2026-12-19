@@ -28,6 +28,10 @@ data class TelemetrySnapshot(
     val displayMaxHz: Float = 60f,
     val coldStartMs: Long = 0L,
     val lastRouteMs: Long = 0L,
+    val visionFps: Float = 0f,
+    val shaderMs: Float = 0f,
+    val yoloDelegate: MlDelegate = MlDelegate.NONE,
+    val yoloInferenceMs: Float = 0f,
     val lastEventCode: String? = null
 ) {
     fun toCompactJson(): String =
