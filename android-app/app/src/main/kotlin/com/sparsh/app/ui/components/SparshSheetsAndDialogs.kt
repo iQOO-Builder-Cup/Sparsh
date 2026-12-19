@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sparsh.app.ui.common.rememberSparshHaptics
 import com.sparsh.app.ui.common.tactilePressScale
 import com.sparsh.app.ui.theme.LocalSparshColors
 
@@ -84,8 +85,9 @@ fun MetricExplainerSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = state,
-        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
-        containerColor = c.surface
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = c.surface,
+        scrimColor = Color(0x520B1220)
     ) {
         Column(
             modifier = Modifier
@@ -137,8 +139,9 @@ fun QuickActionFabSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = state,
-        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
-        containerColor = c.surface
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = c.surface,
+        scrimColor = Color(0x520B1220)
     ) {
         Column(
             modifier = Modifier
@@ -207,17 +210,21 @@ private fun QuickActionTile(
     onClick: () -> Unit
 ) {
     val c = LocalSparshColors.current
+    val haptics = rememberSparshHaptics()
     val src = remember(title) { MutableInteractionSource() }
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = if (enabled) c.surface else c.bg,
-        border = BorderStroke(1.dp, c.border),
-        shadowElevation = if (enabled) 1.dp else 0.dp,
+        border = BorderStroke(0.75.dp, c.border),
+        shadowElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
             .tactilePressScale(src, enabled = enabled)
             .clip(RoundedCornerShape(16.dp))
-            .clickable(enabled = enabled, interactionSource = src, indication = null, onClick = onClick)
+            .clickable(enabled = enabled, interactionSource = src, indication = null) {
+                haptics.select()
+                onClick()
+            }
     ) {
         Row(
             modifier = Modifier.padding(14.dp),

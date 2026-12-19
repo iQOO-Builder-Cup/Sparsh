@@ -28,15 +28,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
+import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.MenuBook
-import androidx.compose.material.icons.outlined.ShowChart
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.MenuBook
-import androidx.compose.material.icons.rounded.ShowChart
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sparsh.app.ui.common.MotionTokens
 import com.sparsh.app.ui.common.rememberReducedMotion
+import com.sparsh.app.ui.common.rememberSparshHaptics
 import com.sparsh.app.ui.common.tactilePressScale
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.model.IwgdfScreeningTier
@@ -74,7 +75,7 @@ enum class BottomNavTab(
     val activeIcon: ImageVector
 ) {
     HOME("Home", Icons.Outlined.Home, Icons.Rounded.Home),
-    HISTORY("Trends", Icons.Outlined.ShowChart, Icons.Rounded.ShowChart),
+    HISTORY("Trends", Icons.AutoMirrored.Outlined.ShowChart, Icons.AutoMirrored.Rounded.ShowChart),
     GUIDE("Guide", Icons.Outlined.MenuBook, Icons.Rounded.MenuBook),
     BENCH("Bench", Icons.Outlined.Memory, Icons.Rounded.Memory)
 }
@@ -94,6 +95,7 @@ fun SparshFloatingBottomBar(
 ) {
     val c = LocalSparshColors.current
     val reducedMotion = rememberReducedMotion()
+    val haptics = rememberSparshHaptics()
     val tabs = BottomNavTab.entries
 
     Box(
@@ -103,7 +105,7 @@ fun SparshFloatingBottomBar(
             .background(
                 Brush.verticalGradient(
                     0f to Color.Transparent,
-                    0.42f to c.bg.copy(alpha = 0.88f),
+                    0.40f to c.bg.copy(alpha = 0.85f),
                     1f to c.bg
                 )
             )
@@ -115,19 +117,26 @@ fun SparshFloatingBottomBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Compact frosted tab capsule
+            // Liquid-glass frosted capsule with bright top specular rim (Apple §12)
             Surface(
                 shape = RoundedCornerShape(99.dp),
-                color = Color(0xF5FFFFFF),
-                border = BorderStroke(0.8.dp, Color(0xFFE0E4EC)),
+                color = Color(0xECFFFFFF),
+                border = BorderStroke(
+                    width = 0.9.dp,
+                    brush = Brush.verticalGradient(
+                        0f to Color(0xFFFFFFFF),
+                        0.45f to Color(0xFFE4E8F0),
+                        1f to Color(0xFFD6DCE7)
+                    )
+                ),
                 modifier = Modifier
                     .weight(1f)
                     .height(58.dp)
                     .shadow(
-                        elevation = 14.dp,
+                        elevation = 16.dp,
                         shape = RoundedCornerShape(99.dp),
-                        ambientColor = Color(0x180B1220),
-                        spotColor = Color(0x180B1220)
+                        ambientColor = Color(0x1C0B1220),
+                        spotColor = Color(0x1C0B1220)
                     )
             ) {
                 BoxWithConstraints(
@@ -139,21 +148,19 @@ fun SparshFloatingBottomBar(
                     val activeIdx = tabs.indexOf(activeTab).coerceAtLeast(0)
                     val indicatorX by animateDpAsState(
                         targetValue = slotW * activeIdx,
-                        animationSpec = tween(
-                            durationMillis = if (reducedMotion) 1 else 220,
-                            easing = MotionTokens.EaseOut
-                        ),
+                        animationSpec = if (reducedMotion) tween(1) else MotionTokens.fluidSpring(stiffness = 460f),
                         label = "nav_pill_slide"
                     )
 
-                    // Smooth sliding active capsule
+                    // Smooth critically-damped sliding glass capsule
                     Box(
                         modifier = Modifier
                             .offset(x = indicatorX)
                             .width(slotW)
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(99.dp))
-                            .background(Color(0xFFF0F2F6))
+                            .background(Color(0xFFEEF1F6))
+                            .border(0.6.dp, Color(0xFFE2E6EE), RoundedCornerShape(99.dp))
                     )
 
                     Row(
@@ -167,7 +174,7 @@ fun SparshFloatingBottomBar(
                             val src = remember(tab) { MutableInteractionSource() }
                             val fg by animateColorAsState(
                                 targetValue = if (selected) c.textPrimary else c.textTertiary,
-                                animationSpec = tween(if (reducedMotion) 1 else 180, easing = MotionTokens.EaseOut),
+                                animationSpec = tween(if (reducedMotion) 1 else 160, easing = MotionTokens.EaseOut),
                                 label = "nav_fg_${tab.name}"
                             )
                             Column(
@@ -177,8 +184,11 @@ fun SparshFloatingBottomBar(
                                     .weight(1f)
                                     .fillMaxHeight()
                                     .clip(RoundedCornerShape(99.dp))
-                                    .tactilePressScale(src)
-                                    .clickable(interactionSource = src, indication = null) { onSelectTab(tab) }
+                                    .tactilePressScale(src, pressedScale = 0.94f)
+                                    .clickable(interactionSource = src, indication = null) {
+                                        if (!selected) haptics.select()
+                                        onSelectTab(tab)
+                                    }
                             ) {
                                 Icon(
                                     imageVector = if (selected) tab.activeIcon else tab.icon,
@@ -191,7 +201,8 @@ fun SparshFloatingBottomBar(
                                     text = tab.label,
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontSize = 10.sp,
-                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                        letterSpacing = 0.15.sp
                                     ),
                                     color = fg,
                                     maxLines = 1
@@ -202,23 +213,30 @@ fun SparshFloatingBottomBar(
                 }
             }
 
-            // Sleek integrated obsidian `+` action button matching pill height
+            // Sleek integrated obsidian `+` action button with specular top rim
             val fabSrc = remember { MutableInteractionSource() }
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(58.dp)
-                    .tactilePressScale(fabSrc)
+                    .tactilePressScale(fabSrc, pressedScale = 0.94f)
                     .shadow(
-                        elevation = 14.dp,
+                        elevation = 16.dp,
                         shape = CircleShape,
-                        ambientColor = Color(0x280B1424),
-                        spotColor = Color(0x280B1424)
+                        ambientColor = Color(0x300B1424),
+                        spotColor = Color(0x300B1424)
                     )
                     .clip(CircleShape)
                     .background(c.heroGradient())
-                    .border(0.8.dp, Color(0x28FFFFFF), CircleShape)
-                    .clickable(interactionSource = fabSrc, indication = null, onClick = onCenterFabClick)
+                    .border(
+                        width = 0.9.dp,
+                        brush = Brush.verticalGradient(0f to Color(0x55FFFFFF), 1f to Color(0x10FFFFFF)),
+                        shape = CircleShape
+                    )
+                    .clickable(interactionSource = fabSrc, indication = null) {
+                        haptics.select()
+                        onCenterFabClick()
+                    }
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,

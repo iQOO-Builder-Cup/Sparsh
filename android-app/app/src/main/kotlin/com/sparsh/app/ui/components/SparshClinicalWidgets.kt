@@ -9,6 +9,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,7 +46,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sparsh.app.ui.common.MotionTokens
 import com.sparsh.app.ui.common.rememberReducedMotion
+import com.sparsh.app.ui.common.rememberSparshHaptics
 import com.sparsh.app.ui.common.tactilePressScale
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.app.ui.theme.SparshSerifFamily
@@ -249,10 +260,7 @@ fun HeroCompactRadialGauge(
     val reducedMotion = rememberReducedMotion()
     val animFrac by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = tween(
-            durationMillis = if (reducedMotion) 1 else 420,
-            easing = MotionTokens.EaseOut
-        ),
+        animationSpec = if (reducedMotion) tween(1) else MotionTokens.fluidSpring(stiffness = 220f),
         label = "compact_hero_arc"
     )
     Box(
@@ -449,7 +457,7 @@ fun CalibrationSweepDial(
     val reducedMotion = rememberReducedMotion()
     val animProgress by animateFloatAsState(
         targetValue = (completedSteps.toFloat() / totalSteps.coerceAtLeast(1)).coerceIn(0f, 1f),
-        animationSpec = tween(if (reducedMotion) 1 else 260, easing = MotionTokens.EaseOut),
+        animationSpec = if (reducedMotion) tween(1) else MotionTokens.fluidSpring(stiffness = 300f),
         label = "cal_dial_prog"
     )
     Box(
@@ -990,8 +998,16 @@ fun PillSegmentSelector(
 ) {
     val c = LocalSparshColors.current
     val reducedMotion = rememberReducedMotion()
+    val haptics = rememberSparshHaptics()
+    val density = LocalDensity.current
+    val count = options.size.coerceAtLeast(1)
     val trackBg = if (onHeroSurface) Color(0x20FFFFFF) else Color(0xFFECEEF2)
     val thumbBg = if (onHeroSurface) Color.White else c.surface
+
+    var isDragging by remember { mutableStateOf(false) }
+    var dragOffsetPx by remember { mutableFloatStateOf(0f) }
+    var lastCrossedIdx by remember(selectedIndex) { mutableIntStateOf(selectedIndex) }
+
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = trackBg,
@@ -1003,61 +1019,119 @@ fun PillSegmentSelector(
                 .padding(3.dp)
                 .height(34.dp)
         ) {
-            val slotW = maxWidth / options.size.coerceAtLeast(1)
-            val thumbX by animateDpAsState(
-                targetValue = slotW * selectedIndex.coerceIn(0, (options.size - 1).coerceAtLeast(0)),
-                animationSpec = tween(
-                    durationMillis = if (reducedMotion) 1 else 210,
-                    easing = MotionTokens.EaseOut
-                ),
-                label = "seg_thumb_x"
+            val slotW = maxWidth / count
+            val slotPx = with(density) { slotW.toPx() }.coerceAtLeast(1f)
+            val maxOffsetPx = slotPx * (count - 1).coerceAtLeast(0)
+            val targetPx = selectedIndex.coerceIn(0, (count - 1).coerceAtLeast(0)) * slotPx
+
+            val springPx by animateFloatAsState(
+                targetValue = if (isDragging) dragOffsetPx else targetPx,
+                animationSpec = if (isDragging || reducedMotion) {
+                    tween(1)
+                } else {
+                    MotionTokens.momentumSpring(stiffness = 440f)
+                },
+                label = "seg_thumb_px"
             )
-            // Sliding tactile capsule (iOS / Family / Linear discipline)
+
+            // 1:1 draggable tactile glass capsule with rubber-band edges & velocity projection
             Box(
                 modifier = Modifier
-                    .offset(x = thumbX)
-                    .width(slotW)
+                    .fillMaxWidth()
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(thumbBg)
-                    .border(
-                        width = if (onHeroSurface) 0.dp else 0.6.dp,
-                        color = if (onHeroSurface) Color.Transparent else Color(0xFFE0E4EB),
-                        shape = RoundedCornerShape(9.dp)
-                    )
-            )
-            Row(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
-                options.forEachIndexed { idx, label ->
-                    val sel = idx == selectedIndex
-                    val src = remember(label) { MutableInteractionSource() }
-                    val fg by animateColorAsState(
-                        targetValue = when {
-                            onHeroSurface && sel -> c.heroStart
-                            onHeroSurface -> Color(0xE0FFFFFF)
-                            sel -> c.textPrimary
-                            else -> c.textSecondary
-                        },
-                        animationSpec = tween(if (reducedMotion) 1 else 160, easing = MotionTokens.EaseOut),
-                        label = "seg_fg_$idx"
-                    )
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(9.dp))
-                            .clickable(interactionSource = src, indication = null) { onSelect(idx) }
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 12.sp,
-                                fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium
-                            ),
-                            color = fg,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                    .pointerInput(options, selectedIndex, slotPx) {
+                        val vt = VelocityTracker()
+                        detectHorizontalDragGestures(
+                            onDragStart = { offset ->
+                                isDragging = true
+                                dragOffsetPx = (offset.x - slotPx / 2f).coerceIn(0f, maxOffsetPx)
+                                lastCrossedIdx = (dragOffsetPx / slotPx).roundToInt().coerceIn(0, count - 1)
+                                vt.resetTracking()
+                            },
+                            onDragCancel = {
+                                isDragging = false
+                            },
+                            onDragEnd = {
+                                val vx = vt.calculateVelocity().x
+                                val projected = dragOffsetPx + MotionTokens.projectMomentum(vx, decelerationRate = 0.990f)
+                                val snapIdx = (projected / slotPx).roundToInt().coerceIn(0, count - 1)
+                                isDragging = false
+                                if (snapIdx != selectedIndex) {
+                                    haptics.select()
+                                    onSelect(snapIdx)
+                                }
+                            },
+                            onHorizontalDrag = { change, dragAmount ->
+                                vt.addPosition(change.uptimeMillis, change.position)
+                                change.consume()
+                                val raw = dragOffsetPx + dragAmount
+                                dragOffsetPx = when {
+                                    raw < 0f -> -MotionTokens.rubberband(-raw, slotPx)
+                                    raw > maxOffsetPx -> maxOffsetPx + MotionTokens.rubberband(raw - maxOffsetPx, slotPx)
+                                    else -> raw
+                                }
+                                val crossed = (dragOffsetPx / slotPx).roundToInt().coerceIn(0, count - 1)
+                                if (crossed != lastCrossedIdx) {
+                                    lastCrossedIdx = crossed
+                                    haptics.tick()
+                                }
+                            }
                         )
+                    }
+            ) {
+                Box(
+                    modifier = Modifier
+                        .offset { IntOffset(springPx.roundToInt(), 0) }
+                        .width(slotW)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(thumbBg)
+                        .border(
+                            width = if (onHeroSurface) 0.dp else 0.75.dp,
+                            brush = Brush.verticalGradient(
+                                0f to Color.White,
+                                1f to if (onHeroSurface) Color.Transparent else Color(0xFFDCDFE7)
+                            ),
+                            shape = RoundedCornerShape(9.dp)
+                        )
+                )
+                Row(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
+                    options.forEachIndexed { idx, label ->
+                        val activeIdx = if (isDragging) lastCrossedIdx else selectedIndex
+                        val sel = idx == activeIdx
+                        val src = remember(label) { MutableInteractionSource() }
+                        val fg by animateColorAsState(
+                            targetValue = when {
+                                onHeroSurface && sel -> c.heroStart
+                                onHeroSurface -> Color(0xE0FFFFFF)
+                                sel -> c.textPrimary
+                                else -> c.textSecondary
+                            },
+                            animationSpec = tween(if (reducedMotion) 1 else 150, easing = MotionTokens.EaseOut),
+                            label = "seg_fg_$idx"
+                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(9.dp))
+                                .clickable(interactionSource = src, indication = null) {
+                                    if (idx != selectedIndex) haptics.tick()
+                                    onSelect(idx)
+                                }
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 12.sp,
+                                    fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium
+                                ),
+                                color = fg,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }

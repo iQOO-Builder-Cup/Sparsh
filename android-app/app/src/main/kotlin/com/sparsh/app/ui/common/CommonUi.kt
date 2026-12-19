@@ -250,9 +250,13 @@ fun ClinicalActionButton(
     contentColor: Color = Color.White
 ) {
     val c = LocalSparshColors.current
+    val haptics = rememberSparshHaptics()
     val interactionSource = remember { MutableInteractionSource() }
     Button(
-        onClick = onClick,
+        onClick = {
+            haptics.confirm()
+            onClick()
+        },
         enabled = enabled,
         interactionSource = interactionSource,
         shape = RoundedCornerShape(14.dp),
@@ -291,9 +295,13 @@ fun ClinicalSecondaryButton(
     textColor: Color = LocalSparshColors.current.textPrimary
 ) {
     val c = LocalSparshColors.current
+    val haptics = rememberSparshHaptics()
     val interactionSource = remember { MutableInteractionSource() }
     OutlinedButton(
-        onClick = onClick,
+        onClick = {
+            haptics.select()
+            onClick()
+        },
         enabled = enabled,
         interactionSource = interactionSource,
         shape = RoundedCornerShape(14.dp),
@@ -350,10 +358,7 @@ fun SparshProgressBar(
     val reducedMotion = rememberReducedMotion()
     val animProgress by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = tween(
-            durationMillis = if (reducedMotion) 1 else 220,
-            easing = MotionTokens.EaseOut
-        ),
+        animationSpec = if (reducedMotion) tween(1) else MotionTokens.fluidSpring(stiffness = 380f),
         label = "sparsh_progress"
     )
     Canvas(
@@ -387,10 +392,7 @@ fun MetricRing(
     val reducedMotion = rememberReducedMotion()
     val animProgress by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = tween(
-            durationMillis = if (reducedMotion) 1 else MotionTokens.RING_MS,
-            easing = MotionTokens.EaseOut
-        ),
+        animationSpec = if (reducedMotion) tween(1) else MotionTokens.fluidSpring(stiffness = 180f),
         label = "ring_progress"
     )
 

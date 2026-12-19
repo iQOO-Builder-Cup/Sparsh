@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sparsh.app.R
 import com.sparsh.app.ui.common.rememberReducedMotion
+import com.sparsh.app.ui.common.rememberSparshHaptics
 import com.sparsh.app.ui.common.tactilePressScale
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.app.ui.theme.SparshSerifFamily
@@ -183,13 +184,16 @@ fun EditorialTopBar(
     onBack: (() -> Unit)? = null,
     showBrandLogo: Boolean = false,
     showDivider: Boolean = false,
+    scrolledFraction: Float = 0f,
     modifier: Modifier = Modifier
 ) {
     val c = LocalSparshColors.current
+    val haptics = rememberSparshHaptics()
+    val edgeAlpha = scrolledFraction.coerceIn(0f, 1f)
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(c.bg)
+            .background(if (edgeAlpha > 0.01f) Color(0xF0F5F6F8) else c.bg)
             .statusBarsPadding()
     ) {
         Row(
@@ -203,12 +207,15 @@ fun EditorialTopBar(
                 Surface(
                     shape = CircleShape,
                     color = c.surface,
-                    border = BorderStroke(0.8.dp, c.border),
+                    border = BorderStroke(0.75.dp, c.border),
                     modifier = Modifier
                         .size(38.dp)
                         .tactilePressScale(src)
                         .clip(CircleShape)
-                        .clickable(interactionSource = src, indication = null, onClick = onBack)
+                        .clickable(interactionSource = src, indication = null) {
+                            haptics.select()
+                            onBack()
+                        }
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -232,7 +239,7 @@ fun EditorialTopBar(
                         MaterialTheme.typography.titleMedium.copy(
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.4).sp
+                            letterSpacing = (-0.42).sp
                         )
                     } else {
                         MaterialTheme.typography.titleMedium.copy(
@@ -262,11 +269,14 @@ fun EditorialTopBar(
                 Surface(
                     shape = RoundedCornerShape(99.dp),
                     color = c.surface,
-                    border = BorderStroke(0.8.dp, c.border),
+                    border = BorderStroke(0.75.dp, c.border),
                     modifier = Modifier
                         .tactilePressScale(langSrc)
                         .clip(RoundedCornerShape(99.dp))
-                        .clickable(interactionSource = langSrc, indication = null, onClick = onToggleLang)
+                        .clickable(interactionSource = langSrc, indication = null) {
+                            haptics.tick()
+                            onToggleLang()
+                        }
                 ) {
                     Text(
                         text = if (lang == "hi") "हिं/EN" else "EN/हिं",
@@ -283,11 +293,14 @@ fun EditorialTopBar(
                 Surface(
                     shape = RoundedCornerShape(99.dp),
                     color = c.surface,
-                    border = BorderStroke(0.8.dp, c.border),
+                    border = BorderStroke(0.75.dp, c.border),
                     modifier = Modifier
                         .tactilePressScale(hudSrc)
                         .clip(RoundedCornerShape(99.dp))
-                        .clickable(interactionSource = hudSrc, indication = null, onClick = onOpenHud)
+                        .clickable(interactionSource = hudSrc, indication = null) {
+                            haptics.select()
+                            onOpenHud()
+                        }
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -309,8 +322,9 @@ fun EditorialTopBar(
                 }
             }
         }
-        if (showDivider) {
-            HorizontalDivider(thickness = 0.8.dp, color = c.border)
+        val lineAlpha = if (showDivider) 1f else edgeAlpha
+        if (lineAlpha > 0.01f) {
+            HorizontalDivider(thickness = 0.75.dp, color = c.border.copy(alpha = lineAlpha))
         }
     }
 }
@@ -386,18 +400,35 @@ fun ObsidianInstrumentCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(cornerRadius))
             .background(c.heroGradient())
-            .border(0.8.dp, Color(0x1FFFFFFF), RoundedCornerShape(cornerRadius))
+            .border(
+                width = 0.9.dp,
+                brush = Brush.verticalGradient(
+                    0f to Color(0x42FFFFFF),
+                    0.38f to Color(0x18FFFFFF),
+                    1f to Color(0x0AFFFFFF)
+                ),
+                shape = RoundedCornerShape(cornerRadius)
+            )
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
-            // Very subtle optical corner sheen, never loud circles
+            // Optical sapphire-glass corner sheen + subtle bottom-left ambient rim
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color(0x203B82F6), Color.Transparent),
-                    center = Offset(size.width * 0.92f, size.height * 0.08f),
+                    colors = listOf(Color(0x283B82F6), Color.Transparent),
+                    center = Offset(size.width * 0.90f, size.height * 0.05f),
                     radius = size.width * 0.72f
                 ),
                 radius = size.width * 0.72f,
-                center = Offset(size.width * 0.92f, size.height * 0.08f)
+                center = Offset(size.width * 0.90f, size.height * 0.05f)
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0x1434D399), Color.Transparent),
+                    center = Offset(size.width * 0.08f, size.height * 0.95f),
+                    radius = size.width * 0.48f
+                ),
+                radius = size.width * 0.48f,
+                center = Offset(size.width * 0.08f, size.height * 0.95f)
             )
         }
         Box(

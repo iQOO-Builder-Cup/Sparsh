@@ -12,6 +12,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -64,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sparsh.app.ui.common.MotionTokens
 import com.sparsh.app.ui.common.rememberReducedMotion
+import com.sparsh.app.ui.common.rememberSparshHaptics
 import com.sparsh.app.ui.common.tactilePressScale
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.model.CalibrationProfile
@@ -295,6 +297,7 @@ fun WhiskerConfidenceChart(
     modifier: Modifier = Modifier
 ) {
     val c = LocalSparshColors.current
+    val haptics = rememberSparshHaptics()
     var selectedIdx by remember(points.size) { mutableIntStateOf((points.size - 1).coerceAtLeast(0)) }
     val dateFmt = remember { SimpleDateFormat("dd MMM", Locale.US) }
 
@@ -425,16 +428,36 @@ fun WhiskerConfidenceChart(
                         modifier = Modifier
                             .fillMaxSize()
                             .pointerInput(points) {
-                                detectTapGestures { offset ->
-                                    if (points.size == 1) {
-                                        selectedIdx = 0
-                                        return@detectTapGestures
-                                    }
+                                fun idxAt(px: Float): Int {
+                                    if (points.size <= 1) return 0
                                     val padX = 14.dp.toPx()
                                     val usableW = (widthPx - 2 * padX).coerceAtLeast(1f)
-                                    val frac = ((offset.x - padX) / usableW).coerceIn(0f, 1f)
-                                    selectedIdx = (frac * (points.size - 1)).roundToInt()
-                                        .coerceIn(0, points.lastIndex)
+                                    val frac = ((px - padX) / usableW).coerceIn(0f, 1f)
+                                    return (frac * (points.size - 1)).roundToInt().coerceIn(0, points.lastIndex)
+                                }
+                                detectTapGestures { offset ->
+                                    val next = idxAt(offset.x)
+                                    if (next != selectedIdx) {
+                                        selectedIdx = next
+                                        haptics.tick()
+                                    }
+                                }
+                            }
+                            .pointerInput(points) {
+                                fun idxAt(px: Float): Int {
+                                    if (points.size <= 1) return 0
+                                    val padX = 14.dp.toPx()
+                                    val usableW = (widthPx - 2 * padX).coerceAtLeast(1f)
+                                    val frac = ((px - padX) / usableW).coerceIn(0f, 1f)
+                                    return (frac * (points.size - 1)).roundToInt().coerceIn(0, points.lastIndex)
+                                }
+                                detectHorizontalDragGestures { change, _ ->
+                                    change.consume()
+                                    val next = idxAt(change.position.x)
+                                    if (next != selectedIdx) {
+                                        selectedIdx = next
+                                        haptics.tick()
+                                    }
                                 }
                             }
                     ) {
@@ -508,6 +531,13 @@ fun WhiskerConfidenceChart(
                                 cap = StrokeCap.Round
                             )
                             if (isSel) {
+                                // Apple Health scrubbing hairline cursor
+                                drawLine(
+                                    color = dotCol.copy(alpha = 0.28f),
+                                    start = Offset(x, padTop),
+                                    end = Offset(x, size.height - padBot),
+                                    strokeWidth = 1.dp.toPx()
+                                )
                                 drawCircle(dotCol.copy(alpha = 0.25f), radius = 10.dp.toPx(), center = Offset(x, yMean))
                             }
                             drawCircle(if (darkRoyalBackground) c.heroStart else Color.White, radius = (if (isSel) 6.0 else 4.2).dp.toPx(), center = Offset(x, yMean))
