@@ -23,6 +23,8 @@ import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Sensors
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Vibration
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -33,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sparsh.app.AppContainer
 import com.sparsh.app.R
@@ -40,15 +43,11 @@ import com.sparsh.app.ui.common.ClinicalDisclaimerStrip
 import com.sparsh.app.ui.common.MotionTokens
 import com.sparsh.app.ui.common.SectionKicker
 import com.sparsh.app.ui.common.staggeredEntrance
-import com.sparsh.app.ui.components.DeviceHalRow
 import com.sparsh.app.ui.components.EditorialScreenTitle
 import com.sparsh.app.ui.components.EditorialTopBar
 import com.sparsh.app.ui.components.HairlineSheet
-import com.sparsh.app.ui.components.HalCompatibilityMatrixCard
-import com.sparsh.app.ui.components.HalRowStatus
 import com.sparsh.app.ui.components.HeroKpiCell
 import com.sparsh.app.ui.components.HeroKpiStrip
-import com.sparsh.app.ui.components.InteractivePostureDiagram
 import com.sparsh.app.ui.components.MetricExplainerSheet
 import com.sparsh.app.ui.components.MetricExplainerTopic
 import com.sparsh.app.ui.components.MetricGlossaryRowCard
@@ -121,51 +120,6 @@ fun GuideScreen(
         )
     }
 
-    val deviceRows = remember {
-        listOf(
-            DeviceHalRow(
-                deviceName = "iQOO 16 (Target Finale)",
-                socAndApi = "SD 8 Elite Gen 6 · API 36+",
-                actuatorSpec = "091640 X+Z Dual-Axis LRA",
-                statusLabel = "Pending",
-                statusKind = HalRowStatus.PENDING,
-                note = "Flagship 576 mm³ dual-axis motor with expected API 36 BasicEnvelope / FOAM support — probe live on finale hardware."
-            ),
-            DeviceHalRow(
-                deviceName = "OnePlus Nord CE 3 (CPH2569)",
-                socAndApi = "SM7325 · API 35",
-                actuatorSpec = "X-Axis LRA · amp=true",
-                statusLabel = "Compressed",
-                statusKind = HalRowStatus.WARN,
-                note = "HAL reports amp=true, env=false, ogg=false. Continuous createOneShot pulses measured flat (~0.10g, 0.99–1.04×)."
-            ),
-            DeviceHalRow(
-                deviceName = "realme 13 Pro (RMX3990)",
-                socAndApi = "SM7435 · API 36",
-                actuatorSpec = "X-Axis LRA · amp=false",
-                statusLabel = "Guard Active",
-                statusKind = HalRowStatus.GUARD,
-                note = "HAL reports amp=false, env=false, ogg=true (silent Ch0 ≤ 0.0009g). Bypass sweeps stayed 0.78–1.44× (< 1.8× gate)."
-            ),
-            DeviceHalRow(
-                deviceName = "vivo V30 5G (V2318)",
-                socAndApi = "SM7550 · API 36",
-                actuatorSpec = "ERM Coin Motor · amp=false",
-                statusLabel = "Guard Active",
-                statusKind = HalRowStatus.GUARD,
-                note = "Honestly reports amp=false, env=false, prims=[]. Flat ~0.18g on slots 2–7; Romberg + IDRS + PDF run natively."
-            ),
-            DeviceHalRow(
-                deviceName = "Nothing Phone (3a)",
-                socAndApi = "Nothing OS · API 35",
-                actuatorSpec = "amp=false · env=false",
-                statusLabel = "Guard Active",
-                statusKind = HalRowStatus.GUARD,
-                note = "SVPT safely locked until a physical sweep passes ≥ 1.8×. Use Replay Mode for full DSP verification."
-            )
-        )
-    }
-
     val scrollState = rememberScrollState()
     val scrolledFrac = (scrollState.value / 72f).coerceIn(0f, 1f)
 
@@ -195,7 +149,7 @@ fun GuideScreen(
             EditorialScreenTitle(
                 kicker = "Clinical reference",
                 title = "How Sparsh Works",
-                subtitle = "A deterministic, 100% offline diabetic foot screening workflow built for repeatability and transparent hardware limits.",
+                subtitle = "A deterministic, 100% offline diabetic foot screening workflow designed for repeatable testing and clear longitudinal trends.",
                 modifier = Modifier.padding(top = 4.dp)
             )
 
@@ -252,7 +206,26 @@ fun GuideScreen(
                                 },
                                 parallaxPx = scrollState.value * 0.06f
                             )
-                            InteractivePostureDiagram(site = site, posture = posture)
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = when (site) {
+                                        ExamSite.HALLUX_LEFT -> "Left big toe · Light corner touch"
+                                        ExamSite.FINGERTIP_DEMO -> "Fingertip · 30s stage demo"
+                                        ExamSite.HALLUX_RIGHT -> "Right big toe · Light corner touch"
+                                    },
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = c.textPrimary
+                                )
+                                Text(
+                                    text = if (posture == ExamPosture.CORNER_TOUCH_DEMO) {
+                                        "Touch one bottom corner lightly against the fingertip without squeezing. Keeps motor free to vibrate."
+                                    } else {
+                                        "Keep the foot flat on the floor and gently rest one bottom corner against the big toe pad without pressing down."
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = c.textSecondary
+                                )
+                            }
                         }
                     }
                 }
@@ -281,17 +254,12 @@ fun GuideScreen(
             )
 
             RoyalFeatureCalloutCard(
-                kicker = "Hardware Verification",
-                title = "Test Your Phone's Haptic HAL",
-                subtitle = "Run the 5-path closed-loop IMU FFT probe (~14s) in Bench.",
-                ctaLabel = "Probe →",
+                kicker = "Silicon Telemetry",
+                title = "Explore Live Sensor Bench",
+                subtitle = "Inspect 400 Hz IMU streams, frame timings, and 0-byte network proof.",
+                ctaLabel = "Open →",
                 icon = Icons.Outlined.Sensors,
                 onClick = onOpenBenchProbe,
-                modifier = Modifier.staggeredEntrance(2)
-            )
-
-            HalCompatibilityMatrixCard(
-                rows = deviceRows,
                 modifier = Modifier.staggeredEntrance(2)
             )
 

@@ -27,18 +27,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -691,110 +687,6 @@ fun ProtocolTimelineCard(
                 }
                 if (idx < steps.lastIndex) {
                     HorizontalDivider(thickness = 0.8.dp, color = c.border)
-                }
-            }
-        }
-    }
-}
-
-/**
- * Hardware Compatibility Reality Matrix reflecting actual tested physical devices.
- */
-data class DeviceHalRow(
-    val deviceName: String,
-    val socAndApi: String,
-    val actuatorSpec: String,
-    val statusLabel: String,
-    val statusKind: HalRowStatus,
-    val note: String
-)
-
-enum class HalRowStatus { PASS, WARN, PENDING, GUARD }
-
-@Composable
-fun HalCompatibilityMatrixCard(
-    rows: List<DeviceHalRow>,
-    modifier: Modifier = Modifier
-) {
-    val c = LocalSparshColors.current
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = c.surface,
-        border = BorderStroke(0.8.dp, c.border),
-        shadowElevation = 0.dp,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "ANDROID HAPTIC HAL REALITY",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 0.7.sp
-                        ),
-                        color = c.textTertiary
-                    )
-                    Text(
-                        text = "Empirical Multi-Path Probe Results",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = c.textPrimary
-                    )
-                }
-                Icon(
-                    imageVector = Icons.Default.PhoneAndroid,
-                    contentDescription = null,
-                    tint = c.accent,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            rows.forEachIndexed { idx, row ->
-                val (fg, bg, icon) = when (row.statusKind) {
-                    HalRowStatus.PASS -> Triple(c.emerald, c.emeraldSoft, Icons.Default.CheckCircle)
-                    HalRowStatus.WARN -> Triple(c.amber, c.amberSoft, Icons.Default.WarningAmber)
-                    HalRowStatus.PENDING -> Triple(c.accent, c.accentSoft, Icons.Default.Memory)
-                    HalRowStatus.GUARD -> Triple(c.coral, c.coralSoft, Icons.Default.ErrorOutline)
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = row.statusLabel,
-                            tint = fg,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = row.deviceName,
-                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.5.sp),
-                                color = c.textPrimary
-                            )
-                            Text(
-                                text = "${row.socAndApi} · ${row.actuatorSpec}",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                                color = c.textTertiary
-                            )
-                        }
-                        SparshStatusPill(label = row.statusLabel, fgColor = fg, bgColor = bg)
-                    }
-                    Text(
-                        text = row.note,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = c.textSecondary,
-                        modifier = Modifier.padding(start = 26.dp)
-                    )
-                }
-                if (idx < rows.lastIndex) {
-                    HorizontalDivider(color = c.border.copy(alpha = 0.7f))
                 }
             }
         }
