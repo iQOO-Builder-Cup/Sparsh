@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sparsh.app.AppContainer
@@ -48,7 +49,8 @@ import java.util.Locale
 fun LiveMetricsOverlay(
     container: AppContainer,
     onOpenBench: () -> Unit,
-    onHide: () -> Unit
+    onHide: () -> Unit,
+    bottomOffsetDp: Dp = 8.dp
 ) {
     val c = LocalSparshColors.current
     val snap by container.telemetry.state.collectAsState()
@@ -62,7 +64,7 @@ fun LiveMetricsOverlay(
         modifier = Modifier
             .fillMaxSize()
             .navigationBarsPadding()
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = bottomOffsetDp),
         contentAlignment = Alignment.BottomEnd
     ) {
         Surface(

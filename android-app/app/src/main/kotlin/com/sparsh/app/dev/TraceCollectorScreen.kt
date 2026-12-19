@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.SystemClock
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -40,7 +41,8 @@ import com.sparsh.app.R
 import com.sparsh.app.ui.common.ClinicalActionButton
 import com.sparsh.app.ui.common.ClinicalSecondaryButton
 import com.sparsh.app.ui.common.SparshCard
-import com.sparsh.app.ui.common.SparshTopBar
+import com.sparsh.app.ui.components.HeroTopActionRow
+import com.sparsh.app.ui.components.SparshCurvedHeroHeader
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.model.Outcome
 import com.sparsh.sensors.RealHapticActuator
@@ -98,21 +100,23 @@ fun TraceCollectorScreen(
         }
     }
 
-    Scaffold(
-        containerColor = c.bg,
-        topBar = {
-            SparshTopBar(
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(c.bg)
+    ) {
+        SparshCurvedHeroHeader(bottomCornerRadius = 26.dp) {
+            HeroTopActionRow(
                 title = stringResource(R.string.trace_collector_title),
-                profileLabel = "${Build.MODEL} · API ${Build.VERSION.SDK_INT}",
+                subtitle = "${Build.MODEL} · API ${Build.VERSION.SDK_INT}",
                 lang = container.settings.preferredLang,
-                onBack = onBack
+                onBack = onBack,
+                showOfflineBadge = true
             )
         }
-    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)

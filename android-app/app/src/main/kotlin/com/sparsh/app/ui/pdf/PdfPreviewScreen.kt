@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -39,7 +40,8 @@ import com.sparsh.app.AppContainer
 import com.sparsh.app.R
 import com.sparsh.app.ui.common.ClinicalActionButton
 import com.sparsh.app.ui.common.SparshCard
-import com.sparsh.app.ui.common.SparshTopBar
+import com.sparsh.app.ui.components.HeroTopActionRow
+import com.sparsh.app.ui.components.SparshCurvedHeroHeader
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.model.ScreeningReport
 import kotlinx.coroutines.Dispatchers
@@ -82,23 +84,24 @@ fun PdfPreviewScreen(
         }
     }
 
-    Scaffold(
-        containerColor = c.bg,
-        topBar = {
-            SparshTopBar(
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(c.bg)
+    ) {
+        SparshCurvedHeroHeader(bottomCornerRadius = 26.dp) {
+            HeroTopActionRow(
                 title = stringResource(R.string.pdf_title),
-                profileLabel = report?.sha256Checksum?.take(8)?.let { "SHA-256 $it" },
+                subtitle = report?.sha256Checksum?.take(8)?.let { "SHA-256 $it" },
                 lang = lang,
                 onOpenHud = onOpenHud,
                 onBack = onBack,
-                showOfflinePill = true
+                showOfflineBadge = true
             )
         }
-    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)

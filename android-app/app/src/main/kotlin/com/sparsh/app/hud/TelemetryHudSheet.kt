@@ -1,14 +1,18 @@
 package com.sparsh.app.hud
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,12 +32,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sparsh.app.AppContainer
 import com.sparsh.app.R
 import com.sparsh.app.ui.common.ClinicalActionButton
 import com.sparsh.app.ui.common.ClinicalSecondaryButton
+import com.sparsh.app.ui.components.SparshStatusPill
 import com.sparsh.app.ui.theme.LocalSparshColors
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -72,16 +79,39 @@ fun TelemetryHudSheet(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = stringResource(R.string.hud_title),
-                style = MaterialTheme.typography.headlineMedium,
-                color = c.textPrimary
-            )
-            Text(
-                text = "Live Silicon, Memory Barrier & Zero-Egress Proof",
-                style = MaterialTheme.typography.bodyMedium,
-                color = c.textSecondary
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(c.heroGradient())
+                    .padding(14.dp)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.hud_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color.White,
+                            modifier = Modifier.weight(1f)
+                        )
+                        SparshStatusPill(
+                            label = "0 B Egress",
+                            fgColor = Color(0xFF064E3B),
+                            bgColor = Color(0xFFD1FAE5),
+                            showDot = true
+                        )
+                    }
+                    Text(
+                        text = "Live Silicon, Memory Barrier & Zero-Egress Proof",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFFD9E8FF)
+                    )
+                }
+            }
 
             Surface(
                 color = c.surfaceAlt,

@@ -11,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,7 +71,8 @@ import com.sparsh.app.AppContainer
 import com.sparsh.app.ui.common.ClinicalActionButton
 import com.sparsh.app.ui.common.ClinicalSecondaryButton
 import com.sparsh.app.ui.common.SparshCard
-import com.sparsh.app.ui.common.SparshTopBar
+import com.sparsh.app.ui.components.HeroTopActionRow
+import com.sparsh.app.ui.components.SparshCurvedHeroHeader
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.Calibrator
 import com.sparsh.dsp.ClinicalFusion
@@ -177,23 +179,22 @@ fun HardwareBenchScreen(
         }
     }
 
-    Scaffold(
-        containerColor = c.bg,
-        topBar = {
-            SparshTopBar(
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(c.bg)
+    ) {
+        SparshCurvedHeroHeader(bottomCornerRadius = 26.dp) {
+            HeroTopActionRow(
                 title = "Hardware & HackMatrix",
-                profileLabel = "${Build.MODEL} · API ${Build.VERSION.SDK_INT}",
+                subtitle = "${Build.MODEL} · API ${Build.VERSION.SDK_INT}",
                 lang = lang,
                 onBack = onBack,
-                onOpenHud = onOpenHud
+                onOpenHud = onOpenHud,
+                showOfflineBadge = true
             )
         }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
+        Column(modifier = Modifier.fillMaxSize()) {
             PrimaryTabRow(
                 selectedTabIndex = selectedTab,
                 containerColor = c.surface,
@@ -302,7 +303,7 @@ fun HardwareBenchScreen(
                         onOpenTraceCollector = onOpenTraceCollector
                     )
                 }
-                Spacer(modifier = Modifier.height(56.dp))
+                Spacer(modifier = Modifier.height(110.dp))
             }
         }
     }
