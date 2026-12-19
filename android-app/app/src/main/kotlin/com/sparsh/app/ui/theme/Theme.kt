@@ -11,11 +11,53 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sparsh.app.R
+
+/**
+ * Editorial pairing inspired by Oura Ring v4, Withings, and Function Health:
+ * - Instrument Serif for calm, authoritative display headlines and greetings
+ * - Plus Jakarta Sans (variable 400–800) with tabular numerals for UI & biometrics
+ */
+val SparshSerifFamily: FontFamily = FontFamily(
+    Font(resId = R.font.instrument_serif, weight = FontWeight.Normal)
+)
+
+@OptIn(ExperimentalTextApi::class)
+val SparshSansFamily: FontFamily = FontFamily(
+    Font(
+        resId = R.font.plus_jakarta_sans,
+        weight = FontWeight.Normal,
+        variationSettings = FontVariation.Settings(FontVariation.weight(400))
+    ),
+    Font(
+        resId = R.font.plus_jakarta_sans,
+        weight = FontWeight.Medium,
+        variationSettings = FontVariation.Settings(FontVariation.weight(500))
+    ),
+    Font(
+        resId = R.font.plus_jakarta_sans,
+        weight = FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(600))
+    ),
+    Font(
+        resId = R.font.plus_jakarta_sans,
+        weight = FontWeight.Bold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(700))
+    ),
+    Font(
+        resId = R.font.plus_jakarta_sans,
+        weight = FontWeight.ExtraBold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(800))
+    )
+)
 
 @Immutable
 data class SparshColors(
@@ -47,6 +89,7 @@ data class SparshColors(
     val shadow: Color,
     val isDark: Boolean
 ) {
+    /** Sculpted obsidian-navy hardware instrument gradient (used selectively on hero cards). */
     fun heroGradient(): Brush = Brush.linearGradient(
         colors = listOf(heroStart, heroMid, heroEnd)
     )
@@ -58,7 +101,7 @@ data class SparshColors(
 
 /**
  * Retained strictly for existing contrast-verification test compatibility.
- * The shipped application renders exclusively in Royal-Cobalt clinical Light Mode ([DaylightColors]).
+ * The shipped application renders exclusively in Porcelain + Obsidian Light Mode ([DaylightColors]).
  */
 val OledColors = SparshColors(
     bg = Color(0xFF05070B),
@@ -69,12 +112,12 @@ val OledColors = SparshColors(
     textPrimary = Color(0xFFF8FAFC),
     textSecondary = Color(0xFF94A3B8),
     textTertiary = Color(0xFF64748B),
-    heroStart = Color(0xFF0C244A),
-    heroMid = Color(0xFF133A76),
-    heroEnd = Color(0xFF1B52A3),
-    heroSurface = Color(0x33FFFFFF),
+    heroStart = Color(0xFF0B1424),
+    heroMid = Color(0xFF11203A),
+    heroEnd = Color(0xFF162C52),
+    heroSurface = Color(0x26FFFFFF),
     heroText = Color(0xFFF8FAFC),
-    heroTextMuted = Color(0xFFBBD3F8),
+    heroTextMuted = Color(0xFFB7C4D8),
     emerald = Color(0xFF10B981),
     emeraldSoft = Color(0xFF052E1E),
     amber = Color(0xFFF59E0B),
@@ -91,38 +134,39 @@ val OledColors = SparshColors(
 )
 
 /**
- * Royal-Cobalt Medical Light Mode palette inspired by crisp diagnostic suites:
- * - Signature deep cobalt-to-azure hero gradients (#103F8A -> #1D63CA -> #2E7CE8)
- * - Soft blue-tinted snow canvas (#F2F6FC) so pure #FFFFFF rounded cards pop cleanly
+ * Editorial Porcelain & Obsidian Light Mode palette:
+ * - Quiet porcelain canvas (#F5F6F8) so pure white hairline sheets (#FFFFFF) breathe effortlessly
+ * - Deep obsidian-navy instrument slabs (#0B1424 -> #162C52) for precision hero data only
+ * - Restrained clinical cobalt, sage-emerald, warm amber, and crimson strictly as data signals
  * - Every primary foreground/background pair verified >= 4.5:1 WCAG contrast
  */
 val DaylightColors = SparshColors(
-    bg = Color(0xFFF2F6FC),
+    bg = Color(0xFFF5F6F8),
     surface = Color(0xFFFFFFFF),
-    surfaceAlt = Color(0xFFEAF0F9),
-    border = Color(0xFFDFE7F3),
-    borderStrong = Color(0xFFC4D2E8),
-    textPrimary = Color(0xFF0E1D38),
-    textSecondary = Color(0xFF475B78),
-    textTertiary = Color(0xFF6B7E9B),
-    heroStart = Color(0xFF0F3B84),
-    heroMid = Color(0xFF1B5EC4),
-    heroEnd = Color(0xFF2F7EEB),
-    heroSurface = Color(0x2BFFFFFF),
+    surfaceAlt = Color(0xFFEEEFF2),
+    border = Color(0xFFE5E8EE),
+    borderStrong = Color(0xFFCFD5DF),
+    textPrimary = Color(0xFF0B1220),
+    textSecondary = Color(0xFF525E70),
+    textTertiary = Color(0xFF7A8494),
+    heroStart = Color(0xFF0B1424),
+    heroMid = Color(0xFF101E36),
+    heroEnd = Color(0xFF172C4F),
+    heroSurface = Color(0x1CFFFFFF),
     heroText = Color(0xFFFFFFFF),
-    heroTextMuted = Color(0xFFD9E8FF),
-    emerald = Color(0xFF057A55),
-    emeraldSoft = Color(0xFFE9F9F2),
-    amber = Color(0xFFB45309),
-    amberSoft = Color(0xFFFFF6E6),
-    coral = Color(0xFFC81E4C),
-    coralSoft = Color(0xFFFDECF1),
-    indigo = Color(0xFF4338CA),
-    indigoSoft = Color(0xFFEEF2FF),
-    accent = Color(0xFF1B5EC4),
-    accentSoft = Color(0xFFEAF2FF),
-    track = Color(0xFFE2EBF7),
-    shadow = Color(0x140F3B84),
+    heroTextMuted = Color(0xFFC2CEE0),
+    emerald = Color(0xFF067647),
+    emeraldSoft = Color(0xFFECF8F2),
+    amber = Color(0xFFB54708),
+    amberSoft = Color(0xFFFEF5EB),
+    coral = Color(0xFFC01048),
+    coralSoft = Color(0xFFFDF0F4),
+    indigo = Color(0xFF3E47C4),
+    indigoSoft = Color(0xFFF0F1FC),
+    accent = Color(0xFF175CD3),
+    accentSoft = Color(0xFFEEF4FD),
+    track = Color(0xFFE6EAF0),
+    shadow = Color(0x0D0B1220),
     isDark = false
 )
 
@@ -142,55 +186,54 @@ val SparshShapes = Shapes(
  */
 private fun sparshTypography(): Typography = Typography(
     displayLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = SparshSansFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 30.sp,
+        fontSize = 32.sp,
         lineHeight = 36.sp,
-        letterSpacing = (-0.8).sp,
+        letterSpacing = (-1.1).sp,
         fontFeatureSettings = "tnum"
     ),
     headlineMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Bold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = (-0.45).sp,
-        fontFeatureSettings = "tnum"
+        fontFamily = SparshSerifFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 28.sp,
+        lineHeight = 32.sp,
+        letterSpacing = (-0.2).sp
     ),
     titleMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = SparshSansFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
-        letterSpacing = (-0.2).sp,
+        fontSize = 15.5.sp,
+        lineHeight = 21.sp,
+        letterSpacing = (-0.25).sp,
         fontFeatureSettings = "tnum"
     ),
     bodyLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = SparshSansFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 15.sp,
-        lineHeight = 22.sp
+        fontSize = 14.5.sp,
+        lineHeight = 21.sp
     ),
     bodyMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = SparshSansFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 13.5.sp,
+        fontSize = 13.sp,
         lineHeight = 19.sp
     ),
     labelLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = SparshSansFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 14.5.sp,
-        lineHeight = 20.sp,
-        letterSpacing = (-0.1).sp,
+        fontSize = 14.sp,
+        lineHeight = 19.sp,
+        letterSpacing = (-0.15).sp,
         fontFeatureSettings = "tnum"
     ),
     labelSmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = SparshSansFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 11.5.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.1.sp,
+        lineHeight = 15.sp,
+        letterSpacing = 0.05.sp,
         fontFeatureSettings = "tnum"
     )
 )
@@ -202,18 +245,18 @@ fun SparshTheme(
 ) {
     val palette = DaylightColors
     val m3Scheme = lightColorScheme(
-        primary = palette.accent,
+        primary = palette.textPrimary,
         onPrimary = Color.White,
         primaryContainer = palette.accentSoft,
         onPrimaryContainer = palette.accent,
-        secondary = palette.emerald,
+        secondary = palette.accent,
         onSecondary = Color.White,
         secondaryContainer = palette.accentSoft,
         onSecondaryContainer = palette.accent,
-        tertiary = palette.indigo,
+        tertiary = palette.emerald,
         onTertiary = Color.White,
-        tertiaryContainer = palette.indigoSoft,
-        onTertiaryContainer = palette.indigo,
+        tertiaryContainer = palette.emeraldSoft,
+        onTertiaryContainer = palette.emerald,
         error = palette.coral,
         onError = Color.White,
         errorContainer = palette.coralSoft,
@@ -225,10 +268,10 @@ fun SparshTheme(
         surfaceVariant = palette.surfaceAlt,
         onSurfaceVariant = palette.textSecondary,
         surfaceContainerLowest = palette.surface,
-        surfaceContainerLow = Color(0xFFF8FAFE),
+        surfaceContainerLow = Color(0xFFFAFBFD),
         surfaceContainer = palette.bg,
         surfaceContainerHigh = palette.surfaceAlt,
-        surfaceContainerHighest = Color(0xFFE3ECFA),
+        surfaceContainerHighest = Color(0xFFE5E8EE),
         outline = palette.borderStrong,
         outlineVariant = palette.border
     )
