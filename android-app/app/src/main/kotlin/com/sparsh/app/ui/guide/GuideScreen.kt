@@ -16,8 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.outlined.AccessibilityNew
-import androidx.compose.material.icons.outlined.Assignment
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Sensors
@@ -83,7 +83,7 @@ fun GuideScreen(
                 title = "Intake & Risk History",
                 durationBadge = "15s",
                 detail = "Computes MDRF Indian Diabetes Risk Score and screens 4 IWGDF foot-history items plus 4 DNS symptom overrides.",
-                icon = Icons.Outlined.Assignment,
+                icon = Icons.AutoMirrored.Outlined.Assignment,
                 tint = c.accent,
                 softBg = c.accentSoft
             ),
@@ -162,6 +162,9 @@ fun GuideScreen(
         )
     }
 
+    val scrollState = rememberScrollState()
+    val scrolledFrac = (scrollState.value / 72f).coerceIn(0f, 1f)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -174,13 +177,14 @@ fun GuideScreen(
             onToggleLang = { container.settings.preferredLang = if (lang == "hi") "en" else "hi" },
             onOpenHud = onOpenHud,
             showBrandLogo = false,
-            showDivider = false
+            showDivider = false,
+            scrolledFraction = scrolledFrac
         )
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -274,7 +278,7 @@ fun GuideScreen(
                 )
                 MetricGlossaryRowCard(
                     topic = MetricExplainerTopic.IDRS,
-                    icon = Icons.Outlined.Assignment,
+                    icon = Icons.AutoMirrored.Outlined.Assignment,
                     tint = c.amber,
                     softBg = c.amberSoft,
                     onClick = { explainerTopic = MetricExplainerTopic.IDRS }

@@ -67,8 +67,9 @@ fun TelemetryHudSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = c.surface,
+        scrimColor = Color(0x520B1220),
         contentColor = c.textPrimary
     ) {
         Column(

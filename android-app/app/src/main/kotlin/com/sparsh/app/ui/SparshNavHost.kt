@@ -5,13 +5,21 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -220,47 +228,79 @@ fun SparshNavHost(
     }
 
     val reducedMotion = rememberReducedMotion()
-    Box(modifier = Modifier.fillMaxSize()) {
+    val anyModalOpen = showQuickSheet || showHud || showStopConfirm
+    val backdropScale by animateFloatAsState(
+        targetValue = if (anyModalOpen && !reducedMotion) 0.945f else 1f,
+        animationSpec = if (reducedMotion) tween(1) else MotionTokens.fluidSpring(stiffness = 340f),
+        label = "ios_sheet_backdrop_scale"
+    )
+    val backdropCorner by animateDpAsState(
+        targetValue = if (anyModalOpen && !reducedMotion) 24.dp else 0.dp,
+        animationSpec = if (reducedMotion) tween(1) else MotionTokens.fluidSpring(stiffness = 360f),
+        label = "ios_sheet_backdrop_corner"
+    )
+    val backdropOffsetY by animateDpAsState(
+        targetValue = if (anyModalOpen && !reducedMotion) 8.dp else 0.dp,
+        animationSpec = if (reducedMotion) tween(1) else MotionTokens.fluidSpring(stiffness = 340f),
+        label = "ios_sheet_backdrop_y"
+    )
+
+    Box(modifier = Modifier.fillMaxSize().background(Color(0xFF0B1220))) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = backdropScale
+                    scaleY = backdropScale
+                    translationY = backdropOffsetY.toPx()
+                    shape = RoundedCornerShape(backdropCorner)
+                    clip = backdropCorner.value > 0.5f
+                }
+        ) {
         NavHost(
             navController = navController,
             startDestination = initialRoute,
             enterTransition = {
                 if (reducedMotion) {
-                    fadeIn(tween(1))
+                    fadeIn(tween(140))
                 } else {
-                    fadeIn(tween(MotionTokens.NAV_ENTER_MS, easing = MotionTokens.EaseOut)) +
+                    fadeIn(tween(220, easing = MotionTokens.EaseOut)) +
                         slideInHorizontally(
-                            animationSpec = tween(MotionTokens.NAV_ENTER_MS, easing = MotionTokens.EaseOut),
-                            initialOffsetX = { (it * 0.04f).toInt() }
+                            animationSpec = MotionTokens.fluidSpring<IntOffset>(stiffness = 380f),
+                            initialOffsetX = { (it * 0.22f).toInt() }
                         )
                 }
             },
             exitTransition = {
                 if (reducedMotion) {
-                    fadeOut(tween(1))
+                    fadeOut(tween(100))
                 } else {
-                    fadeOut(tween(MotionTokens.NAV_EXIT_MS, easing = MotionTokens.EaseOut))
+                    fadeOut(tween(180, easing = MotionTokens.EaseOut)) +
+                        slideOutHorizontally(
+                            animationSpec = MotionTokens.fluidSpring<IntOffset>(stiffness = 380f),
+                            targetOffsetX = { -(it * 0.14f).toInt() }
+                        )
                 }
             },
             popEnterTransition = {
                 if (reducedMotion) {
-                    fadeIn(tween(1))
+                    fadeIn(tween(140))
                 } else {
-                    fadeIn(tween(MotionTokens.NAV_ENTER_MS, easing = MotionTokens.EaseOut)) +
+                    fadeIn(tween(200, easing = MotionTokens.EaseOut)) +
                         slideInHorizontally(
-                            animationSpec = tween(MotionTokens.NAV_ENTER_MS, easing = MotionTokens.EaseOut),
-                            initialOffsetX = { -(it * 0.03f).toInt() }
+                            animationSpec = MotionTokens.fluidSpring<IntOffset>(stiffness = 380f),
+                            initialOffsetX = { -(it * 0.14f).toInt() }
                         )
                 }
             },
             popExitTransition = {
                 if (reducedMotion) {
-                    fadeOut(tween(1))
+                    fadeOut(tween(100))
                 } else {
-                    fadeOut(tween(MotionTokens.NAV_EXIT_MS, easing = MotionTokens.EaseOut)) +
+                    fadeOut(tween(160, easing = MotionTokens.EaseOut)) +
                         slideOutHorizontally(
-                            animationSpec = tween(MotionTokens.NAV_EXIT_MS, easing = MotionTokens.EaseOut),
-                            targetOffsetX = { (it * 0.04f).toInt() }
+                            animationSpec = MotionTokens.fluidSpring<IntOffset>(stiffness = 380f),
+                            targetOffsetX = { (it * 0.24f).toInt() }
                         )
                 }
             }
@@ -475,6 +515,7 @@ fun SparshNavHost(
                 },
                 onHide = { container.settings.liveOverlayEnabled = false }
             )
+        }
         }
     }
 

@@ -20,8 +20,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.AccessibilityNew
-import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material3.CircularProgressIndicator
@@ -213,6 +213,9 @@ fun ResultsScreen(
         else -> Color(0xFF6EE7B7)
     }
 
+    val scrollState = rememberScrollState()
+    val scrolledFrac = (scrollState.value / 72f).coerceIn(0f, 1f)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -225,13 +228,14 @@ fun ResultsScreen(
             onToggleLang = { container.settings.preferredLang = if (lang == "hi") "en" else "hi" },
             onOpenHud = onOpenHud,
             onBack = onBackHome,
-            showDivider = false
+            showDivider = false,
+            scrolledFraction = scrolledFrac
         )
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -375,7 +379,7 @@ fun ResultsScreen(
                         title = "MDRF IDRS Score",
                         subtitle = "Prompts HbA1c if ≥ 60",
                         valueText = "${rep.idrsScore}/100",
-                        icon = Icons.Default.Assignment,
+                        icon = Icons.AutoMirrored.Filled.Assignment,
                         tint = c.amber,
                         softBg = c.amberSoft,
                         series = listOf(30f, rep.idrsScore.toFloat()),

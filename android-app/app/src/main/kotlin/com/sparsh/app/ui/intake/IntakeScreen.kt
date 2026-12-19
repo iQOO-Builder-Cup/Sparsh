@@ -137,6 +137,9 @@ fun IntakeScreen(
         IdrsBand.HIGH -> Color(0xFFFDA4AF)
     }
 
+    val scrollState = rememberScrollState()
+    val scrolledFrac = (scrollState.value / 72f).coerceIn(0f, 1f)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -148,12 +151,13 @@ fun IntakeScreen(
             lang = lang,
             onOpenHud = onOpenHud,
             onBack = onBack,
-            showDivider = true
+            showDivider = false,
+            scrolledFraction = scrolledFrac
         )
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {

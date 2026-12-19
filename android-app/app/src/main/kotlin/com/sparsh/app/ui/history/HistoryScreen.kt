@@ -17,11 +17,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Assignment
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material.icons.outlined.AccessibilityNew
-import androidx.compose.material.icons.outlined.Assignment
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Sensors
-import androidx.compose.material.icons.outlined.ShowChart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -134,6 +134,9 @@ fun HistoryScreen(
         }
     }
 
+    val scrollState = rememberScrollState()
+    val scrolledFrac = (scrollState.value / 72f).coerceIn(0f, 1f)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -146,13 +149,14 @@ fun HistoryScreen(
             onToggleLang = { container.settings.preferredLang = if (lang == "hi") "en" else "hi" },
             onOpenHud = onOpenHud,
             showBrandLogo = false,
-            showDivider = false
+            showDivider = false,
+            scrolledFraction = scrolledFrac
         )
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -254,7 +258,7 @@ fun HistoryScreen(
                                 title = "MDRF IDRS Score",
                                 subtitle = "Prompts HbA1c if ≥ 60",
                                 valueText = "${latest.idrsScore}/100",
-                                icon = Icons.Outlined.Assignment,
+                                icon = Icons.AutoMirrored.Outlined.Assignment,
                                 tint = c.amber,
                                 softBg = c.amberSoft,
                                 series = chronoReports.map { it.idrsScore.toFloat() },
@@ -313,7 +317,7 @@ fun HistoryScreen(
                                 .background(c.surfaceAlt)
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.ShowChart,
+                                imageVector = Icons.AutoMirrored.Outlined.ShowChart,
                                 contentDescription = null,
                                 tint = c.textPrimary,
                                 modifier = Modifier.size(24.dp)

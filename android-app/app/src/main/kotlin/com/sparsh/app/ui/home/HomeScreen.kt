@@ -31,15 +31,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Assignment
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material.icons.outlined.AccessibilityNew
-import androidx.compose.material.icons.outlined.Assignment
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Sensors
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.ShowChart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -183,6 +183,8 @@ fun HomeScreen(
     val recentReports by recentReportsFlow.collectAsState(initial = emptyList())
     val chronoRecent = remember(recentReports) { recentReports.sortedBy { it.timestampMs }.takeLast(8) }
     val todayLabel = remember { SimpleDateFormat("EEEE, d MMM", Locale.US).format(Date()) }
+    val scrollState = rememberScrollState()
+    val scrolledFrac = (scrollState.value / 72f).coerceIn(0f, 1f)
 
     Column(
         modifier = Modifier
@@ -196,13 +198,14 @@ fun HomeScreen(
             onToggleLang = { container.settings.preferredLang = if (lang == "hi") "en" else "hi" },
             onOpenHud = onOpenHud,
             showBrandLogo = true,
-            showDivider = false
+            showDivider = false,
+            scrolledFraction = scrolledFrac
         )
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -536,7 +539,7 @@ fun HomeScreen(
                 QuickUtilityTile("+ Profile", Icons.Outlined.PersonAdd, { showAddDialog = true }, Modifier.weight(1f))
                 QuickUtilityTile("Settings", Icons.Outlined.Settings, { showSettingsDialog = true }, Modifier.weight(1f))
                 QuickUtilityTile("HW Bench", Icons.Outlined.Memory, onOpenBench, Modifier.weight(1f))
-                QuickUtilityTile("Trends", Icons.Outlined.ShowChart, onOpenHistory, Modifier.weight(1f))
+                QuickUtilityTile("Trends", Icons.AutoMirrored.Outlined.ShowChart, onOpenHistory, Modifier.weight(1f))
             }
 
             // Latest Report Summary
@@ -642,7 +645,7 @@ fun HomeScreen(
                                 title = "MDRF IDRS Score",
                                 subtitle = "Prompts HbA1c if ≥ 60",
                                 valueText = "${repLatest.idrsScore}/100",
-                                icon = Icons.Outlined.Assignment,
+                                icon = Icons.AutoMirrored.Outlined.Assignment,
                                 tint = c.amber,
                                 softBg = c.amberSoft,
                                 series = chronoRecent.map { it.idrsScore.toFloat() },
@@ -698,7 +701,7 @@ private fun PrecisionSpectrumMeter(
     val target = (valueVeqv / 40f).coerceIn(0.03f, 0.97f)
     val frac by animateFloatAsState(
         targetValue = target,
-        animationSpec = tween(if (reducedMotion) 1 else 620, easing = MotionTokens.EaseOut),
+        animationSpec = if (reducedMotion) tween(1) else MotionTokens.fluidSpring(stiffness = 220f),
         label = "spectrum_pin"
     )
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
