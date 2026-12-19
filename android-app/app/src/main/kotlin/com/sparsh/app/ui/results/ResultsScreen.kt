@@ -5,7 +5,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -19,11 +19,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccessibilityNew
+import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,11 +42,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -58,10 +58,21 @@ import com.sparsh.app.ui.common.ClinicalDisclaimerStrip
 import com.sparsh.app.ui.common.ClinicalSecondaryButton
 import com.sparsh.app.ui.common.SectionKicker
 import com.sparsh.app.ui.common.SparshCard
-import com.sparsh.app.ui.common.SparshTopBar
 import com.sparsh.app.ui.common.ThreeRingHero
 import com.sparsh.app.ui.common.TierBadge
 import com.sparsh.app.ui.common.staggeredEntrance
+import com.sparsh.app.ui.components.ClinicalRadialDialGauge
+import com.sparsh.app.ui.components.DialOrbitNode
+import com.sparsh.app.ui.components.HeroTopActionRow
+import com.sparsh.app.ui.components.IwgdfRiskLadderCard
+import com.sparsh.app.ui.components.MetricExplainerSheet
+import com.sparsh.app.ui.components.MetricExplainerTopic
+import com.sparsh.app.ui.components.PosturalBandDonutChart
+import com.sparsh.app.ui.components.SparshCurvedHeroHeader
+import com.sparsh.app.ui.components.SparshStatusPill
+import com.sparsh.app.ui.components.VitalSparklineItem
+import com.sparsh.app.ui.components.VitalsSparklineCard
+import com.sparsh.app.ui.components.WhiskerConfidenceChart
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.ClinicalFusion
 import com.sparsh.dsp.DnsSymptomChecker
@@ -111,6 +122,7 @@ fun ResultsScreen(
     var ttsNote by remember { mutableStateOf<String?>(null) }
     var pdfBusy by remember { mutableStateOf(false) }
     var pdfError by remember { mutableStateOf<String?>(null) }
+    var explainerTopic by remember { mutableStateOf<MetricExplainerTopic?>(null) }
 
     val modelAvail = remember { container.coPilot.availability() }
 
@@ -159,26 +171,27 @@ fun ResultsScreen(
         }
     }
 
-    Scaffold(
-        containerColor = c.bg,
-        topBar = {
-            SparshTopBar(
-                title = stringResource(R.string.results_title),
-                profileLabel = profile?.displayName,
-                lang = lang,
-                onToggleLang = { container.settings.preferredLang = if (lang == "hi") "en" else "hi" },
-                onOpenHud = onOpenHud,
-                onBack = onBackHome,
-                showOfflinePill = true
-            )
-        }
-    ) { innerPadding ->
-        val rep = report
-        if (rep == null) {
+    val rep = report
+    if (rep == null) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(c.bg)
+        ) {
+            SparshCurvedHeroHeader(bottomCornerRadius = 28.dp) {
+                HeroTopActionRow(
+                    title = stringResource(R.string.results_title),
+                    subtitle = profile?.displayName,
+                    lang = lang,
+                    onToggleLang = { container.settings.preferredLang = if (lang == "hi") "en" else "hi" },
+                    onOpenHud = onOpenHud,
+                    onBack = onBackHome,
+                    showOfflineBadge = true
+                )
+            }
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -187,15 +200,88 @@ fun ResultsScreen(
                 Spacer(modifier = Modifier.height(12.dp))
                 Text("Loading deterministic screening report…", style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
             }
-            return@Scaffold
+        }
+        return
+    }
+
+    val dialValue = if (rep.sensory.aboveDeviceRange) {
+        "≥${String.format(Locale.US, "%.0f", rep.sensory.deviceMaxVeqv)}V"
+    } else {
+        String.format(Locale.US, "%.1f", rep.sensory.provisionalVeqv)
+    }
+    val dialAccent = when {
+        rep.sensory.aboveDeviceRange || rep.sensory.provisionalVeqv >= 25f -> Color(0xFFFF8BA7)
+        rep.sensory.provisionalVeqv >= 15f -> Color(0xFFFCD34D)
+        else -> Color(0xFF6EE7B7)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(c.bg)
+            .verticalScroll(rememberScrollState())
+    ) {
+        // Compact Royal-Cobalt hero keeping ThreeRingHero squarely above the fold
+        SparshCurvedHeroHeader(bottomCornerRadius = 30.dp) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                HeroTopActionRow(
+                    title = stringResource(R.string.results_title),
+                    subtitle = profile?.displayName,
+                    lang = lang,
+                    onToggleLang = { container.settings.preferredLang = if (lang == "hi") "en" else "hi" },
+                    onOpenHud = onOpenHud,
+                    onBack = onBackHome,
+                    showOfflineBadge = true
+                )
+
+                ClinicalRadialDialGauge(
+                    heroValue = dialValue,
+                    heroUnit = String.format(Locale.US, "V-eqv* · %.0f dB", rep.sensory.isoDb),
+                    heroLabel = rep.sensory.site.name.replace('_', ' '),
+                    progress = if (rep.sensory.aboveDeviceRange) 0.96f else (rep.sensory.provisionalVeqv / 40f).coerceIn(0.14f, 0.96f),
+                    accentColor = dialAccent,
+                    dialSize = 190.dp,
+                    nodes = listOf(
+                        DialOrbitNode(
+                            id = "sens",
+                            label = "Explain sensitivity score",
+                            valueText = String.format(Locale.US, "%.0fV*", rep.sensory.provisionalVeqv),
+                            icon = Icons.Default.Sensors,
+                            tint = c.accent,
+                            angleDeg = 225f,
+                            onClick = { explainerTopic = MetricExplainerTopic.SENSITIVITY }
+                        ),
+                        DialOrbitNode(
+                            id = "bal",
+                            label = "Explain balance score",
+                            valueText = rep.romberg?.let { "${it.balanceStabilityPct}%" } ?: "Skip",
+                            icon = Icons.Default.AccessibilityNew,
+                            tint = c.indigo,
+                            angleDeg = 180f,
+                            onClick = { explainerTopic = MetricExplainerTopic.BALANCE }
+                        ),
+                        DialOrbitNode(
+                            id = "hon",
+                            label = "Explain honesty score",
+                            valueText = "${rep.sensory.catchHonestyPct}%",
+                            icon = Icons.Default.CheckCircle,
+                            tint = c.emerald,
+                            angleDeg = 135f,
+                            onClick = { explainerTopic = MetricExplainerTopic.HONESTY }
+                        )
+                    )
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+            }
         }
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (rep.isSampleRecord) {
@@ -217,7 +303,8 @@ fun ResultsScreen(
 
             TierBadge(tier = rep.iwgdfTier, modifier = Modifier.staggeredEntrance(0))
 
-            SparshCard(modifier = Modifier.staggeredEntrance(1)) {
+            // Primary Three-Ring Summary — single exact "Sensitivity", "Balance", "Catch Honesty" nodes above the fold
+            SparshCard(elevationDp = 2.dp, modifier = Modifier.staggeredEntrance(1)) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     ThreeRingHero(sensory = rep.sensory, romberg = rep.romberg)
                     HorizontalDivider(color = c.border)
@@ -276,37 +363,91 @@ fun ResultsScreen(
                 }
             }
 
-            if (trend.isNotEmpty()) {
-                SparshCard(modifier = Modifier.staggeredEntrance(2)) {
+            // Vitals breakdown card (labels kept distinct from ThreeRingHero for Compose semantics)
+            VitalsSparklineCard(
+                items = listOf(
+                    VitalSparklineItem(
+                        title = "Vibrotactile Index (V-eqv*)",
+                        subtitle = String.format(Locale.US, "95%% CI [%.1f, %.1f]", rep.sensory.ci95LowVeqv, rep.sensory.ci95HighVeqv),
+                        valueText = dialValue,
+                        icon = Icons.Default.Sensors,
+                        tint = c.accent,
+                        softBg = c.accentSoft,
+                        series = if (trend.size >= 2) trend.map { it.provisionalVeqv } else listOf(rep.sensory.ci95LowVeqv, rep.sensory.provisionalVeqv, rep.sensory.ci95HighVeqv),
+                        onClick = { explainerTopic = MetricExplainerTopic.SENSITIVITY }
+                    ),
+                    VitalSparklineItem(
+                        title = "Postural Stability",
+                        subtitle = rep.romberg?.rombergRatio?.let { String.format(Locale.US, "EO/EC Ratio %.2fx", it) } ?: "Optional chest-held sway check",
+                        valueText = rep.romberg?.let { "${it.balanceStabilityPct}%" } ?: "Skipped",
+                        icon = Icons.Default.AccessibilityNew,
+                        tint = c.indigo,
+                        softBg = c.indigoSoft,
+                        series = rep.romberg?.let { listOf(90f, it.balanceStabilityPct.toFloat()) } ?: emptyList(),
+                        onClick = { explainerTopic = MetricExplainerTopic.BALANCE }
+                    ),
+                    VitalSparklineItem(
+                        title = "Sham Reliability Check",
+                        subtitle = "${rep.sensory.shamTotal - rep.sensory.shamFalsePositives}/${rep.sensory.shamTotal} silent 0% trials passed",
+                        valueText = "${rep.sensory.catchHonestyPct}%",
+                        icon = Icons.Default.CheckCircle,
+                        tint = if (rep.sensory.catchHonestyPct >= 70) c.emerald else c.coral,
+                        softBg = if (rep.sensory.catchHonestyPct >= 70) c.emeraldSoft else c.coralSoft,
+                        series = listOf(100f, rep.sensory.catchHonestyPct.toFloat()),
+                        onClick = { explainerTopic = MetricExplainerTopic.HONESTY }
+                    ),
+                    VitalSparklineItem(
+                        title = "MDRF IDRS Score",
+                        subtitle = "Prompts HbA1c if ≥ 60",
+                        valueText = "${rep.idrsScore}/100",
+                        icon = Icons.Default.Assignment,
+                        tint = c.amber,
+                        softBg = c.amberSoft,
+                        series = listOf(30f, rep.idrsScore.toFloat()),
+                        onClick = { explainerTopic = MetricExplainerTopic.IDRS }
+                    )
+                ),
+                modifier = Modifier.staggeredEntrance(2)
+            )
+
+            rep.romberg?.let { rom ->
+                SparshCard(elevationDp = 2.dp) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val visitLabel = if (trend.size == 1) "1 visit" else "${trend.size} visits"
-                        SectionKicker("6-Month Hallux Sensitivity Trend · $visitLabel")
-                        TrendSparkline(points = trend, modifier = Modifier.fillMaxWidth().height(118.dp))
+                        SectionKicker("Postural Sway Frequency Bands")
+                        PosturalBandDonutChart(romberg = rom)
                     }
                 }
             }
 
+            IwgdfRiskLadderCard(activeTier = rep.iwgdfTier)
+
+            if (trend.isNotEmpty()) {
+                WhiskerConfidenceChart(
+                    points = trend,
+                    darkRoyalBackground = false,
+                    modifier = Modifier.staggeredEntrance(2)
+                )
+            }
+
             // Offline Multimodal Co-Pilot Card
-            SparshCard {
+            SparshCard(elevationDp = 2.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(stringResource(R.string.results_copilot_title), style = MaterialTheme.typography.titleMedium, color = c.textPrimary, modifier = Modifier.weight(1f))
-                        Surface(
-                            color = c.surfaceAlt,
-                            shape = RoundedCornerShape(8.dp),
-                            border = BorderStroke(1.dp, c.border)
-                        ) {
-                            Text(
-                                text = rep.carePlanSource,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = c.accent,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
-                            )
-                        }
+                        Text(
+                            stringResource(R.string.results_copilot_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = c.textPrimary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        SparshStatusPill(
+                            label = rep.carePlanSource,
+                            fgColor = c.accent,
+                            bgColor = c.accentSoft
+                        )
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -455,7 +596,7 @@ fun ResultsScreen(
                     }
                     Surface(
                         color = c.surfaceAlt,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, c.border),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -525,42 +666,8 @@ fun ResultsScreen(
             Spacer(modifier = Modifier.height(72.dp))
         }
     }
-}
 
-@Composable
-private fun TrendSparkline(points: List<TrendPoint>, modifier: Modifier = Modifier) {
-    val c = LocalSparshColors.current
-    Canvas(modifier = modifier) {
-        if (points.isEmpty()) return@Canvas
-        val maxV = maxOf(35f, points.maxOf { it.ci95HighVeqv } + 2f)
-        fun yFor(v: Float): Float = size.height - ((v / maxV).coerceIn(0f, 1f) * size.height)
-        val dash = PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f)
-
-        drawLine(c.amber.copy(alpha = 0.55f), Offset(0f, yFor(15f)), Offset(size.width, yFor(15f)), strokeWidth = 1.5f, pathEffect = dash)
-        drawLine(c.coral.copy(alpha = 0.55f), Offset(0f, yFor(25f)), Offset(size.width, yFor(25f)), strokeWidth = 1.5f, pathEffect = dash)
-
-        val stepX = if (points.size > 1) size.width / (points.size - 1).toFloat() else size.width / 2f
-        val linePath = Path()
-        points.forEachIndexed { i, pt ->
-            val x = if (points.size > 1) i * stepX else size.width / 2f
-            val y = yFor(pt.provisionalVeqv)
-            val yLo = yFor(pt.ci95LowVeqv)
-            val yHi = yFor(pt.ci95HighVeqv)
-            drawLine(c.accent.copy(alpha = 0.30f), Offset(x, yHi), Offset(x, yLo), strokeWidth = 4f)
-            if (i == 0) linePath.moveTo(x, y) else linePath.lineTo(x, y)
-        }
-        if (points.size > 1) {
-            drawPath(linePath, color = c.accent, style = Stroke(width = 3.5f))
-        }
-        points.forEachIndexed { i, pt ->
-            val x = if (points.size > 1) i * stepX else size.width / 2f
-            val dotColor = when {
-                pt.provisionalVeqv >= 25f -> c.coral
-                pt.provisionalVeqv >= 15f -> c.amber
-                else -> c.emerald
-            }
-            drawCircle(Color.White, radius = 8.dp.toPx(), center = Offset(x, yFor(pt.provisionalVeqv)))
-            drawCircle(dotColor, radius = 5.5.dp.toPx(), center = Offset(x, yFor(pt.provisionalVeqv)))
-        }
+    explainerTopic?.let { topic ->
+        MetricExplainerSheet(topic = topic, onDismiss = { explainerTopic = null })
     }
 }

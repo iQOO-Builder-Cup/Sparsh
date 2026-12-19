@@ -4,9 +4,9 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,7 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -42,6 +41,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.sparsh.app.AppContainer
@@ -49,21 +49,25 @@ import com.sparsh.app.R
 import com.sparsh.app.ui.common.AnimatedExamBanner
 import com.sparsh.app.ui.common.ClinicalActionButton
 import com.sparsh.app.ui.common.ClinicalSecondaryButton
-import com.sparsh.app.ui.common.MotionTokens
 import com.sparsh.app.ui.common.SectionKicker
 import com.sparsh.app.ui.common.SparshCard
 import com.sparsh.app.ui.common.SparshProgressBar
-import com.sparsh.app.ui.common.SparshTopBar
+import com.sparsh.app.ui.components.CouplingSweetSpotArcGauge
+import com.sparsh.app.ui.components.HeroTopActionRow
+import com.sparsh.app.ui.components.InteractivePostureDiagram
+import com.sparsh.app.ui.components.ScreeningStepHeaderRail
+import com.sparsh.app.ui.components.SparshCurvedHeroHeader
+import com.sparsh.app.ui.components.SparshStatusPill
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.model.AcousticMaskingState
-import com.sparsh.dsp.model.ContactState
+import com.sparsh.dsp.model.ClinicalConstants
 import com.sparsh.dsp.model.ExamPosture
 import com.sparsh.dsp.model.ExamSite
+import com.sparsh.dsp.model.LraDriverMode
 import com.sparsh.dsp.model.Outcome
 import com.sparsh.dsp.model.SensoryExamResult
 import com.sparsh.sensors.SensoryExamRunner
 import kotlinx.coroutines.flow.SharedFlow
-import java.util.Locale
 
 @Composable
 fun SensoryExamScreen(
@@ -158,41 +162,57 @@ fun SensoryExamScreen(
         }
     }
 
-    val ratioAnimated by animateFloatAsState(
-        targetValue = (ui.couplingRatio / 1.2f).coerceIn(0f, 1f),
-        animationSpec = MotionTokens.clinicalSpring(),
-        label = "coupling_ratio_anim"
-    )
-
-    Scaffold(
-        containerColor = c.bg,
-        topBar = {
-            SparshTopBar(
-                title = stringResource(R.string.sensory_title),
-                profileLabel = "${session.site.name} · ${session.posture.name}",
-                lang = lang,
-                onOpenHud = onOpenHud,
-                onBack = onBack,
-                showOfflinePill = true
-            )
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(c.bg)
+            .verticalScroll(rememberScrollState())
+    ) {
+        SparshCurvedHeroHeader(bottomCornerRadius = 30.dp) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                HeroTopActionRow(
+                    title = stringResource(R.string.sensory_title),
+                    subtitle = "${session.site.name} · ${session.posture.name}",
+                    lang = lang,
+                    onOpenHud = onOpenHud,
+                    onBack = onBack,
+                    showOfflineBadge = true
+                )
+                ScreeningStepHeaderRail(activeStep = 2)
+                if (started) {
+                    CouplingSweetSpotArcGauge(
+                        couplingRatio = ui.couplingRatio,
+                        contactState = ui.contactState
+                    )
+                } else {
+                    Text(
+                        text = "Prepare Light Corner Touch",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+            }
         }
-    ) { innerPadding ->
+
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (!started) {
-                SparshCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SparshCard(elevationDp = 2.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(
                             text = "Position Phone Lightly Before Starting",
                             style = MaterialTheme.typography.titleMedium,
                             color = c.textPrimary
                         )
+                        InteractivePostureDiagram(site = session.site, posture = session.posture)
                         Text(
                             text = if (session.posture == ExamPosture.FLOOR_REST_HOME) {
                                 "Rest the foot flat on the floor. Gently touch the bottom corner of the phone against the side/pad of the ${if (session.site == ExamSite.HALLUX_LEFT) "left" else "right"} big toe without pressing hard."
@@ -222,11 +242,11 @@ fun SensoryExamScreen(
                 ClinicalSecondaryButton(
                     text = stringResource(R.string.sensory_skip),
                     onClick = {
-                        val isMeasured = cal.lraDriverMode == com.sparsh.dsp.model.LraDriverMode.API_36_ENVELOPE ||
-                            cal.lraDriverMode == com.sparsh.dsp.model.LraDriverMode.AUDIO_HAPTIC_OGG
+                        val isMeasured = cal.lraDriverMode == LraDriverMode.API_36_ENVELOPE ||
+                            cal.lraDriverMode == LraDriverMode.AUDIO_HAPTIC_OGG
                         val incomplete = SensoryExamResult.incomplete(
                             site = session.site,
-                            fEstHz = if (isMeasured && cal.targetFreqHz.isFinite()) cal.targetFreqHz else com.sparsh.dsp.model.ClinicalConstants.F_EST_DEFAULT_HZ,
+                            fEstHz = if (isMeasured && cal.targetFreqHz.isFinite()) cal.targetFreqHz else ClinicalConstants.F_EST_DEFAULT_HZ,
                             fEstIsMeasured = isMeasured,
                             acousticMasking = ui.acousticMasking,
                             posture = session.posture
@@ -237,7 +257,7 @@ fun SensoryExamScreen(
                 )
             } else {
                 // Progress & Sham badge
-                SparshCard {
+                SparshCard(elevationDp = 2.dp) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -250,18 +270,12 @@ fun SensoryExamScreen(
                                 color = c.textPrimary
                             )
                             if (ui.lastShamVerified) {
-                                Surface(
-                                    color = c.emerald.copy(alpha = 0.16f),
-                                    shape = RoundedCornerShape(8.dp),
-                                    border = BorderStroke(1.dp, c.emerald)
-                                ) {
-                                    Text(
-                                        text = "0% Sham Verified",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = c.emerald,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
+                                SparshStatusPill(
+                                    label = "0% Sham Verified",
+                                    fgColor = c.emerald,
+                                    bgColor = c.emeraldSoft,
+                                    showDot = true
+                                )
                             }
                         }
                         SparshProgressBar(
@@ -276,45 +290,6 @@ fun SensoryExamScreen(
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = if (ui.acousticMasking == AcousticMaskingState.EARPHONES_ACTIVE) c.emerald else c.textSecondary
-                        )
-                    }
-                }
-
-                // Live Contact Coupling Guard meter
-                SparshCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text("Skin Coupling Ratio", style = MaterialTheme.typography.labelLarge, color = c.textPrimary)
-                            val stateColor = when (ui.contactState) {
-                                ContactState.OPTIMAL_LIGHT_TOUCH -> c.emerald
-                                ContactState.OVER_DAMPED -> c.coral
-                                ContactState.MOTION_ARTIFACT, ContactState.FREE_AIR_NO_CONTACT -> c.amber
-                            }
-                            Text(
-                                text = String.format(Locale.US, "%.2fx · %s", ui.couplingRatio, ui.contactState.name),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = stateColor
-                            )
-                        }
-                        SparshProgressBar(
-                            progress = ratioAnimated,
-                            color = when (ui.contactState) {
-                                ContactState.OPTIMAL_LIGHT_TOUCH -> c.emerald
-                                ContactState.OVER_DAMPED -> c.coral
-                                else -> c.amber
-                            }
-                        )
-                        Text(
-                            text = if (ui.posture == ExamPosture.FLOOR_REST_HOME) {
-                                "Foot resting on floor, top corner of phone gently touching toe."
-                            } else {
-                                "Hold bottom corner lightly against skin (0.45x–0.94x ideal)."
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = c.textSecondary
                         )
                     }
                 }
@@ -352,56 +327,64 @@ fun SensoryExamScreen(
                 }
 
                 // Live 60-bin Bayesian QUEST+ Posterior Curve
-                SparshCard {
+                SparshCard(elevationDp = 2.dp) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         SectionKicker("Live QUEST+ Posterior Belief (60 bins)")
                         Surface(
                             color = c.bg,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(14.dp),
                             border = BorderStroke(1.dp, c.border),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            PosteriorHistogram(curve = ui.marginalCurve, modifier = Modifier.fillMaxWidth().height(98.dp).padding(6.dp))
+                            PosteriorHistogram(
+                                curve = ui.marginalCurve,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(104.dp)
+                                    .padding(8.dp)
+                            )
                         }
                     }
                 }
 
                 if (session.posture == ExamPosture.FLOOR_REST_HOME) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.sensory_voice_toggle),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = c.textPrimary,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Switch(
-                            checked = voiceEnabled,
-                            onCheckedChange = { enable ->
-                                if (enable) {
-                                    val granted = ContextCompat.checkSelfPermission(
-                                        context,
-                                        Manifest.permission.RECORD_AUDIO
-                                    ) == PackageManager.PERMISSION_GRANTED
-                                    if (granted) {
-                                        voiceEnabled = true
+                    SparshCard(elevationDp = 1.dp) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.sensory_voice_toggle),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = c.textPrimary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Switch(
+                                checked = voiceEnabled,
+                                onCheckedChange = { enable ->
+                                    if (enable) {
+                                        val granted = ContextCompat.checkSelfPermission(
+                                            context,
+                                            Manifest.permission.RECORD_AUDIO
+                                        ) == PackageManager.PERMISSION_GRANTED
+                                        if (granted) {
+                                            voiceEnabled = true
+                                        } else {
+                                            micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                        }
                                     } else {
-                                        micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                        voiceEnabled = false
+                                        container.voiceListener.stop()
                                     }
-                                } else {
-                                    voiceEnabled = false
-                                    container.voiceListener.stop()
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
                 }
 
                 ui.errorCode?.let { err ->
-                    SparshCard(borderColor = c.coral, backgroundColor = c.coral.copy(alpha = 0.12f)) {
+                    SparshCard(borderColor = c.coral, backgroundColor = c.coralSoft, elevationDp = 0.dp) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Sensory sensor error: $err", color = c.coral, style = MaterialTheme.typography.bodyMedium)
                             ClinicalActionButton(
@@ -437,11 +420,11 @@ fun SensoryExamScreen(
                     text = stringResource(R.string.sensory_skip),
                     onClick = {
                         runner.abort()
-                        val isMeasured = cal.lraDriverMode == com.sparsh.dsp.model.LraDriverMode.API_36_ENVELOPE ||
-                            cal.lraDriverMode == com.sparsh.dsp.model.LraDriverMode.AUDIO_HAPTIC_OGG
+                        val isMeasured = cal.lraDriverMode == LraDriverMode.API_36_ENVELOPE ||
+                            cal.lraDriverMode == LraDriverMode.AUDIO_HAPTIC_OGG
                         val incomplete = SensoryExamResult.incomplete(
                             site = session.site,
-                            fEstHz = if (isMeasured && cal.targetFreqHz.isFinite()) cal.targetFreqHz else com.sparsh.dsp.model.ClinicalConstants.F_EST_DEFAULT_HZ,
+                            fEstHz = if (isMeasured && cal.targetFreqHz.isFinite()) cal.targetFreqHz else ClinicalConstants.F_EST_DEFAULT_HZ,
                             fEstIsMeasured = isMeasured,
                             acousticMasking = ui.acousticMasking,
                             posture = session.posture
@@ -481,7 +464,7 @@ private fun PosteriorHistogram(curve: FloatArray, modifier: Modifier = Modifier)
         drawPath(
             fill,
             brush = Brush.verticalGradient(
-                colors = listOf(c.accent.copy(alpha = 0.24f), c.accent.copy(alpha = 0.02f))
+                colors = listOf(c.accent.copy(alpha = 0.28f), c.accent.copy(alpha = 0.03f))
             )
         )
         drawPath(path, color = c.accent, style = Stroke(width = 3f))

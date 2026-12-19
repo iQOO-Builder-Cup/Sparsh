@@ -1,6 +1,7 @@
 package com.sparsh.app.ui.intake
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -21,7 +22,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -29,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -49,7 +49,10 @@ import com.sparsh.app.ui.common.ClinicalActionButton
 import com.sparsh.app.ui.common.SectionKicker
 import com.sparsh.app.ui.common.SparshCard
 import com.sparsh.app.ui.common.SparshProgressBar
-import com.sparsh.app.ui.common.SparshTopBar
+import com.sparsh.app.ui.components.HeroCompactRadialGauge
+import com.sparsh.app.ui.components.HeroTopActionRow
+import com.sparsh.app.ui.components.ScreeningStepHeaderRail
+import com.sparsh.app.ui.components.SparshCurvedHeroHeader
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.DnsSymptomChecker
 import com.sparsh.dsp.IdrsCalculator
@@ -127,29 +130,71 @@ fun IntakeScreen(
     val dnsDraft = remember(dnsNumbness, dnsTingling, dnsBurning, dnsSore) {
         DnsSymptoms(dnsNumbness, dnsTingling, dnsBurning, dnsSore)
     }
+    val idrsArcColor = when (liveBand) {
+        IdrsBand.LOW -> Color(0xFF4ADE80)
+        IdrsBand.MODERATE -> Color(0xFFFCD34D)
+        IdrsBand.HIGH -> Color(0xFFFDA4AF)
+    }
 
-    Scaffold(
-        containerColor = c.bg,
-        topBar = {
-            SparshTopBar(
-                title = stringResource(R.string.intake_title),
-                profileLabel = baseProfile?.displayName,
-                lang = lang,
-                onOpenHud = onOpenHud,
-                onBack = onBack,
-                showOfflinePill = true
-            )
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(c.bg)
+            .verticalScroll(rememberScrollState())
+    ) {
+        SparshCurvedHeroHeader(bottomCornerRadius = 30.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                HeroTopActionRow(
+                    title = stringResource(R.string.intake_title),
+                    subtitle = baseProfile?.displayName,
+                    lang = lang,
+                    onOpenHud = onOpenHud,
+                    onBack = onBack,
+                    showOfflineBadge = true
+                )
+                ScreeningStepHeaderRail(activeStep = 0)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    HeroCompactRadialGauge(
+                        valueText = "$liveIdrs",
+                        unitText = "/ 100 IDRS",
+                        badgeText = liveBand.name,
+                        progress = liveIdrs / 100f,
+                        arcColor = idrsArcColor,
+                        size = 112.dp
+                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = if (isKnownDiabetic) "Known Diabetic Foot Check" else "Live Diabetes Risk Score",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White
+                        )
+                        Text(
+                            text = if (liveBand == IdrsBand.HIGH) {
+                                "High score (≥60) flags need for confirmatory HbA1c lab testing."
+                            } else {
+                                "MDRF IDRS scores age, waist, activity, and family history offline."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFFD9E8FF)
+                        )
+                    }
+                }
+            }
         }
-    ) { innerPadding ->
+
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp, vertical = 14.dp)
-                .verticalScroll(rememberScrollState()),
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            SparshCard {
+            SparshCard(elevationDp = 2.dp) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -168,7 +213,7 @@ fun IntakeScreen(
             }
 
             // MDRF IDRS Card
-            SparshCard {
+            SparshCard(elevationDp = 2.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -273,7 +318,7 @@ fun IntakeScreen(
             }
 
             // 4 IWGDF Foot-History Checkboxes
-            SparshCard {
+            SparshCard(elevationDp = 2.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     SectionKicker(stringResource(R.string.intake_foot_history), modifier = Modifier.padding(bottom = 6.dp))
                     CheckRow("Leg pain on walking / known PAD", pad) { pad = it }
@@ -287,10 +332,18 @@ fun IntakeScreen(
             }
 
             // 4 DNS Symptom Override Checkboxes
-            SparshCard(borderColor = if (DnsSymptomChecker.hasAnyActiveSymptom(dnsDraft)) c.coral.copy(alpha = 0.45f) else c.border) {
+            SparshCard(
+                borderColor = if (DnsSymptomChecker.hasAnyActiveSymptom(dnsDraft)) c.coral.copy(alpha = 0.45f) else c.border,
+                elevationDp = 2.dp
+            ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     SectionKicker(stringResource(R.string.intake_dns_symptoms), modifier = Modifier.padding(bottom = 2.dp))
-                    Text(stringResource(R.string.intake_dns_note), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary, modifier = Modifier.padding(bottom = 6.dp))
+                    Text(
+                        stringResource(R.string.intake_dns_note),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = c.textSecondary,
+                        modifier = Modifier.padding(bottom = 6.dp)
+                    )
                     CheckRow("Foot numbness", dnsNumbness) { dnsNumbness = it }
                     HorizontalDivider(color = c.border)
                     CheckRow("Tingling or pins-and-needles", dnsTingling) { dnsTingling = it }

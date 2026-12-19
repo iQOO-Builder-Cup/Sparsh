@@ -1,6 +1,7 @@
 package com.sparsh.app.ui.exam
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -38,7 +39,11 @@ import com.sparsh.app.ui.common.ClinicalSecondaryButton
 import com.sparsh.app.ui.common.SectionKicker
 import com.sparsh.app.ui.common.SparshCard
 import com.sparsh.app.ui.common.SparshProgressBar
-import com.sparsh.app.ui.common.SparshTopBar
+import com.sparsh.app.ui.components.HeroCompactRadialGauge
+import com.sparsh.app.ui.components.HeroTopActionRow
+import com.sparsh.app.ui.components.PosturalBandDonutChart
+import com.sparsh.app.ui.components.ScreeningStepHeaderRail
+import com.sparsh.app.ui.components.SparshCurvedHeroHeader
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.model.Outcome
 import com.sparsh.dsp.model.RombergResult
@@ -87,28 +92,65 @@ fun RombergScreen(
         }
     }
 
-    Scaffold(
-        containerColor = c.bg,
-        topBar = {
-            SparshTopBar(
-                title = stringResource(R.string.romberg_title),
-                profileLabel = "${ui.segment} · ${ui.phase}",
-                lang = lang,
-                onOpenHud = onOpenHud,
-                onBack = onBack,
-                showOfflinePill = true
-            )
+    val (gaugeValue, gaugeUnit, gaugeBadge, gaugeFrac, gaugeColor) = when (ui.phase) {
+        "COUNTDOWN" -> listOf("${ui.countdownSec}", "sec", "READY", 1f, Color(0xFFFCD34D))
+        "CAPTURING" -> listOf(
+            String.format(Locale.US, "%.1f", ui.elapsedSec),
+            "/ 15.0s",
+            if (ui.segment.contains("OPEN")) "EO" else "EC",
+            (ui.elapsedSec / 15f).coerceIn(0f, 1f),
+            Color(0xFF7CE8FF)
+        )
+        "SWITCH_EYES_CLOSED" -> listOf("EC", "next", "CLOSE", 0.5f, Color(0xFFFCD34D))
+        "ABORTED", "ERROR" -> listOf("ERR", "retry", "STOP", 0.15f, Color(0xFFFDA4AF))
+        "COMPLETE" -> listOf(
+            "${ui.result?.balanceStabilityPct ?: 100}%",
+            "stability",
+            "DONE",
+            (ui.result?.balanceStabilityPct ?: 100) / 100f,
+            Color(0xFF4ADE80)
+        )
+        else -> listOf("15s", "per pass", "EO+EC", 0.35f, Color(0xFF93C5FD))
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(c.bg)
+            .verticalScroll(rememberScrollState())
+    ) {
+        SparshCurvedHeroHeader(bottomCornerRadius = 30.dp) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                HeroTopActionRow(
+                    title = stringResource(R.string.romberg_title),
+                    subtitle = "${ui.segment} · ${ui.phase}",
+                    lang = lang,
+                    onOpenHud = onOpenHud,
+                    onBack = onBack,
+                    showOfflineBadge = true
+                )
+                ScreeningStepHeaderRail(activeStep = 3)
+                HeroCompactRadialGauge(
+                    valueText = gaugeValue as String,
+                    unitText = gaugeUnit as String,
+                    badgeText = gaugeBadge as String,
+                    progress = gaugeFrac as Float,
+                    arcColor = gaugeColor as Color,
+                    size = 136.dp
+                )
+            }
         }
-    ) { innerPadding ->
+
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            SparshCard {
+            SparshCard(elevationDp = 2.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = when (ui.phase) {
@@ -146,14 +188,14 @@ fun RombergScreen(
             }
 
             // Stabilogram Canvas
-            SparshCard {
+            SparshCard(elevationDp = 2.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionKicker("Live AP/ML Sway Stabilogram (±10°)")
                     SwayCanvas(
                         points = ui.pathPoints,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(190.dp)
+                            .height(210.dp)
                     )
                 }
             }
@@ -187,13 +229,14 @@ fun RombergScreen(
             }
 
             ui.result?.let { res ->
-                SparshCard(borderColor = c.emerald) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SparshCard(borderColor = c.emerald.copy(alpha = 0.45f), elevationDp = 2.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
                             text = "Stability ${res.balanceStabilityPct}% · 95% Ellipse ${String.format(Locale.US, "%.2f", res.ellipseArea95Deg2)} deg²",
                             style = MaterialTheme.typography.titleMedium,
                             color = c.emerald
                         )
+                        PosturalBandDonutChart(romberg = res)
                         res.rombergRatio?.let { ratio ->
                             Text(
                                 text = String.format(Locale.US, "EO/EC Romberg Ratio: %.2fx", ratio),
@@ -201,7 +244,6 @@ fun RombergScreen(
                                 color = c.textPrimary
                             )
                         }
-                        Spacer(modifier = Modifier.height(6.dp))
                         ClinicalActionButton(
                             text = stringResource(R.string.romberg_continue),
                             onClick = { onComplete(res) }

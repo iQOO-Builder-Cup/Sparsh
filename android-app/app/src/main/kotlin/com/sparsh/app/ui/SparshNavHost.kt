@@ -1,5 +1,6 @@
 package com.sparsh.app.ui
 
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -19,10 +20,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.sparsh.ai.DeterministicCarePlan
@@ -35,13 +39,19 @@ import com.sparsh.app.ui.calibration.CalibrationScreen
 import com.sparsh.app.ui.common.MotionTokens
 import com.sparsh.app.ui.common.StopScreeningDialog
 import com.sparsh.app.ui.common.rememberReducedMotion
+import com.sparsh.app.ui.components.BottomNavTab
+import com.sparsh.app.ui.components.QuickActionFabSheet
+import com.sparsh.app.ui.components.SparshFloatingBottomBar
 import com.sparsh.app.ui.exam.RombergScreen
 import com.sparsh.app.ui.exam.SensoryExamScreen
+import com.sparsh.app.ui.guide.GuideScreen
+import com.sparsh.app.ui.history.HistoryScreen
 import com.sparsh.app.ui.home.HomeScreen
 import com.sparsh.app.ui.intake.IntakeScreen
 import com.sparsh.app.ui.pdf.PdfPreviewScreen
 import com.sparsh.app.ui.results.ResultsScreen
 import com.sparsh.dsp.ClinicalFusion
+import com.sparsh.dsp.model.ExamPosture
 import com.sparsh.dsp.model.ExamSite
 import com.sparsh.dsp.model.FusionInputs
 import com.sparsh.dsp.model.Outcome
@@ -55,6 +65,8 @@ import java.util.UUID
 
 object Routes {
     const val HOME = "home"
+    const val HISTORY = "history"
+    const val GUIDE = "guide"
     const val INTAKE = "intake"
     const val CALIBRATION = "calibration"
     const val SENSORY = "sensory"
@@ -78,11 +90,29 @@ fun SparshNavHost(
     onExternalRouteConsumed: () -> Unit = {}
 ) {
     val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route ?: initialRoute
+
     val scope = rememberCoroutineScope()
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val liveOverlay by container.settings.liveOverlayFlow.collectAsState()
+    val replayMode by container.settings.replayModeFlow.collectAsState()
+    val verifiedOverrideRaw by container.settings.verifiedHapticOverrideFlow.collectAsState()
     var showHud by remember { mutableStateOf(false) }
+    var showQuickSheet by remember { mutableStateOf(false) }
     var showStopConfirm by remember { mutableStateOf(false) }
+
+    val svptEnabled = remember(replayMode, verifiedOverrideRaw) {
+        replayMode || container.isSvptSupportedLive()
+    }
+
+    val activeBottomTab: BottomNavTab? = when (currentRoute) {
+        Routes.HOME -> BottomNavTab.HOME
+        Routes.HISTORY -> BottomNavTab.HISTORY
+        Routes.GUIDE -> BottomNavTab.GUIDE
+        Routes.HW_BENCH, Routes.HW_BENCH_ROUTE -> BottomNavTab.BENCH
+        else -> null
+    }
 
     fun runOnMain(block: () -> Unit) {
         val t0 = SystemClock.elapsedRealtime()
@@ -94,6 +124,24 @@ fun SparshNavHost(
             wrapped()
         } else {
             mainHandler.post(wrapped)
+        }
+    }
+
+    fun navigateTopTab(tab: BottomNavTab) {
+        val dest = when (tab) {
+            BottomNavTab.HOME -> Routes.HOME
+            BottomNavTab.HISTORY -> Routes.HISTORY
+            BottomNavTab.GUIDE -> Routes.GUIDE
+            BottomNavTab.BENCH -> Routes.hwBenchRoute(0)
+        }
+        runOnMain {
+            navController.navigate(dest) {
+                popUpTo(Routes.HOME) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
+            }
         }
     }
 
@@ -232,6 +280,8 @@ fun SparshNavHost(
                         }
                     },
                     onViewReport = { sid -> runOnMain { navController.navigate("results/$sid") } },
+                    onOpenHistory = { navigateTopTab(BottomNavTab.HISTORY) },
+                    onOpenGuide = { navigateTopTab(BottomNavTab.GUIDE) },
                     onOpenBench = {
                         runOnMain {
                             navController.navigate(Routes.hwBenchRoute(0)) { launchSingleTop = true }
@@ -245,103 +295,124 @@ fun SparshNavHost(
                 )
             }
 
-        composable(Routes.INTAKE) {
-            BackHandler { showStopConfirm = true }
-            IntakeScreen(
-                container = container,
-                onOpenHud = { showHud = true },
-                onBack = { showStopConfirm = true },
-                onProceedCalibration = {
-                    val skipSvpt = !container.settings.replayMode && !container.isSvptSupportedLive()
-                    runOnMain {
-                        if (skipSvpt) {
-                            navController.navigate(Routes.ROMBERG)
+            composable(Routes.HISTORY) {
+                HistoryScreen(
+                    container = container,
+                    onOpenHud = { showHud = true },
+                    onOpenReport = { sid -> runOnMain { navController.navigate("results/$sid") } },
+                    onStartScreening = { runOnMain { navController.navigate(Routes.INTAKE) } }
+                )
+            }
+
+            composable(Routes.GUIDE) {
+                GuideScreen(
+                    container = container,
+                    onOpenHud = { showHud = true },
+                    onOpenBenchProbe = {
+                        runOnMain {
+                            navController.navigate(Routes.hwBenchRoute(2)) { launchSingleTop = true }
+                        }
+                    }
+                )
+            }
+
+            composable(Routes.INTAKE) {
+                BackHandler { showStopConfirm = true }
+                IntakeScreen(
+                    container = container,
+                    onOpenHud = { showHud = true },
+                    onBack = { showStopConfirm = true },
+                    onProceedCalibration = {
+                        val skipSvpt = !container.settings.replayMode && !container.isSvptSupportedLive()
+                        runOnMain {
+                            if (skipSvpt) {
+                                navController.navigate(Routes.ROMBERG)
+                            } else {
+                                navController.navigate(Routes.CALIBRATION)
+                            }
+                        }
+                    }
+                )
+            }
+
+            composable(Routes.CALIBRATION) {
+                BackHandler { showStopConfirm = true }
+                CalibrationScreen(
+                    container = container,
+                    onOpenHud = { showHud = true },
+                    onBack = { showStopConfirm = true },
+                    onProceedSensory = { runOnMain { navController.navigate(Routes.SENSORY) } }
+                )
+            }
+
+            composable(Routes.SENSORY) {
+                BackHandler { showStopConfirm = true }
+                SensoryExamScreen(
+                    container = container,
+                    volumeResponses = volumeResponses,
+                    onBindVolumeCapture = onBindVolumeCapture,
+                    onOpenHud = { showHud = true },
+                    onBack = { showStopConfirm = true },
+                    onComplete = {
+                        if (container.session.value.demoMode) {
+                            scope.launch { finalizeAndNavigateToResults() }
                         } else {
-                            navController.navigate(Routes.CALIBRATION)
+                            runOnMain { navController.navigate(Routes.ROMBERG) }
                         }
                     }
-                }
-            )
-        }
+                )
+            }
 
-        composable(Routes.CALIBRATION) {
-            BackHandler { showStopConfirm = true }
-            CalibrationScreen(
-                container = container,
-                onOpenHud = { showHud = true },
-                onBack = { showStopConfirm = true },
-                onProceedSensory = { runOnMain { navController.navigate(Routes.SENSORY) } }
-            )
-        }
-
-        composable(Routes.SENSORY) {
-            BackHandler { showStopConfirm = true }
-            SensoryExamScreen(
-                container = container,
-                volumeResponses = volumeResponses,
-                onBindVolumeCapture = onBindVolumeCapture,
-                onOpenHud = { showHud = true },
-                onBack = { showStopConfirm = true },
-                onComplete = {
-                    if (container.session.value.demoMode) {
+            composable(Routes.ROMBERG) {
+                BackHandler { showStopConfirm = true }
+                RombergScreen(
+                    container = container,
+                    onOpenHud = { showHud = true },
+                    onBack = { showStopConfirm = true },
+                    onComplete = {
                         scope.launch { finalizeAndNavigateToResults() }
-                    } else {
-                        runOnMain { navController.navigate(Routes.ROMBERG) }
                     }
-                }
-            )
-        }
+                )
+            }
 
-        composable(Routes.ROMBERG) {
-            BackHandler { showStopConfirm = true }
-            RombergScreen(
-                container = container,
-                onOpenHud = { showHud = true },
-                onBack = { showStopConfirm = true },
-                onComplete = {
-                    scope.launch { finalizeAndNavigateToResults() }
-                }
-            )
-        }
-
-        composable(
-            route = Routes.RESULTS_VIEW,
-            arguments = listOf(navArgument("sessionId") { type = NavType.StringType })
-        ) { backStackEntry ->
-            val sid = backStackEntry.arguments?.getString("sessionId") ?: ""
-            ResultsScreen(
-                container = container,
-                sessionId = sid,
-                onOpenHud = { showHud = true },
-                onBackHome = {
-                    scope.launch {
-                        container.coPilot.release()
-                        withContext(Dispatchers.Main.immediate) {
-                            navController.popBackStack(Routes.HOME, inclusive = false)
+            composable(
+                route = Routes.RESULTS_VIEW,
+                arguments = listOf(navArgument("sessionId") { type = NavType.StringType })
+            ) { backStackEntryArg ->
+                val sid = backStackEntryArg.arguments?.getString("sessionId") ?: ""
+                ResultsScreen(
+                    container = container,
+                    sessionId = sid,
+                    onOpenHud = { showHud = true },
+                    onBackHome = {
+                        scope.launch {
+                            container.coPilot.release()
+                            withContext(Dispatchers.Main.immediate) {
+                                navController.popBackStack(Routes.HOME, inclusive = false)
+                            }
                         }
+                    },
+                    onAddBalance = {
+                        runOnMain { navController.navigate(Routes.ROMBERG) }
+                    },
+                    onOpenPdfPreview = { repId ->
+                        runOnMain { navController.navigate("pdf/$repId") }
                     }
-                },
-                onAddBalance = {
-                    runOnMain { navController.navigate(Routes.ROMBERG) }
-                },
-                onOpenPdfPreview = { repId ->
-                    runOnMain { navController.navigate("pdf/$repId") }
-                }
-            )
-        }
+                )
+            }
 
-        composable(
-            route = Routes.PDF_VIEW,
-            arguments = listOf(navArgument("sessionId") { type = NavType.StringType })
-        ) { backStackEntry ->
-            val sid = backStackEntry.arguments?.getString("sessionId") ?: ""
-            PdfPreviewScreen(
-                container = container,
-                sessionId = sid,
-                onOpenHud = { showHud = true },
-                onBack = { runOnMain { navController.popBackStack() } }
-            )
-        }
+            composable(
+                route = Routes.PDF_VIEW,
+                arguments = listOf(navArgument("sessionId") { type = NavType.StringType })
+            ) { backStackEntryArg ->
+                val sid = backStackEntryArg.arguments?.getString("sessionId") ?: ""
+                PdfPreviewScreen(
+                    container = container,
+                    sessionId = sid,
+                    onOpenHud = { showHud = true },
+                    onBack = { runOnMain { navController.popBackStack() } }
+                )
+            }
 
             composable(Routes.TRACES) {
                 TraceCollectorScreen(
@@ -353,8 +424,8 @@ fun SparshNavHost(
             composable(
                 route = Routes.HW_BENCH_ROUTE,
                 arguments = listOf(navArgument("card") { type = NavType.IntType; defaultValue = 0 })
-            ) { backStackEntry ->
-                val targetCard = backStackEntry.arguments?.getInt("card") ?: 0
+            ) { backStackEntryArg ->
+                val targetCard = backStackEntryArg.arguments?.getInt("card") ?: 0
                 HardwareBenchScreen(
                     container = container,
                     volumeResponses = volumeResponses,
@@ -384,9 +455,19 @@ fun SparshNavHost(
             }
         }
 
+        if (activeBottomTab != null) {
+            SparshFloatingBottomBar(
+                activeTab = activeBottomTab,
+                onSelectTab = { navigateTopTab(it) },
+                onCenterFabClick = { showQuickSheet = true },
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
+
         if (liveOverlay) {
             LiveMetricsOverlay(
                 container = container,
+                bottomOffsetDp = if (activeBottomTab != null) 94.dp else 8.dp,
                 onOpenBench = {
                     runOnMain {
                         navController.navigate(Routes.HW_BENCH) { launchSingleTop = true }
@@ -395,6 +476,58 @@ fun SparshNavHost(
                 onHide = { container.settings.liveOverlayEnabled = false }
             )
         }
+    }
+
+    if (showQuickSheet) {
+        QuickActionFabSheet(
+            svptEnabled = svptEnabled,
+            onStartFull = {
+                container.resetExamOutputs(keepCalibration = true)
+                container.updateSession {
+                    it.copy(
+                        profileId = container.settings.activeProfileId ?: it.profileId,
+                        demoMode = false
+                    )
+                }
+                runOnMain { navController.navigate(Routes.INTAKE) }
+            },
+            onStartDemo = {
+                scope.launch {
+                    val calKey = container.calibrationDeviceKey()
+                    val cached = container.reports.latestValidCalibration(deviceModel = calKey)
+                    container.resetExamOutputs(keepCalibration = false)
+                    container.updateSession {
+                        it.copy(
+                            profileId = container.settings.activeProfileId ?: it.profileId,
+                            site = ExamSite.FINGERTIP_DEMO,
+                            posture = ExamPosture.CORNER_TOUCH_DEMO,
+                            demoMode = true,
+                            calibration = cached
+                        )
+                    }
+                    runOnMain {
+                        if (cached != null) navController.navigate(Routes.SENSORY)
+                        else navController.navigate(Routes.CALIBRATION)
+                    }
+                }
+            },
+            onStartBalanceOnly = {
+                container.resetExamOutputs(keepCalibration = false)
+                container.updateSession {
+                    it.copy(
+                        profileId = container.settings.activeProfileId ?: it.profileId,
+                        demoMode = false
+                    )
+                }
+                runOnMain { navController.navigate(Routes.ROMBERG) }
+            },
+            onRunProbe = {
+                runOnMain {
+                    navController.navigate(Routes.hwBenchRoute(2)) { launchSingleTop = true }
+                }
+            },
+            onDismiss = { showQuickSheet = false }
+        )
     }
 
     if (showHud) {
