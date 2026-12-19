@@ -118,7 +118,7 @@ fun HomeScreen(
     container: AppContainer,
     onOpenHud: () -> Unit,
     onStartIntake: () -> Unit,
-    onStartQuickDemo: (hasCachedCalibration: Boolean) -> Unit,
+    onStartQuickDemo: (hasCachedCalibration: Boolean, skipToBalance: Boolean) -> Unit,
     onViewReport: (String) -> Unit,
     onOpenHistory: () -> Unit = {},
     onOpenGuide: () -> Unit = {},
@@ -132,6 +132,8 @@ fun HomeScreen(
     val activeProfileId by container.settings.activeProfileIdFlow.collectAsState()
     val sampleHistory by container.settings.sampleHistoryFlow.collectAsState()
     val replayMode by container.settings.replayModeFlow.collectAsState()
+    val session by container.session.collectAsState()
+    val replayEffective = replayMode || session.useReplayHal
     val lang by container.settings.preferredLangFlow.collectAsState()
 
     var selectedSite by remember { mutableStateOf(ExamSite.HALLUX_RIGHT) }
@@ -216,7 +218,13 @@ fun HomeScreen(
                         activeProfileId = activeProfile?.profileId,
                         onSelectProfile = { prof ->
                             container.settings.activeProfileId = prof.profileId
-                            container.updateSession { it.copy(profileId = prof.profileId) }
+                            container.updateSession {
+                                it.copy(
+                                    profileId = prof.profileId,
+                                    useReplayHal = false,
+                                    calibration = null
+                                )
+                            }
                         },
                         onAddProfile = { showAddDialog = true }
                     )
@@ -328,16 +336,16 @@ fun HomeScreen(
                         containerColor = Color.White,
                         contentColor = c.textPrimary,
                         onClick = {
-                            if (activeProfile?.isSampleDemoProfile == true && !container.isSvptSupportedLive()) {
-                                container.settings.replayMode = true
-                            }
-                            container.resetExamOutputs(keepCalibration = true)
+                            val sessionReplay = activeProfile?.isSampleDemoProfile == true && !container.isSvptSupportedLive()
+                            container.resetExamOutputs(keepCalibration = !sessionReplay && !session.useReplayHal)
                             container.updateSession {
                                 it.copy(
                                     profileId = activeProfile?.profileId,
                                     site = selectedSite,
                                     posture = selectedPosture,
-                                    demoMode = false
+                                    demoMode = false,
+                                    useReplayHal = sessionReplay,
+                                    calibration = it.calibration?.takeIf { c -> !sessionReplay && !session.useReplayHal }
                                 )
                             }
                             onStartIntake()
@@ -386,15 +394,15 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         SectionKicker(stringResource(R.string.home_posture_label))
-                        val isSampleMode = replayMode && activeProfile?.isSampleDemoProfile == true
+                        val isSampleMode = replayEffective && activeProfile?.isSampleDemoProfile == true
                         Text(
                             text = when {
-                                isSampleMode -> "Sample demo replay"
-                                replayMode -> "Fixture replay"
+                                isSampleMode -> "Sample demo replay (simulated)"
+                                replayEffective -> "Fixture replay (simulated)"
                                 else -> "Live sensors"
                             },
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = if (replayMode) c.indigo else c.emerald
+                            color = if (replayEffective) c.indigo else c.emerald
                         )
                     }
 
@@ -462,11 +470,10 @@ fun HomeScreen(
                         textColor = c.textPrimary,
                         onClick = {
                             scope.launch {
-                                if (activeProfile?.isSampleDemoProfile == true && !container.isSvptSupportedLive()) {
-                                    container.settings.replayMode = true
-                                }
-                                val calKey = container.calibrationDeviceKey()
-                                val cached = container.reports.latestValidCalibration(deviceModel = calKey)
+                                val isSample = activeProfile?.isSampleDemoProfile == true
+                                val sessionReplay = isSample && !container.isSvptSupportedLive()
+                                val willReplay = container.settings.replayMode || sessionReplay
+                                val skipToBalance = !willReplay && !container.isSvptSupportedLive()
                                 container.resetExamOutputs(keepCalibration = false)
                                 container.updateSession {
                                     it.copy(
@@ -474,10 +481,19 @@ fun HomeScreen(
                                         site = ExamSite.FINGERTIP_DEMO,
                                         posture = ExamPosture.CORNER_TOUCH_DEMO,
                                         demoMode = true,
-                                        calibration = cached
+                                        useReplayHal = sessionReplay,
+                                        calibration = null
                                     )
                                 }
-                                onStartQuickDemo(cached != null)
+                                if (skipToBalance) {
+                                    onStartQuickDemo(false, true)
+                                } else {
+                                    val calKey = container.calibrationDeviceKey()
+                                    val cached = container.reports.latestValidCalibration(deviceModel = calKey)
+                                        ?.takeIf { container.isCalibrationValidForCurrentHal(it) }
+                                    container.updateSession { it.copy(calibration = cached) }
+                                    onStartQuickDemo(cached != null, false)
+                                }
                             }
                         }
                     )
@@ -489,16 +505,16 @@ fun HomeScreen(
                 onOpenGuide = onOpenGuide,
                 onOpenBenchProbe = onOpenBenchProbe,
                 onStartScreening = {
-                    if (activeProfile?.isSampleDemoProfile == true && !container.isSvptSupportedLive()) {
-                        container.settings.replayMode = true
-                    }
-                    container.resetExamOutputs(keepCalibration = true)
+                    val sessionReplay = activeProfile?.isSampleDemoProfile == true && !container.isSvptSupportedLive()
+                    container.resetExamOutputs(keepCalibration = !sessionReplay && !session.useReplayHal)
                     container.updateSession {
                         it.copy(
                             profileId = activeProfile?.profileId,
                             site = selectedSite,
                             posture = selectedPosture,
-                            demoMode = false
+                            demoMode = false,
+                            useReplayHal = sessionReplay,
+                            calibration = it.calibration?.takeIf { c -> !sessionReplay && !session.useReplayHal }
                         )
                     }
                     onStartIntake()
@@ -693,6 +709,13 @@ fun HomeScreen(
                 scope.launch {
                     container.reports.saveProfile(profile)
                     container.settings.activeProfileId = profile.profileId
+                    container.updateSession {
+                        it.copy(
+                            profileId = profile.profileId,
+                            useReplayHal = false,
+                            calibration = null
+                        )
+                    }
                     showAddDialog = false
                 }
             }
@@ -980,6 +1003,7 @@ private fun HomeSettingsDialog(
                         scope.launch {
                             container.reports.invalidateCalibrations()
                             container.updateSession { it.copy(calibration = null) }
+                            container.notifyCalibrationsInvalidated()
                             feedback = "Calibration cache cleared — next screening runs a fresh 2s sweep."
                         }
                     }

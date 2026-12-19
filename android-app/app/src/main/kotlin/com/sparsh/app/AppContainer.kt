@@ -12,6 +12,7 @@ import com.sparsh.dsp.model.CalibrationProfile
 import com.sparsh.dsp.model.ClinicalConstants
 import com.sparsh.dsp.model.ExamPosture
 import com.sparsh.dsp.model.ExamSite
+import com.sparsh.dsp.model.LraDriverMode
 import com.sparsh.dsp.model.RombergResult
 import com.sparsh.dsp.model.ScreeningReport
 import com.sparsh.dsp.model.SensoryExamResult
@@ -48,6 +49,7 @@ data class ExamSessionState(
     val site: ExamSite = ExamSite.HALLUX_RIGHT,
     val posture: ExamPosture = ExamPosture.FLOOR_REST_HOME,
     val demoMode: Boolean = false,
+    val useReplayHal: Boolean = false,
     val calibration: CalibrationProfile? = null,
     val sensory: SensoryExamResult? = null,
     val romberg: RombergResult? = null,
@@ -79,7 +81,7 @@ class AppContainer(val app: Application) {
     val audioRecorder by lazy { AudioRecorder16k(app) }
     val offlineTts by lazy { OfflineTts(app) }
 
-    private val realHapticActuator: RealHapticActuator by lazy {
+    val realHapticActuator: RealHapticActuator by lazy {
         val ov = settings.activeVerifiedHapticOverride()
         RealHapticActuator(
             context = app,
@@ -102,8 +104,11 @@ class AppContainer(val app: Application) {
     fun isSvptSupportedLive(): Boolean =
         capabilities.deviceTier != DeviceTier.ERM_UNSUPPORTED_GUARD || activeHapticOverride() != null
 
+    fun isReplayEffective(): Boolean =
+        settings.replayMode || _session.value.useReplayHal
+
     fun activeSweepAmps(): IntArray =
-        if (!settings.replayMode && activeHapticOverride()?.lowAmpMode == true) {
+        if (!isReplayEffective() && activeHapticOverride()?.lowAmpMode == true) {
             ClinicalConstants.LOW_AMP_SWEEP_AMPS
         } else {
             ClinicalConstants.SWEEP_AMPS
@@ -127,13 +132,39 @@ class AppContainer(val app: Application) {
     }
 
     fun halForNextExam(): SparshHal {
-        val hal = if (settings.replayMode) replayHal else realHal
+        val hal = if (isReplayEffective()) replayHal else realHal
         telemetry.update { it.copy(halKind = hal.kind.name) }
         return hal
     }
 
     fun calibrationDeviceKey(): String =
-        if (settings.replayMode) "${Build.MODEL}-REPLAY" else (Build.MODEL ?: "Android")
+        if (isReplayEffective()) "${Build.MODEL}-REPLAY" else (Build.MODEL ?: "Android")
+
+    fun isCalibrationValidForCurrentHal(cal: CalibrationProfile): Boolean {
+        if (cal.deviceModel != calibrationDeviceKey()) return false
+        if (cal.androidApi != Build.VERSION.SDK_INT) return false
+        if (!cal.lutAmps.contentEquals(activeSweepAmps())) return false
+        if (!isReplayEffective()) {
+            if (cal.lraDriverMode == LraDriverMode.UNSUPPORTED) return false
+            val liveMode = realHapticActuator.probe().mode
+            if (liveMode == LraDriverMode.UNSUPPORTED || cal.lraDriverMode != liveMode) return false
+        }
+        return true
+    }
+
+    private val _calInvalidatedEpoch = MutableStateFlow(0)
+    val calInvalidatedEpoch: StateFlow<Int> = _calInvalidatedEpoch
+
+    fun notifyCalibrationsInvalidated() {
+        _calInvalidatedEpoch.value = _calInvalidatedEpoch.value + 1
+    }
+
+    private val _backgroundStopEpoch = MutableStateFlow(0)
+    val backgroundStopEpoch: StateFlow<Int> = _backgroundStopEpoch
+
+    fun notifyBackgroundHardwareReleased() {
+        _backgroundStopEpoch.value = _backgroundStopEpoch.value + 1
+    }
 
     val database by lazy { SparshDatabase.build(app) }
     val reports by lazy { ReportRepository(app, database) }

@@ -188,6 +188,7 @@ class MainActivity : ComponentActivity() {
         val container = (application as SparshApp).container
         runCatching { container.offlineTts.stop() }
         runCatching { container.audioRecorder.release() }
+        container.notifyBackgroundHardwareReleased()
         if (container.lifecycle.currentPhase == com.sparsh.app.lifecycle.MemoryPhase.PHASE_A_SENSING) {
             lifecycleScope.launch {
                 if (currentOwnerInstanceId == instanceId) {

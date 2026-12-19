@@ -57,27 +57,46 @@ fun CalibrationScreen(
     val c = LocalSparshColors.current
     val lang by container.settings.preferredLangFlow.collectAsState()
     val replayMode by container.settings.replayModeFlow.collectAsState()
+    val session by container.session.collectAsState()
+    val calInvalidatedEpoch by container.calInvalidatedEpoch.collectAsState()
+    val bgStopEpoch by container.backgroundStopEpoch.collectAsState()
+    val initialBgEpoch = remember { bgStopEpoch }
+    val replayEffective = replayMode || session.useReplayHal
 
     var uiState by remember { mutableStateOf<CalibrationUiState>(CalibrationUiState.Loading) }
     var cachedProfile by remember { mutableStateOf<CalibrationProfile?>(null) }
+    var usedCached by remember { mutableStateOf(false) }
+    var pausedByBg by remember { mutableStateOf(false) }
     var runTrigger by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(replayMode) {
+    LaunchedEffect(bgStopEpoch) {
+        if (bgStopEpoch > initialBgEpoch && (uiState is CalibrationUiState.Sweeping || uiState is CalibrationUiState.Retry || uiState is CalibrationUiState.Loading)) {
+            pausedByBg = true
+            uiState = CalibrationUiState.Error("PAUSED_BACKGROUND")
+        }
+    }
+
+    LaunchedEffect(replayMode, session.useReplayHal, calInvalidatedEpoch) {
         container.lifecycle.enterPhaseA()
         val calKey = container.calibrationDeviceKey()
         val cached = container.reports.latestValidCalibration(deviceModel = calKey)
+            ?.takeIf { container.isCalibrationValidForCurrentHal(it) }
         if (cached != null) {
             cachedProfile = cached
+            usedCached = true
             container.updateSession { it.copy(calibration = cached) }
             uiState = CalibrationUiState.Result(cached)
         } else {
             cachedProfile = null
+            usedCached = false
             runTrigger++
         }
     }
 
     LaunchedEffect(runTrigger) {
         if (runTrigger == 0) return@LaunchedEffect
+        usedCached = false
+        pausedByBg = false
         val hal = container.halForNextExam()
         val calKey = container.calibrationDeviceKey()
         val runner = CalibrationRunner(
@@ -88,11 +107,13 @@ fun CalibrationScreen(
             sweepAmps = container.activeSweepAmps()
         )
         runner.run().collect { state ->
-            uiState = state
-            if (state is CalibrationUiState.Result) {
-                cachedProfile = state.profile
-                container.reports.saveCalibration(state.profile)
-                container.updateSession { it.copy(calibration = state.profile) }
+            if (!pausedByBg) {
+                uiState = state
+                if (state is CalibrationUiState.Result) {
+                    cachedProfile = state.profile
+                    container.reports.saveCalibration(state.profile)
+                    container.updateSession { it.copy(calibration = state.profile) }
+                }
             }
         }
     }
@@ -112,7 +133,7 @@ fun CalibrationScreen(
     ) {
         EditorialTopBar(
             title = stringResource(R.string.cal_title),
-            subtitle = "Closed-Loop Sweep · ${if (replayMode) "Sample Replay" else "Live Sensors"}",
+            subtitle = "Closed-Loop Sweep · ${if (replayEffective) "Sample Replay (Simulated)" else "Live Sensors"}",
             lang = lang,
             onOpenHud = onOpenHud,
             onBack = onBack,
@@ -176,10 +197,17 @@ fun CalibrationScreen(
                                 color = c.coral
                             )
                             Text(
-                                text = if (st.code == "PHONE_MOVED" || st.code == "CAL_MOTION") {
-                                    "Hold phone steadier in free air (not flat on a hard desk) and retry."
-                                } else {
-                                    "Device hardware check returned ${st.code}. You can retry or switch to Fixture Replay."
+                                text = when (st.code) {
+                                    "PHONE_MOVED", "CAL_MOTION" ->
+                                        "Hold phone steadier in free air (not flat on a hard desk) and retry."
+                                    "PAUSED_BACKGROUND" ->
+                                        "App moved to background during the sweep. Hold phone lightly in free air and tap Retry."
+                                    "CAL_IMU_WINDOW_SHORT" ->
+                                        "Sensor stream lagged during the sweep. Keep app open, hold lightly, and tap Retry."
+                                    "LRA_UNSUPPORTED" ->
+                                        "This phone's OS does not expose amplitude-controlled vibration. Use Hardware Bench to probe paths, or switch to simulated Replay."
+                                    else ->
+                                        "Device hardware check returned ${st.code}. You can retry or switch to Fixture Replay."
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = c.textPrimary
@@ -197,7 +225,11 @@ fun CalibrationScreen(
                             val p = st.profile
                             SectionKicker("Monotonic PAVA Transfer Curve")
                             Text(
-                                text = "Calibration Ready (${p.lraDriverMode.name})",
+                                text = if (usedCached) {
+                                    "Cached <24h Calibration (${p.lraDriverMode.name}) — tap Re-calibrate to run motor"
+                                } else {
+                                    "Calibration Ready (${p.lraDriverMode.name})"
+                                },
                                 style = MaterialTheme.typography.titleMedium,
                                 color = c.emerald
                             )

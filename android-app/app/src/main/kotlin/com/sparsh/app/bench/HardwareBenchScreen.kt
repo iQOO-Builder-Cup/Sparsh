@@ -139,14 +139,7 @@ fun HardwareBenchScreen(
     val activeOverride = remember(verifiedOverrideRaw) {
         verifiedOverrideRaw?.takeIf { it.matches(Build.MODEL ?: "", Build.VERSION.SDK_INT) }
     }
-    val realHaptics = remember {
-        val ov = container.activeHapticOverride()
-        RealHapticActuator(
-            context = context,
-            attrMode = ov?.attrMode ?: HapticAttrMode.DEFAULT,
-            imuVerifiedLegacyAmp = ov != null
-        )
-    }
+    val realHaptics = container.realHapticActuator
     val realImu = remember { RealImuSource(context, container.telemetry) }
 
     LaunchedEffect(activeOverride) {
@@ -475,6 +468,7 @@ private fun LraHapticTesterCard(
                                 scope.launch {
                                     container.reports.invalidateCalibrations()
                                     container.updateSession { it.copy(calibration = null) }
+                                    container.notifyCalibrationsInvalidated()
                                 }
                                 statusText = "Cleared IMU-verified haptic override & calibration cache."
                             }
@@ -671,6 +665,7 @@ private fun LraHapticTesterCard(
                             cap = realHaptics.probe()
                             container.reports.invalidateCalibrations()
                             container.updateSession { it.copy(calibration = null) }
+                            container.notifyCalibrationsInvalidated()
                             statusText = String.format(
                                 Locale.US,
                                 "Applied IMU-Verified Path: %s (%.1f dB, %s)",
@@ -679,12 +674,15 @@ private fun LraHapticTesterCard(
                                 winAttr.label
                             )
                         } else {
-                            container.settings.clearVerifiedHapticOverride()
-                            container.syncRealHapticOverride()
-                            realHaptics.applyVerifiedOverride(false, HapticAttrMode.DEFAULT)
-                            attrMode = HapticAttrMode.DEFAULT
-                            cap = realHaptics.probe()
-                            statusText = "No path reached 1.8x dynamic range — ERM guard remains active."
+                            if (activeOverride != null) {
+                                statusText = "Probe missed 1.8x (hold phone lighter & retry). Keeping existing override — tap Reset Override to clear."
+                            } else {
+                                container.settings.clearVerifiedHapticOverride()
+                                container.syncRealHapticOverride()
+                                attrMode = HapticAttrMode.DEFAULT
+                                cap = realHaptics.probe()
+                                statusText = "No path reached 1.8x dynamic range — ERM guard remains active."
+                            }
                         }
                         probeRunning = false
                     }

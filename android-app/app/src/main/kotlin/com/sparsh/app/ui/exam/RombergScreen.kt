@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,14 +65,27 @@ fun RombergScreen(
     val scope = rememberCoroutineScope()
     val lang by container.settings.preferredLangFlow.collectAsState()
     val replayMode by container.settings.replayModeFlow.collectAsState()
+    val session by container.session.collectAsState()
+    val bgStopEpoch by container.backgroundStopEpoch.collectAsState()
+    val initialBgEpoch = remember { bgStopEpoch }
+    val replayEffective = replayMode || session.useReplayHal
 
-    val runner = remember(replayMode) {
+    val runner = remember(replayEffective) {
         val hal = container.halForNextExam()
         RombergRunner(hal.imu)
     }
     val ui by runner.ui.collectAsState()
     var activeJob by remember { mutableStateOf<Job?>(null) }
     var lastPairedMode by remember { mutableStateOf(true) }
+    var bgInterrupted by remember { mutableStateOf(false) }
+
+    LaunchedEffect(bgStopEpoch) {
+        if (bgStopEpoch > initialBgEpoch && (ui.phase == "COUNTDOWN" || ui.phase == "CAPTURING" || ui.phase == "SWITCH_EYES_CLOSED")) {
+            bgInterrupted = true
+            activeJob?.cancel()
+            runner.cancel()
+        }
+    }
 
     DisposableEffect(runner) {
         onDispose {
@@ -82,11 +96,12 @@ fun RombergScreen(
 
     fun startBalance(paired: Boolean) {
         lastPairedMode = paired
+        bgInterrupted = false
         activeJob?.cancel()
         activeJob = scope.launch {
             container.lifecycle.enterPhaseA()
             val outcome = if (paired) runner.runPaired() else runner.runEcOnly()
-            if (outcome is Outcome.Ok) {
+            if (outcome is Outcome.Ok && !bgInterrupted) {
                 container.updateSession { it.copy(romberg = outcome.value) }
                 onComplete(outcome.value)
             }
@@ -167,7 +182,23 @@ fun RombergScreen(
                         color = if (ui.phase == "ABORTED" || ui.phase == "ERROR") c.coral else c.textPrimary
                     )
 
-                    if (ui.phase == "IDLE") {
+                    if (bgInterrupted) {
+                SparshCard(borderColor = c.amber, backgroundColor = c.amberSoft, elevationDp = 0.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Balance exam paused because the app moved to the background.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = c.amber
+                        )
+                        ClinicalActionButton(
+                            text = stringResource(R.string.romberg_retry),
+                            onClick = { startBalance(paired = lastPairedMode) }
+                        )
+                    }
+                }
+            }
+
+            if (ui.phase == "IDLE") {
                         PulsingRenderFrame(
                             drawableRes = R.drawable.sparsh_romberg_balance,
                             contentDescription = "Chest-held smartphone balance gyroscope",
@@ -220,6 +251,22 @@ fun RombergScreen(
                         style = MaterialTheme.typography.bodyLarge,
                         color = c.amber
                     )
+                }
+            }
+
+            if (bgInterrupted) {
+                SparshCard(borderColor = c.amber, backgroundColor = c.amberSoft, elevationDp = 0.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Balance exam paused because the app moved to the background.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = c.amber
+                        )
+                        ClinicalActionButton(
+                            text = stringResource(R.string.romberg_retry),
+                            onClick = { startBalance(paired = lastPairedMode) }
+                        )
+                    }
                 }
             }
 

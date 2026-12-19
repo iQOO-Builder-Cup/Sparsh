@@ -224,6 +224,7 @@ fun TelemetryHudSheet(
                     scope.launch {
                         container.reports.invalidateCalibrations()
                         container.updateSession { it.copy(calibration = null) }
+                        container.notifyCalibrationsInvalidated()
                     }
                 }
             )

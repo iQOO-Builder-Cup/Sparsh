@@ -77,6 +77,7 @@ fun SensoryExamScreen(
     onBindVolumeCapture: (Boolean) -> Unit,
     onOpenHud: () -> Unit,
     onBack: () -> Unit,
+    onRedirectCalibration: () -> Unit = onBack,
     onComplete: (SensoryExamResult) -> Unit
 ) {
     val c = LocalSparshColors.current
@@ -84,17 +85,24 @@ fun SensoryExamScreen(
     val session by container.session.collectAsState()
     val lang by container.settings.preferredLangFlow.collectAsState()
     val replayMode by container.settings.replayModeFlow.collectAsState()
+    val bgStopEpoch by container.backgroundStopEpoch.collectAsState()
+    val initialBgEpoch = remember { bgStopEpoch }
+    val replayEffective = replayMode || session.useReplayHal
 
     val cal = session.calibration
-    if (cal == null) {
-        LaunchedEffect(Unit) { onBack() }
+    if (cal == null || !container.isCalibrationValidForCurrentHal(cal)) {
+        LaunchedEffect(cal?.calibrationId, replayEffective) {
+            container.updateSession { it.copy(calibration = null) }
+            onRedirectCalibration()
+        }
         return
     }
 
     var started by remember(session.site) { mutableStateOf(session.site == ExamSite.FINGERTIP_DEMO) }
     var runKey by remember { mutableIntStateOf(0) }
+    var bgInterrupted by remember { mutableStateOf(false) }
 
-    val runner = remember(cal.calibrationId, session.site, session.posture, replayMode, runKey) {
+    val runner = remember(cal.calibrationId, session.site, session.posture, replayEffective, runKey) {
         val hal = container.halForNextExam()
         SensoryExamRunner(
             haptics = hal.haptics,
@@ -103,7 +111,7 @@ fun SensoryExamScreen(
             site = session.site,
             posture = session.posture,
             maskingController = container.maskingController,
-            seed = if (replayMode) 20261217L else System.currentTimeMillis()
+            seed = if (replayEffective) 20261217L else System.currentTimeMillis()
         )
     }
 
@@ -150,14 +158,25 @@ fun SensoryExamScreen(
         }
     }
 
+    LaunchedEffect(bgStopEpoch) {
+        if (bgStopEpoch > initialBgEpoch && started && ui.phase != "COMPLETE") {
+            bgInterrupted = true
+            container.voiceListener.stop()
+            runner.abort()
+        }
+    }
+
     LaunchedEffect(started, runner) {
         if (!started) return@LaunchedEffect
+        bgInterrupted = false
         container.lifecycle.enterPhaseA()
         val outcome = runner.run()
         when (outcome) {
             is Outcome.Ok -> {
-                container.updateSession { it.copy(sensory = outcome.value) }
-                onComplete(outcome.value)
+                if (!bgInterrupted) {
+                    container.updateSession { it.copy(sensory = outcome.value) }
+                    onComplete(outcome.value)
+                }
             }
             is Outcome.Retry, is Outcome.Unavailable -> Unit
         }
@@ -221,7 +240,7 @@ fun SensoryExamScreen(
                                 cornerRadius = 14.dp,
                                 pulseOrigin = Offset(0.56f, 0.72f),
                                 pulseColor = Color(0xFF10B981),
-                                overlayBadge = "0.45× – 0.94× Sweet Spot"
+                                overlayBadge = "0.45× – 0.98× Sweet Spot"
                             )
                         }
                         InteractivePostureDiagram(site = session.site, posture = session.posture)
@@ -229,7 +248,7 @@ fun SensoryExamScreen(
                             text = if (session.posture == ExamPosture.FLOOR_REST_HOME) {
                                 "Rest the foot flat on the floor. Gently touch the bottom corner of the phone against the side/pad of the ${if (session.site == ExamSite.HALLUX_LEFT) "left" else "right"} big toe without pressing hard."
                             } else {
-                                "Rest one corner of the phone lightly on the skin (45%–94% transmission ratio). Avoid squeezing or lifting in air."
+                                "Rest one corner of the phone lightly on the skin (45%–98% transmission ratio). Avoid squeezing or lifting in air."
                             },
                             style = MaterialTheme.typography.bodyLarge,
                             color = c.textSecondary
@@ -389,6 +408,21 @@ fun SensoryExamScreen(
                                         voiceEnabled = false
                                         container.voiceListener.stop()
                                     }
+                                }
+                            )
+                        }
+                    }
+                }
+
+                if (bgInterrupted) {
+                    SparshCard(borderColor = c.amber, backgroundColor = c.amberSoft, elevationDp = 0.dp) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Exam paused because the app moved to the background.", color = c.amber, style = MaterialTheme.typography.bodyMedium)
+                            ClinicalActionButton(
+                                text = "Restart Sensory Exam",
+                                onClick = {
+                                    bgInterrupted = false
+                                    runKey++
                                 }
                             )
                         }

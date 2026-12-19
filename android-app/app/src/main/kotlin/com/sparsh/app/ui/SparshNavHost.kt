@@ -331,12 +331,12 @@ fun SparshNavHost(
                     container = container,
                     onOpenHud = { showHud = true },
                     onStartIntake = { runOnMain { navController.navigate(Routes.INTAKE) } },
-                    onStartQuickDemo = { hasCachedCal ->
+                    onStartQuickDemo = { hasCachedCal, skipToBalance ->
                         runOnMain {
-                            if (hasCachedCal) {
-                                navController.navigate(Routes.SENSORY)
-                            } else {
-                                navController.navigate(Routes.CALIBRATION)
+                            when {
+                                skipToBalance -> navController.navigate(Routes.ROMBERG)
+                                hasCachedCal -> navController.navigate(Routes.SENSORY)
+                                else -> navController.navigate(Routes.CALIBRATION)
                             }
                         }
                     },
@@ -385,7 +385,7 @@ fun SparshNavHost(
                     onBack = { showStopConfirm = true },
                     onProceedCalibration = {
                         val isSample = container.settings.activeProfileId == SampleHistorySeeder.SAMPLE_PROFILE_ID
-                        val skipSvpt = !isSample && !container.settings.replayMode && !container.isSvptSupportedLive()
+                        val skipSvpt = !isSample && !container.isReplayEffective() && !container.isSvptSupportedLive()
                         runOnMain {
                             if (skipSvpt) {
                                 navController.navigate(Routes.ROMBERG)
@@ -415,6 +415,13 @@ fun SparshNavHost(
                     onBindVolumeCapture = onBindVolumeCapture,
                     onOpenHud = { showHud = true },
                     onBack = { showStopConfirm = true },
+                    onRedirectCalibration = {
+                        runOnMain {
+                            navController.navigate(Routes.CALIBRATION) {
+                                popUpTo(Routes.SENSORY) { inclusive = true }
+                            }
+                        }
+                    },
                     onComplete = {
                         if (container.session.value.demoMode) {
                             scope.launch { finalizeAndNavigateToResults() }
@@ -545,25 +552,24 @@ fun SparshNavHost(
         QuickActionFabSheet(
             svptEnabled = svptEnabled,
             onStartFull = {
-                if (container.settings.activeProfileId == SampleHistorySeeder.SAMPLE_PROFILE_ID && !container.isSvptSupportedLive()) {
-                    container.settings.replayMode = true
-                }
-                container.resetExamOutputs(keepCalibration = true)
+                val sessionReplay = container.settings.activeProfileId == SampleHistorySeeder.SAMPLE_PROFILE_ID && !container.isSvptSupportedLive()
+                container.resetExamOutputs(keepCalibration = !sessionReplay && !container.session.value.useReplayHal)
                 container.updateSession {
                     it.copy(
                         profileId = container.settings.activeProfileId ?: it.profileId,
-                        demoMode = false
+                        demoMode = false,
+                        useReplayHal = sessionReplay,
+                        calibration = it.calibration?.takeIf { c -> !sessionReplay && !container.session.value.useReplayHal }
                     )
                 }
                 runOnMain { navController.navigate(Routes.INTAKE) }
             },
             onStartDemo = {
                 scope.launch {
-                    if (container.settings.activeProfileId == SampleHistorySeeder.SAMPLE_PROFILE_ID && !container.isSvptSupportedLive()) {
-                        container.settings.replayMode = true
-                    }
-                    val calKey = container.calibrationDeviceKey()
-                    val cached = container.reports.latestValidCalibration(deviceModel = calKey)
+                    val isSample = container.settings.activeProfileId == SampleHistorySeeder.SAMPLE_PROFILE_ID
+                    val sessionReplay = isSample && !container.isSvptSupportedLive()
+                    val willReplay = container.settings.replayMode || sessionReplay
+                    val skipToBalance = !willReplay && !container.isSvptSupportedLive()
                     container.resetExamOutputs(keepCalibration = false)
                     container.updateSession {
                         it.copy(
@@ -571,12 +577,21 @@ fun SparshNavHost(
                             site = ExamSite.FINGERTIP_DEMO,
                             posture = ExamPosture.CORNER_TOUCH_DEMO,
                             demoMode = true,
-                            calibration = cached
+                            useReplayHal = sessionReplay,
+                            calibration = null
                         )
                     }
-                    runOnMain {
-                        if (cached != null) navController.navigate(Routes.SENSORY)
-                        else navController.navigate(Routes.CALIBRATION)
+                    if (skipToBalance) {
+                        runOnMain { navController.navigate(Routes.ROMBERG) }
+                    } else {
+                        val calKey = container.calibrationDeviceKey()
+                        val cached = container.reports.latestValidCalibration(deviceModel = calKey)
+                            ?.takeIf { container.isCalibrationValidForCurrentHal(it) }
+                        container.updateSession { it.copy(calibration = cached) }
+                        runOnMain {
+                            if (cached != null) navController.navigate(Routes.SENSORY)
+                            else navController.navigate(Routes.CALIBRATION)
+                        }
                     }
                 }
             },
@@ -585,7 +600,8 @@ fun SparshNavHost(
                 container.updateSession {
                     it.copy(
                         profileId = container.settings.activeProfileId ?: it.profileId,
-                        demoMode = false
+                        demoMode = false,
+                        useReplayHal = false
                     )
                 }
                 runOnMain { navController.navigate(Routes.ROMBERG) }

@@ -325,7 +325,7 @@ fun HeroCompactRadialGauge(
 
 /**
  * Semi-circular skin coupling arc gauge rendered inside the Sensory Exam hero header.
- * Visually maps the 0.45x - 0.94x emerald sweet spot against over-damped (< 0.45x) and free-air (> 0.94x).
+ * Visually maps the 0.45x - 0.98x emerald sweet spot against over-damped (< 0.45x) and free-air (> 0.98x).
  */
 @Composable
 fun CouplingSweetSpotArcGauge(
@@ -378,21 +378,21 @@ fun CouplingSweetSpotArcGauge(
                     size = arcSz,
                     style = Stroke(width = sw, cap = StrokeCap.Round)
                 )
-                // Optimal sweet spot: 0.45 -> 0.94 (67.5 -> 141 deg)
+                // Optimal sweet spot: 0.45 -> 0.98 (67.5 -> 147 deg)
                 drawArc(
                     color = Color(0xFF4ADE80).copy(alpha = 0.92f),
                     startAngle = 247.5f,
-                    sweepAngle = 73.5f,
+                    sweepAngle = 79.5f,
                     useCenter = false,
                     topLeft = tl,
                     size = arcSz,
                     style = Stroke(width = sw, cap = StrokeCap.Round)
                 )
-                // Free-air zone: 0.94 -> 1.20 (141 -> 180 deg)
+                // Free-air zone: 0.98 -> 1.20 (147 -> 180 deg)
                 drawArc(
                     color = Color(0xFFFCD34D).copy(alpha = 0.78f),
-                    startAngle = 321f,
-                    sweepAngle = 39f,
+                    startAngle = 327f,
+                    sweepAngle = 33f,
                     useCenter = false,
                     topLeft = tl,
                     size = arcSz,
@@ -433,7 +433,7 @@ fun CouplingSweetSpotArcGauge(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text("0x pressed", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = Color(0xCCFFFFFF))
-            Text("0.45–0.94 ideal", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold), color = Color(0xFFD1FAE5))
+            Text("0.45–0.98 ideal", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold), color = Color(0xFFD1FAE5))
             Text("1.2x air", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = Color(0xCCFFFFFF))
         }
     }
