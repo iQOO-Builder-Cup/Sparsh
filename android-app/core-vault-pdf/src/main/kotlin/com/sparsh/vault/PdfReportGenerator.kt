@@ -339,25 +339,27 @@ class PdfReportGenerator(
         )
 
         val s = report.sensory
+        val sensNotRun = s.activeTrialsCount == 0 && s.reliabilityGrade == ReliabilityGrade.INCOMPLETE
+        val overV = maxOf(s.deviceMaxVeqv, s.provisionalVeqv)
         val sensColor = when {
-            s.reliabilityGrade == ReliabilityGrade.INCOMPLETE -> COL_FAINT
+            sensNotRun -> COL_FAINT
             s.aboveDeviceRange || s.provisionalVeqv >= 25f -> COL_CORAL
             s.provisionalVeqv >= 15f -> COL_AMBER
             else -> COL_EMERALD
         }
         val sensFrac = when {
-            s.reliabilityGrade == ReliabilityGrade.INCOMPLETE -> 0f
+            sensNotRun -> 0f
             s.aboveDeviceRange -> 0.14f
             else -> (1f - (s.provisionalVeqv / 40f).coerceIn(0f, 0.90f))
         }
         val sensVal = when {
-            s.reliabilityGrade == ReliabilityGrade.INCOMPLETE -> "N/A"
-            s.aboveDeviceRange -> "≥${fmt(s.deviceMaxVeqv, 0)}V*"
+            sensNotRun -> "N/A"
+            s.aboveDeviceRange -> ">${fmt(overV, 0)}V*"
             else -> "${fmt(s.provisionalVeqv, 1)}V*"
         }
         val sensSub = when {
-            s.reliabilityGrade == ReliabilityGrade.INCOMPLETE -> "Not assessed"
-            s.aboveDeviceRange -> "Above ceiling"
+            sensNotRun -> "Not assessed"
+            s.aboveDeviceRange -> "Missed max pulse"
             else -> "${fmt(s.isoDb, 0)} dB · ${fmt(s.thresholdGrms, 2)}g"
         }
 

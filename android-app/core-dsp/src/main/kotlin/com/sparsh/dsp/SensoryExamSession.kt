@@ -212,7 +212,7 @@ class SensoryExamSession(
         val grade = when {
             aborted || activeRealTrials < cfg.minTrials || rejectedTrials > guard.cfg.maxRejectedTrials ->
                 ReliabilityGrade.INCOMPLETE
-            aboveDeviceRange && deviceMaxV < 15f ->
+            aboveDeviceRange && deviceMaxV < 15f && vEqv < 15f ->
                 ReliabilityGrade.INCOMPLETE
             shamTotal > 0 && catchHonesty < 70 ->
                 ReliabilityGrade.UNRELIABLE_RETEST_ADVISED

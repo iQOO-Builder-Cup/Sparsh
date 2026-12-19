@@ -76,8 +76,10 @@ import com.sparsh.app.ui.components.WhiskerConfidenceChart
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.ClinicalFusion
 import com.sparsh.dsp.DnsSymptomChecker
+import com.sparsh.dsp.model.ExamSite
 import com.sparsh.dsp.model.Outcome
 import com.sparsh.dsp.model.PatientProfile
+import com.sparsh.dsp.model.ReliabilityGrade
 import com.sparsh.dsp.model.ScreeningReport
 import com.sparsh.dsp.model.TrendPoint
 import kotlinx.coroutines.launch
@@ -202,12 +204,15 @@ fun ResultsScreen(
         return
     }
 
-    val dialValue = if (rep.sensory.aboveDeviceRange) {
-        "≥${String.format(Locale.US, "%.0f", rep.sensory.deviceMaxVeqv)}V"
-    } else {
-        String.format(Locale.US, "%.1f", rep.sensory.provisionalVeqv)
+    val sensNotRun = rep.sensory.activeTrialsCount == 0 && rep.sensory.reliabilityGrade == ReliabilityGrade.INCOMPLETE
+    val displayOverV = maxOf(rep.sensory.deviceMaxVeqv, rep.sensory.provisionalVeqv)
+    val dialValue = when {
+        sensNotRun -> "Skipped"
+        rep.sensory.aboveDeviceRange -> ">${String.format(Locale.US, "%.0f", displayOverV)}V*"
+        else -> String.format(Locale.US, "%.1fV*", rep.sensory.provisionalVeqv)
     }
     val dialAccent = when {
+        sensNotRun -> Color(0xFF94A3B8)
         rep.sensory.aboveDeviceRange || rep.sensory.provisionalVeqv >= 25f -> Color(0xFFFF8BA7)
         rep.sensory.provisionalVeqv >= 15f -> Color(0xFFFCD34D)
         else -> Color(0xFF6EE7B7)
@@ -292,16 +297,16 @@ fun ResultsScreen(
                         )
                     }
                     Text(
-                        text = if (rep.sensory.aboveDeviceRange) {
-                            String.format(
+                        text = when {
+                            sensNotRun -> "Sensory exam not run this visit"
+                            rep.sensory.aboveDeviceRange -> String.format(
                                 Locale.US,
-                                "≥ %.1f V-eqv*  (95%% CI %.1f–%.1f)",
-                                rep.sensory.deviceMaxVeqv,
+                                "> %.1f V-eqv* · Missed max pulse (95%% CI %.1f–%.1f)",
+                                displayOverV,
                                 rep.sensory.ci95LowVeqv,
                                 rep.sensory.ci95HighVeqv
                             )
-                        } else {
-                            String.format(
+                            else -> String.format(
                                 Locale.US,
                                 "%.4fg RMS · %.2f μm · %.1f dB",
                                 rep.sensory.thresholdGrms,
@@ -313,13 +318,17 @@ fun ResultsScreen(
                         color = Color.White
                     )
                     Text(
-                        text = String.format(
-                            Locale.US,
-                            "95%% credible interval [%.1f, %.1f] V-eqv* · SHA-256 %s",
-                            rep.sensory.ci95LowVeqv,
-                            rep.sensory.ci95HighVeqv,
-                            rep.sha256Checksum.take(10)
-                        ),
+                        text = if (sensNotRun) {
+                            "Complete the Hallux vibrotactile exam to record threshold · SHA-256 ${rep.sha256Checksum.take(10)}"
+                        } else {
+                            String.format(
+                                Locale.US,
+                                "95%% credible interval [%.1f, %.1f] V-eqv* · SHA-256 %s",
+                                rep.sensory.ci95LowVeqv,
+                                rep.sensory.ci95HighVeqv,
+                                rep.sha256Checksum.take(10)
+                            )
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFFC2CEE0)
                     )
@@ -333,6 +342,45 @@ fun ResultsScreen(
                     textColor = c.accent,
                     onClick = onAddBalance
                 )
+            }
+
+            val hasElevatedRomberg = rep.romberg?.let {
+                it.balanceStabilityPct < 60 || (it.rombergRatio ?: 0f) >= 1.8f
+            } == true
+            val isElevatedFingertipDemo = rep.sensory.site == ExamSite.FINGERTIP_DEMO &&
+                !sensNotRun &&
+                (rep.sensory.aboveDeviceRange || rep.sensory.provisionalVeqv >= 15f)
+
+            if (hasElevatedRomberg && ClinicalFusion.FLAG_BALANCE_WITHOUT_SENSORY_LOSS !in rep.discordanceFlags) {
+                val rb = rep.romberg!!
+                SparshCard(borderColor = c.coral.copy(alpha = 0.45f), backgroundColor = c.coralSoft, elevationDp = 0.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        SectionKicker("Elevated Postural Sway Detected", color = c.coral)
+                        Text(
+                            text = String.format(
+                                Locale.US,
+                                "Balance stability %d%%%s — elevated Romberg sway; review fall safety and run a full Hallux foot exam.",
+                                rb.balanceStabilityPct,
+                                rb.rombergRatio?.let { String.format(Locale.US, " · EO/EC Ratio %.2f×", it) } ?: ""
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = c.textPrimary
+                        )
+                    }
+                }
+            }
+
+            if (isElevatedFingertipDemo) {
+                SparshCard(borderColor = c.amber.copy(alpha = 0.4f), backgroundColor = c.amberSoft, elevationDp = 0.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        SectionKicker("Fingertip Stage Demo Notice", color = c.amber)
+                        Text(
+                            text = "Elevated fingertip threshold detected ($dialValue). Foot IWGDF risk tier is only updated by a Big Toe (Hallux) screening.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = c.textPrimary
+                        )
+                    }
+                }
             }
 
             if (rep.discordanceFlags.isNotEmpty() || DnsSymptomChecker.hasAnyActiveSymptom(rep.dnsSymptoms)) {
@@ -352,12 +400,20 @@ fun ResultsScreen(
                 items = listOf(
                     VitalSparklineItem(
                         title = "Vibrotactile Index (V-eqv*)",
-                        subtitle = String.format(Locale.US, "95%% CI [%.1f, %.1f]", rep.sensory.ci95LowVeqv, rep.sensory.ci95HighVeqv),
+                        subtitle = if (sensNotRun) {
+                            "Sensory exam not run"
+                        } else {
+                            String.format(Locale.US, "95%% CI [%.1f, %.1f]", rep.sensory.ci95LowVeqv, rep.sensory.ci95HighVeqv)
+                        },
                         valueText = dialValue,
                         icon = Icons.Default.Sensors,
                         tint = c.accent,
                         softBg = c.accentSoft,
-                        series = if (trend.size >= 2) trend.map { it.provisionalVeqv } else listOf(rep.sensory.ci95LowVeqv, rep.sensory.provisionalVeqv, rep.sensory.ci95HighVeqv),
+                        series = when {
+                            sensNotRun -> emptyList()
+                            trend.size >= 2 -> trend.map { it.provisionalVeqv }
+                            else -> listOf(rep.sensory.ci95LowVeqv, rep.sensory.provisionalVeqv, rep.sensory.ci95HighVeqv)
+                        },
                         onClick = { explainerTopic = MetricExplainerTopic.SENSITIVITY }
                     ),
                     VitalSparklineItem(

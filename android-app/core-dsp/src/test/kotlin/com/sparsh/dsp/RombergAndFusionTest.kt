@@ -365,6 +365,56 @@ class RombergAndFusionTest {
         )
         assertFalse(incompleteSensCore.lopsProxy)
         assertFalse(ClinicalFusion.FLAG_BALANCE_WITHOUT_SENSORY_LOSS in incompleteSensCore.discordanceFlags)
+
+        // Low-ceiling phone (e.g. OnePlus CPH2569 0.10g, deviceMaxV ~8.9V):
+        // Healthy (all YES) -> TIER_0_VERY_LOW; Numb (all NO) -> RELIABLE + lopsProxy -> TIER_1_LOW / TIER_3_HIGH
+        val cphCal = (Calibrator().buildProfileFromRaw(
+            floatArrayOf(0f, 0.0996f, 0.1054f, 0.0941f, 0.0978f, 0.0945f, 0.1000f, 0.0960f),
+            0.0008f, 500f, 0.01f, 173.85f, "CPH2569", 35,
+            com.sparsh.dsp.model.LraDriverMode.LEGACY_AMP_CONTROL, 180f, 1000L, allowFlatActuator = true
+        ) as Outcome.Ok).value
+
+        fun runFlatHallux(feltOnReal: Boolean): SensoryExamResult {
+            val s = SensoryExamSession(cphCal, ExamSite.HALLUX_RIGHT, 77L, rejectOnFreeAir = false)
+            while (!s.isFinished()) {
+                val p = s.nextPresentation()
+                val gMeas = if (p.isSham) 0f else 0.085f
+                s.onGuardResult(
+                    com.sparsh.dsp.model.ContactState.OPTIMAL_LIGHT_TOUCH,
+                    GuardFeatures().apply { this.gMeas = gMeas; gRef = 0.098f; ratio = 0.87f }
+                )
+                s.onResponse(feltYes = if (p.isSham) false else feltOnReal, source = "TOUCH", reactionTimeMs = 400L)
+            }
+            return s.result()
+        }
+
+        val healthyRes = runFlatHallux(feltOnReal = true)
+        assertEquals(ReliabilityGrade.RELIABLE, healthyRes.reliabilityGrade)
+        assertTrue(healthyRes.provisionalVeqv < 15f)
+        val healthyCore = ClinicalFusion.evaluate(
+            FusionInputs(RefProfiles.rameshProfile(knownDiabetic = true), healthyRes, null, emptyList(), 1797483600000L)
+        )
+        assertFalse(healthyCore.lopsProxy)
+        assertEquals(IwgdfScreeningTier.TIER_0_VERY_LOW, healthyCore.iwgdfTier)
+
+        val numbRes = runFlatHallux(feltOnReal = false)
+        assertEquals(ReliabilityGrade.RELIABLE, numbRes.reliabilityGrade)
+        assertTrue(numbRes.aboveDeviceRange)
+        assertTrue(numbRes.provisionalVeqv >= 20f)
+        val numbCore = ClinicalFusion.evaluate(
+            FusionInputs(RefProfiles.rameshProfile(knownDiabetic = true), numbRes, null, emptyList(), 1797483600000L)
+        )
+        assertTrue(numbCore.lopsProxy)
+        assertEquals(IwgdfScreeningTier.TIER_1_LOW, numbCore.iwgdfTier)
+        assertTrue(ClinicalFusion.FLAG_OVER_CEILING_ELEVATED_RISK in numbCore.discordanceFlags)
+
+        val highRiskCore = ClinicalFusion.evaluate(
+            FusionInputs(
+                RefProfiles.rameshProfile(knownDiabetic = true).copy(hasPriorUlcerOrAmputation = true),
+                numbRes, null, emptyList(), 1797483600000L
+            )
+        )
+        assertEquals(IwgdfScreeningTier.TIER_3_HIGH, highRiskCore.iwgdfTier)
     }
 
     @Test

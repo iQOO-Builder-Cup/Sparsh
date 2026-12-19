@@ -63,6 +63,7 @@ import com.sparsh.app.R
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.model.ExamSite
 import com.sparsh.dsp.model.IwgdfScreeningTier
+import com.sparsh.dsp.model.ReliabilityGrade
 import com.sparsh.dsp.model.RombergResult
 import com.sparsh.dsp.model.SensoryExamResult
 import java.util.Locale
@@ -454,26 +455,29 @@ fun ThreeRingHero(
 ) {
     val c = LocalSparshColors.current
 
+    val sensNotRun = sensory.activeTrialsCount == 0 && sensory.reliabilityGrade == ReliabilityGrade.INCOMPLETE
+    val displayOverV = maxOf(sensory.deviceMaxVeqv, sensory.provisionalVeqv)
     val sensColor = when {
+        sensNotRun -> c.textTertiary
         sensory.site == ExamSite.FINGERTIP_DEMO -> c.accent
         sensory.aboveDeviceRange || sensory.provisionalVeqv >= 25f -> c.coral
         sensory.provisionalVeqv >= 15f -> c.amber
         else -> c.emerald
     }
-    val sensFrac = if (sensory.aboveDeviceRange) {
-        0.15f
-    } else {
-        (1f - (sensory.provisionalVeqv / 40f).coerceIn(0f, 0.9f))
+    val sensFrac = when {
+        sensNotRun -> 0f
+        sensory.aboveDeviceRange -> 0.15f
+        else -> (1f - (sensory.provisionalVeqv / 40f).coerceIn(0f, 0.9f))
     }
-    val sensVal = if (sensory.aboveDeviceRange) {
-        "≥${String.format(Locale.US, "%.0f", sensory.deviceMaxVeqv)}V*"
-    } else {
-        "${String.format(Locale.US, "%.1f", sensory.provisionalVeqv)}V*"
+    val sensVal = when {
+        sensNotRun -> stringResource(R.string.state_skipped_short)
+        sensory.aboveDeviceRange -> ">${String.format(Locale.US, "%.0f", displayOverV)}V*"
+        else -> "${String.format(Locale.US, "%.1f", sensory.provisionalVeqv)}V*"
     }
-    val sensSub = if (sensory.aboveDeviceRange) {
-        "Above ceiling"
-    } else {
-        String.format(Locale.US, "%.0f dB · %.2fg", sensory.isoDb, sensory.thresholdGrms)
+    val sensSub = when {
+        sensNotRun -> "Not assessed"
+        sensory.aboveDeviceRange -> "Missed max pulse"
+        else -> String.format(Locale.US, "%.0f dB · %.2fg", sensory.isoDb, sensory.thresholdGrms)
     }
 
     val balColor = when {

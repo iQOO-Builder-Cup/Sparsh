@@ -103,6 +103,7 @@ import com.sparsh.dsp.model.ExamPosture
 import com.sparsh.dsp.model.ExamSite
 import com.sparsh.dsp.model.IwgdfScreeningTier
 import com.sparsh.dsp.model.PatientProfile
+import com.sparsh.dsp.model.ReliabilityGrade
 import com.sparsh.dsp.model.ScreeningReport
 import com.sparsh.vault.SampleHistorySeeder
 import kotlinx.coroutines.flow.flowOf
@@ -279,15 +280,21 @@ fun HomeScreen(
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = (-1.8).sp
                             )
+                            val repSensNotRun = rep != null && rep.sensory.activeTrialsCount == 0 && rep.sensory.reliabilityGrade == ReliabilityGrade.INCOMPLETE
                             when {
                                 rep == null -> Text(
                                     text = "90s",
                                     style = heroStyle,
                                     color = Color.White
                                 )
+                                repSensNotRun -> Text(
+                                    text = rep.romberg?.let { "${it.balanceStabilityPct}%" } ?: "—",
+                                    style = heroStyle,
+                                    color = Color.White
+                                )
                                 rep.sensory.aboveDeviceRange -> AnimatedMetricCounter(
-                                    targetValue = rep.sensory.deviceMaxVeqv,
-                                    format = { v -> "≥${String.format(Locale.US, "%.0f", v)}" },
+                                    targetValue = maxOf(rep.sensory.deviceMaxVeqv, rep.sensory.provisionalVeqv),
+                                    format = { v -> ">${String.format(Locale.US, "%.0f", v)}" },
                                     style = heroStyle,
                                     color = Color.White
                                 )
@@ -300,7 +307,11 @@ fun HomeScreen(
                             }
                             Spacer(modifier = Modifier.width(7.dp))
                             Text(
-                                text = if (rep == null) "foot check" else "V-eqv*",
+                                text = when {
+                                    rep == null -> "foot check"
+                                    repSensNotRun -> if (rep.romberg != null) "balance" else "not run"
+                                    else -> "V-eqv*"
+                                },
                                 style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp),
                                 color = Color(0xFFD2DDF0),
                                 modifier = Modifier.padding(bottom = 8.dp)
@@ -311,7 +322,8 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (rep != null) {
+                            val repSensNotRunChip = rep != null && rep.sensory.activeTrialsCount == 0 && rep.sensory.reliabilityGrade == ReliabilityGrade.INCOMPLETE
+                            if (rep != null && !repSensNotRunChip) {
                                 HeroMiniChip(String.format(Locale.US, "%.0f dB · %.2fg", rep.sensory.isoDb, rep.sensory.thresholdGrms))
                             } else {
                                 HeroMiniChip("90s Exam")
@@ -324,9 +336,10 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(6.dp))
 
                     // Calibrated horizontal spectrum bar (Oura / Withings precision gauge)
+                    val repHasSens = rep != null && !(rep.sensory.activeTrialsCount == 0 && rep.sensory.reliabilityGrade == ReliabilityGrade.INCOMPLETE)
                     PrecisionSpectrumMeter(
-                        valueVeqv = rep?.sensory?.provisionalVeqv ?: 10f,
-                        showMarker = rep != null
+                        valueVeqv = if (repHasSens) maxOf(rep!!.sensory.provisionalVeqv, if (rep.sensory.aboveDeviceRange) rep.sensory.deviceMaxVeqv else 0f) else 10f,
+                        showMarker = repHasSens
                     )
 
                     // Crisp pure-white primary action directly inside the hero slab (>= 56dp)
@@ -592,14 +605,14 @@ fun HomeScreen(
                                 color = c.textSecondary
                             )
                         } else {
+                            val repSensSkip = rep.sensory.activeTrialsCount == 0 && rep.sensory.reliabilityGrade == ReliabilityGrade.INCOMPLETE
+                            val sensLabel = when {
+                                repSensSkip -> "Sensory skipped"
+                                rep.sensory.aboveDeviceRange -> String.format(Locale.US, "Threshold >%.0f V-eqv*", maxOf(rep.sensory.deviceMaxVeqv, rep.sensory.provisionalVeqv))
+                                else -> String.format(Locale.US, "Threshold %.1f V-eqv*", rep.sensory.provisionalVeqv)
+                            }
                             Text(
-                                text = String.format(
-                                    Locale.US,
-                                    "Threshold %.1f V-eqv* · Honesty %d%% · IDRS %d/100",
-                                    rep.sensory.provisionalVeqv,
-                                    rep.sensory.catchHonestyPct,
-                                    rep.idrsScore
-                                ),
+                                text = "$sensLabel · Honesty ${rep.sensory.catchHonestyPct}% · IDRS ${rep.idrsScore}/100",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = c.textSecondary
                             )
@@ -645,16 +658,25 @@ fun HomeScreen(
                             )
                         }
                     }
+                    val latestSensNotRun = repLatest.sensory.activeTrialsCount == 0 && repLatest.sensory.reliabilityGrade == ReliabilityGrade.INCOMPLETE
                     VitalsSparklineCard(
                         items = listOf(
                             VitalSparklineItem(
                                 title = "Foot Sensitivity",
-                                subtitle = String.format(Locale.US, "%.1f dB · %.3fg RMS", repLatest.sensory.isoDb, repLatest.sensory.thresholdGrms),
-                                valueText = String.format(Locale.US, "%.1f V*", repLatest.sensory.provisionalVeqv),
+                                subtitle = if (latestSensNotRun) {
+                                    "Sensory exam not run"
+                                } else {
+                                    String.format(Locale.US, "%.1f dB · %.3fg RMS", repLatest.sensory.isoDb, repLatest.sensory.thresholdGrms)
+                                },
+                                valueText = when {
+                                    latestSensNotRun -> "Skipped"
+                                    repLatest.sensory.aboveDeviceRange -> String.format(Locale.US, ">%.0f V*", maxOf(repLatest.sensory.deviceMaxVeqv, repLatest.sensory.provisionalVeqv))
+                                    else -> String.format(Locale.US, "%.1f V*", repLatest.sensory.provisionalVeqv)
+                                },
                                 icon = Icons.Outlined.Sensors,
                                 tint = c.accent,
                                 softBg = c.accentSoft,
-                                series = chronoRecent.map { it.sensory.provisionalVeqv },
+                                series = chronoRecent.filter { it.sensory.activeTrialsCount > 0 }.map { it.sensory.provisionalVeqv },
                                 onClick = { explainerTopic = MetricExplainerTopic.SENSITIVITY }
                             ),
                             VitalSparklineItem(

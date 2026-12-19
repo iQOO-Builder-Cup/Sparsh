@@ -57,7 +57,7 @@ object ClinicalFusion {
 
         val lopsProxy = isReliableHallux && (
             sensory.provisionalVeqv >= 25.0f ||
-                (sensory.aboveDeviceRange && sensory.deviceMaxVeqv >= 15.0f)
+                (sensory.aboveDeviceRange && (sensory.deviceMaxVeqv >= 15.0f || sensory.provisionalVeqv >= 20.0f))
             )
         val borderlineSensory = isReliableHallux &&
             !lopsProxy &&
