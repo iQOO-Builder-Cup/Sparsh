@@ -300,16 +300,23 @@ def build():
         (CORAL, "~85%", "Amputations preventable early"),
     ])
     add_rect(s, 0.48, 2.66, 12.37, 3.60, fill=PANEL, border=BORDER, rounded=True)
-    # India Diabetes Prevalence & Clinic vs Pocket panel
-    add_rect(s, 0.68, 2.84, 7.20, 3.24, fill=WHITE, border=BORDER, rounded=True)
+    # India Diabetes Prevalence & Clinic vs Pocket panel + description strip
+    add_rect(s, 0.68, 2.84, 7.20, 3.24, fill=RGBColor(0xFC, 0xFC, 0xFC), border=BORDER, rounded=True)
     with Image.open(ASSETS / "india_map_panel.png") as im:
         iw, ih = im.size
-    box_w, box_h = 7.00, 3.04
+    box_w, box_h = 7.00, 2.52
     scale = min(box_w / iw, box_h / ih)
     pw, ph = iw * scale, ih * scale
     s.shapes.add_picture(str(ASSETS / "india_map_panel.png"),
-                         Inches(0.78 + (box_w - pw) / 2), Inches(2.94 + (box_h - ph) / 2),
+                         Inches(0.78 + (box_w - pw) / 2), Inches(2.90 + (box_h - ph) / 2),
                          width=Inches(pw), height=Inches(ph))
+    div = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.74), Inches(5.48), Inches(7.08), Inches(0.012))
+    div.fill.solid(); div.fill.fore_color.rgb = BORDER; div.line.fill.background()
+    add_rect(s, 0.74, 5.50, 7.08, 0.52, fill=PANEL, border=None, rounded=True)
+    add_pill(s, 0.86, 5.63, 1.18, "THE ACCESS GAP", fg=TEAL, bg=TEAL_SOFT, border=RGBColor(0xB2, 0xE1, 0xDA), size=6.6)
+    add_text(s, 2.14, 5.54, 5.58, 0.44,
+             "Regional burden vs. hardware cost: Hospital biothesiometers (₹15,000–₹80,000) sit mostly in urban clinics, leaving >50% of diabetics unscreened. Sparsh AI brings a 90-second check to everyday phones at ₹0 extra hardware (map dots illustrative).",
+             size=7.4, color=INK2, line_spacing=1.18, valign=MSO_ANCHOR.MIDDLE)
 
     add_rect(s, 8.06, 2.84, 4.58, 1.72, fill=WHITE, border=BORDER, rounded=True)
     add_text(s, 8.24, 2.96, 4.2, 0.20, "INDIA MARKET FUNNEL  (TAM → SOM)", size=7.8, bold=True, color=TEAL)
