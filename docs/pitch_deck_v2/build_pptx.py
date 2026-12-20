@@ -288,45 +288,56 @@ def build():
         (EMERALD, "0 bytes", "Sent to any cloud server"),
     ])
 
-    # 2. INDIA CRISIS
+    # 2. INDIA CRISIS (text-only editorial paragraphs)
     s = prs.slides.add_slide(blank)
     add_chrome(s, 2, "The Crisis & Access Gap in India",
                "Sparsh AI · Early neuropathy, balance & plantar risk screening prototype.")
-    add_eyebrow_title(s, "India’s Silent Epidemic", "101M Diabetics. ", "~100,000 Preventable Amputations a Year.", size=27, asize=30)
-    add_kpis(s, 1.64, [
-        (TEAL, "101M", "Adults living with diabetes"),
-        (AMBER, "136M", "Adults with prediabetes"),
-        (COBALT, ">50%", "Never screened for nerve loss"),
-        (CORAL, "~85%", "Amputations preventable early"),
-    ])
-    add_rect(s, 0.48, 2.66, 12.37, 3.60, fill=PANEL, border=BORDER, rounded=True)
-    add_rect(s, 0.68, 2.86, 6.26, 3.20, fill=WHITE, border=BORDER, rounded=True)
-    add_text(s, 0.90, 3.00, 5.0, 0.22, "THREE-TIER INDIA REACH  (TAM → SAM → SOM)", size=8.4, bold=True, color=TEAL)
-    add_card(s, 0.90, 3.30, 5.82, 0.68, kicker="TAM · 237M+ Adults",
-             body="101M diabetes + 136M prediabetes",
-             fill=COBALT_SOFT, border=COBALT, kicker_color=COBALT, body_size=9.5)
-    add_card(s, 1.15, 4.08, 5.32, 0.68, kicker="SAM · 101M + ~150K Clinics",
-             body="OPDs · Primary health centers · ASHA workers",
-             fill=TEAL_SOFT, border=TEAL, kicker_color=TEAL, body_size=9.5)
-    add_card(s, 1.40, 4.86, 4.82, 0.68, kicker="SOM · Pilot Wedge",
-             body="Tier-1/2 clinics · Families · NGO camps",
-             fill=DARK, border=DARK_BORDER, kicker_color=MINT, body_color=DARK_MUTED, body_size=9.5)
-    add_text(s, 0.90, 5.66, 5.82, 0.26,
-             "Built-in MDRF IDRS flags high-risk adults for HbA1c testing.",
-             size=8.6, color=INK2, valign=MSO_ANCHOR.MIDDLE)
+    add_eyebrow_title(s, "India’s Silent Epidemic", "101M Diabetics. ", "~100,000 Preventable Amputations a Year.", size=29, asize=32)
 
-    add_card(s, 7.12, 2.86, 5.52, 1.00, kicker="Specialty Clinic Machine", title="₹15,000 – ₹80,000",
-             body="Bulky clinic hardware.", kicker_color=CORAL, title_size=18,
-             pill=("Hospital Only", CORAL, CORAL_SOFT, RGBColor(0xF9, 0xC6, 0xD2)))
-    add_card(s, 7.12, 3.98, 5.52, 1.00, kicker="Sparsh AI on Your Phone", title="₹0 Extra Cost",
-             body="Nerve + balance + sole scan.", fill=DARK, border=DARK_BORDER,
-             kicker_color=MINT, title_color=WHITE, body_color=DARK_MUTED, title_size=18,
-             pill=("Anywhere", EMERALD, EMERALD_SOFT, None))
-    add_card(s, 7.12, 5.10, 2.68, 0.96, kicker="Lifetime Risk", title="15–25% Ulcer Rate",
-             body="~80% of amputations.", title_size=12, body_size=9.1)
-    add_card(s, 9.96, 5.10, 2.68, 0.96, kicker="Early Catch", title="~85% Preventable",
-             body="Routine checks work.", title_size=12, body_size=9.1)
-    add_banner(s, 6.40, "Sources: ICMR-INDIAB Study (The Lancet Diabetes & Endocrinology, 2023) · IWGDF · MDRF (IDRS).")
+    paragraphs = [
+        ("India is home to ", "101 million adults living with diabetes", INK,
+         " and another ", "136 million with prediabetes", INK,
+         ", according to the ICMR-INDIAB study. More than half are never screened for early nerve damage, leaving ",
+         "15–25%", INK,
+         " at lifetime risk of a diabetic foot ulcer — the root cause behind roughly ",
+         "80%", INK, " of non-traumatic lower-limb amputations."),
+        ("Standard clinical biothesiometers cost ", "₹15,000–₹80,000", INK,
+         " and remain concentrated inside urban hospital OPDs. Most families never encounter one until quiet numbness turns into an unnoticed injury, infection, or emergency — even though roughly ",
+         "85% of India’s ~100,000 annual amputations are preventable", TEAL,
+         " with routine early screening."),
+        ("Sparsh AI turns the smartphone already in a family’s pocket into a 90-second, offline first-line check at ",
+         "₹0 extra hardware cost", TEAL,
+         ". It pairs a built-in ", "MDRF IDRS", INK,
+         " diabetes risk check with adaptive vibration testing, a standing Romberg balance test, and a flash-pair sole scan — flagging high-risk adults early for confirmatory HbA1c blood testing and clinical review."),
+        ("That opens an addressable need spanning ", "237M+ Indian adults", INK,
+         ", roughly ", "150,000 primary health centers", INK,
+         ", OPDs, and ASHA workers — starting with Tier-1 and Tier-2 diabetes clinics, families, and community foot camps."),
+    ]
+    tb = s.shapes.add_textbox(Inches(0.48), Inches(1.92), Inches(10.4), Inches(4.25))
+    tf = tb.text_frame
+    tf.word_wrap = True
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+    for idx, segs in enumerate(paragraphs):
+        p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
+        p.line_spacing = 1.48
+        p.space_after = Pt(18) if idx < len(paragraphs) - 1 else Pt(0)
+        j = 0
+        while j < len(segs):
+            txt = segs[j]
+            if j + 1 < len(segs) and isinstance(segs[j + 1], RGBColor):
+                r = p.add_run(); r.text = txt
+                r.font.name = FONT; r.font.size = Pt(13.6); r.font.bold = True; r.font.color.rgb = segs[j + 1]
+                j += 2
+            else:
+                r = p.add_run(); r.text = txt
+                r.font.name = FONT; r.font.size = Pt(13.6); r.font.bold = False; r.font.color.rgb = RGBColor(0x1E, 0x29, 0x3B)
+                j += 1
+
+    rule = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.48), Inches(6.36), Inches(12.37), Inches(0.012))
+    rule.fill.solid(); rule.fill.fore_color.rgb = BORDER; rule.line.fill.background()
+    add_text(s, 0.48, 6.46, 12.37, 0.34,
+             "Sources: ICMR-INDIAB Study (The Lancet Diabetes & Endocrinology, 2023) · International Working Group on the Diabetic Foot (IWGDF) · Madras Diabetes Research Foundation (IDRS).",
+             size=8.6, color=INK3, valign=MSO_ANCHOR.MIDDLE)
 
     # 3. REAL PRODUCT UI
     s = prs.slides.add_slide(blank)
