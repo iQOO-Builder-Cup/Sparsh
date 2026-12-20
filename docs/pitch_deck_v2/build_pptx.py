@@ -300,41 +300,33 @@ def build():
         (CORAL, "~85%", "Amputations preventable early"),
     ])
     add_rect(s, 0.48, 2.66, 12.37, 3.60, fill=PANEL, border=BORDER, rounded=True)
-    # India Diabetes Prevalence & Clinic vs Pocket panel + description strip
-    add_rect(s, 0.68, 2.84, 7.20, 3.24, fill=RGBColor(0xFC, 0xFC, 0xFC), border=BORDER, rounded=True)
-    with Image.open(ASSETS / "india_map_panel.png") as im:
-        iw, ih = im.size
-    box_w, box_h = 7.00, 2.52
-    scale = min(box_w / iw, box_h / ih)
-    pw, ph = iw * scale, ih * scale
-    s.shapes.add_picture(str(ASSETS / "india_map_panel.png"),
-                         Inches(0.78 + (box_w - pw) / 2), Inches(2.90 + (box_h - ph) / 2),
-                         width=Inches(pw), height=Inches(ph))
-    div = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.74), Inches(5.48), Inches(7.08), Inches(0.012))
-    div.fill.solid(); div.fill.fore_color.rgb = BORDER; div.line.fill.background()
-    add_rect(s, 0.74, 5.50, 7.08, 0.52, fill=PANEL, border=None, rounded=True)
-    add_pill(s, 0.86, 5.63, 1.18, "THE ACCESS GAP", fg=TEAL, bg=TEAL_SOFT, border=RGBColor(0xB2, 0xE1, 0xDA), size=6.6)
-    add_text(s, 2.14, 5.54, 5.58, 0.44,
-             "Regional burden vs. hardware cost: Hospital biothesiometers (₹15,000–₹80,000) sit mostly in urban clinics, leaving >50% of diabetics unscreened. Sparsh AI brings a 90-second check to everyday phones at ₹0 extra hardware (map dots illustrative).",
-             size=7.4, color=INK2, line_spacing=1.18, valign=MSO_ANCHOR.MIDDLE)
+    add_rect(s, 0.68, 2.86, 6.26, 3.20, fill=WHITE, border=BORDER, rounded=True)
+    add_text(s, 0.90, 3.00, 5.0, 0.22, "THREE-TIER INDIA REACH  (TAM → SAM → SOM)", size=8.4, bold=True, color=TEAL)
+    add_card(s, 0.90, 3.30, 5.82, 0.68, kicker="TAM · 237M+ Adults",
+             body="101M diabetes + 136M prediabetes",
+             fill=COBALT_SOFT, border=COBALT, kicker_color=COBALT, body_size=9.5)
+    add_card(s, 1.15, 4.08, 5.32, 0.68, kicker="SAM · 101M + ~150K Clinics",
+             body="OPDs · Primary health centers · ASHA workers",
+             fill=TEAL_SOFT, border=TEAL, kicker_color=TEAL, body_size=9.5)
+    add_card(s, 1.40, 4.86, 4.82, 0.68, kicker="SOM · Pilot Wedge",
+             body="Tier-1/2 clinics · Families · NGO camps",
+             fill=DARK, border=DARK_BORDER, kicker_color=MINT, body_color=DARK_MUTED, body_size=9.5)
+    add_text(s, 0.90, 5.66, 5.82, 0.26,
+             "Built-in MDRF IDRS flags high-risk adults for HbA1c testing.",
+             size=8.6, color=INK2, valign=MSO_ANCHOR.MIDDLE)
 
-    add_rect(s, 8.06, 2.84, 4.58, 1.72, fill=WHITE, border=BORDER, rounded=True)
-    add_text(s, 8.24, 2.96, 4.2, 0.20, "INDIA MARKET FUNNEL  (TAM → SOM)", size=7.8, bold=True, color=TEAL)
-    add_card(s, 8.24, 3.20, 4.22, 0.40, kicker="TAM · 237M+  (101M Diabetes + 136M Pre)",
-             fill=COBALT_SOFT, border=COBALT, kicker_color=COBALT)
-    add_card(s, 8.24, 3.65, 4.22, 0.40, kicker="SAM · 101M + ~150K Clinics & ASHA",
-             fill=TEAL_SOFT, border=TEAL, kicker_color=TEAL)
-    add_card(s, 8.24, 4.10, 4.22, 0.36, kicker="SOM · Tier-1/2 OPDs, Families & Camps",
-             fill=DARK, border=DARK_BORDER, kicker_color=MINT)
-
-    add_card(s, 8.06, 4.66, 2.22, 0.68, kicker="Ulcer Risk", title="15–25%",
-             title_size=12.5, body_size=8.2)
-    add_card(s, 10.42, 4.66, 2.22, 0.68, kicker="Early Catch", title="85% Saved",
-             title_size=12.5, body_size=8.2)
-    add_card(s, 8.06, 5.42, 4.58, 0.66, kicker="Built-In Diabetes Screener",
-             body="MDRF IDRS flags high-risk adults for confirmatory HbA1c blood testing.",
-             fill=TEAL_SOFT, border=RGBColor(0xB2, 0xE1, 0xDA), body_color=RGBColor(0x13, 0x4E, 0x4A), body_size=8.5)
-    add_banner(s, 6.40, "Sources: ICMR-INDIAB Study (The Lancet Diabetes & Endocrinology, 2023) · IWGDF · Madras Diabetes Research Foundation (IDRS).")
+    add_card(s, 7.12, 2.86, 5.52, 1.00, kicker="Specialty Clinic Machine", title="₹15,000 – ₹80,000",
+             body="Bulky clinic hardware.", kicker_color=CORAL, title_size=18,
+             pill=("Hospital Only", CORAL, CORAL_SOFT, RGBColor(0xF9, 0xC6, 0xD2)))
+    add_card(s, 7.12, 3.98, 5.52, 1.00, kicker="Sparsh AI on Your Phone", title="₹0 Extra Cost",
+             body="Nerve + balance + sole scan.", fill=DARK, border=DARK_BORDER,
+             kicker_color=MINT, title_color=WHITE, body_color=DARK_MUTED, title_size=18,
+             pill=("Anywhere", EMERALD, EMERALD_SOFT, None))
+    add_card(s, 7.12, 5.10, 2.68, 0.96, kicker="Lifetime Risk", title="15–25% Ulcer Rate",
+             body="~80% of amputations.", title_size=12, body_size=9.1)
+    add_card(s, 9.96, 5.10, 2.68, 0.96, kicker="Early Catch", title="~85% Preventable",
+             body="Routine checks work.", title_size=12, body_size=9.1)
+    add_banner(s, 6.40, "Sources: ICMR-INDIAB Study (The Lancet Diabetes & Endocrinology, 2023) · IWGDF · MDRF (IDRS).")
 
     # 3. REAL PRODUCT UI
     s = prs.slides.add_slide(blank)
