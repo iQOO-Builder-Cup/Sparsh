@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Sparsh 2.0 — Pitch Deck (iQOO Builders Cup)</title>
+<style>
+  @font-face {
+    font-family: 'Instrument Serif';
+    src: url('assets/instrument_serif.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'Plus Jakarta Sans';
+    src: url('assets/plus_jakarta_sans.ttf') format('truetype');
+    font-weight: 200 800;
+    font-style: normal;
+  }
+
+  :root {
+    --bg-light: #F5F6F8;
+    --surface: #FFFFFF;
+    --surface-alt: #ECEFF4;
+    --border: #E1E5EC;
+    --border-strong: #CBD3DF;
+    --ink: #0B1220;
+    --ink-2: #4A5568;
+    --ink-3: #718096;
+
+    --obs-0: #080E1A;
+    --obs-1: #0D182C;
+    --obs-2: #142747;
+    --obs-card: rgba(255,255,255,0.06);
+    --obs-border: rgba(255,255,255,0.13);
+    --obs-muted: #B8C7DC;
+
+    --emerald: #067647;
+    --emerald-soft: #E9F7F0;
+    --emerald-bright: #34D399;
+    --cobalt: #175CD3;
+    --cobalt-soft: #ECF3FE;
+    --cyan: #0891B2;
+    --cyan-bright: #38BDF8;
+    --indigo: #4338CA;
+    --indigo-soft: #EEF0FD;
+    --amber: #B54708;
+    --amber-soft: #FEF3E6;
+    --amber-bright: #FBBF24;
+    --coral: #BE123C;
+    --coral-soft: #FDF0F3;
+  }
+
+  @page {
+    size: 1280px 720px;
+    margin: 0;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html, body {
+    width: 1280px;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #111;
+    color: var(--ink);
+    font-feature-settings: "tnum";
+  }
+
+  .slide {
+    width: 1280px;
+    height: 720px;
+    position: relative;
+    overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 44px 54px 36px 54px;
+    background: var(--bg-light);
+    color: var(--ink);
+  }
+  .slide:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  .slide.dark {
+    background: linear-gradient(135deg, var(--obs-0) 0%, var(--obs-1) 52%, var(--obs-2) 100%);
+    color: #F8FAFC;
+  }
+
+  /* Header & Footer Chrome */
+  .slide-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    position: relative;
+    z-index: 2;
+  }
+  .kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--cobalt);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dark .kicker {
+    color: #7DD3FC;
+  }
+  .kicker::before {
+    content: "";
+    width: 18px;
+    height: 2px;
+    background: currentColor;
+    border-radius: 2px;
+  }
+  .head-badge {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    color: var(--ink-2);
+    background: var(--surface);
+  }
+  .dark .head-badge {
+    border-color: var(--obs-border);
+    background: rgba(255,255,255,0.06);
+    color: var(--obs-muted);
+  }
+
+  .slide-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10.5px;
+    color: var(--ink-3);
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    margin-top: 14px;
+    position: relative;
+    z-index: 2;
+  }
+  .dark .slide-foot {
+    color: rgba(203, 213, 225, 0.72);
+    border-top-color: rgba(255,255,255,0.1);
+  }
+  .slide-num {
+    font-weight: 700;
+    color: var(--ink-2);
+  }
+  .dark .slide-num {
+    color: #E2E8F0;
+  }
+
+  /* Typography */
+  h1.hero-title {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: 86px;
+    line-height: 0.96;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    color: #FFFFFF;
+  }
+  h2.slide-title {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: 46px;
+    line-height: 1.04;
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+  .dark h2.slide-title {
+    color: #FFFFFF;
+  }
+  .subtitle {
+    font-size: 15.5px;
+    line-height: 1.48;
+    color: var(--ink-2);
+    max-width: 820px;
+  }
+  .dark .subtitle {
+    color: var(--obs-muted);
+  }
+
+  /* Cards & Layouts */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px 20px;
+  }
+  .dark .card {
+    background: var(--obs-card);
+    border: 1px solid var(--obs-border);
+    box-shadow: none;
+  }
+  .card-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    margin-bottom: 5px;
+  }
+  .dark .card-title {
+    color: #F8FAFC;
+  }
+  .card-body {
+    font-size: 12px;
+    line-height: 1.48;
+    color: var(--ink-2);
+  }
+  .dark .card-body {
+    color: var(--obs-muted);
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .pill.live { background: var(--emerald-soft); color: var(--emerald); }
+  .pill.roadmap { background: var(--amber-soft); color: var(--amber); }
+  .pill.cobalt { background: var(--cobalt-soft); color: var(--cobalt); }
+  .pill.indigo { background: var(--indigo-soft); color: var(--indigo); }
+  .pill.coral { background: var(--coral-soft); color: var(--coral); }
+  .dark .pill.live { background: rgba(52,211,153,0.16); color: #6EE7B7; }
+  .dark .pill.roadmap { background: rgba(251,191,36,0.16); color: #FCD34D; }
+  .dark .pill.cobalt { background: rgba(56,189,248,0.16); color: #7DD3FC; }
+  .dark .pill.indigo { background: rgba(129,140,248,0.2); color: #C7D2FE; }
+
+  .stat-num {
+    font-size: 38px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.0;
+  }
+  .stat-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--ink-3);
+    margin-top: 6px;
+  }
+  .dark .stat-label {
+    color: #94A3B8;
+  }
+  .stat-sub {
+    font-size: 11.5px;
+    color: var(--ink-2);
+    margin-top: 3px;
+    line-height: 1.38;
+  }
+  .dark .stat-sub {
+    color: var(--obs-muted);
+  }
+
+  .img-frame {
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: #0B1424;
+  }
+  .dark .img-frame {
+    border-color: rgba(255,255,255,0.16);
+  }
+  .img-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .disclaimer-bar {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--amber);
+    background: var(--amber-soft);
+    border: 1px solid rgba(181,71,8,0.22);
+    border-radius: 10px;
+    padding: 7px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dark .disclaimer-bar {
+    color: #FCD34D;
+    background: rgba(251,191,36,0.12);
+    border-color: rgba(251,191,36,0.28);
+  }
+
+  .content-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .feat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 11px;
+  }
+  .feat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .feat-card.is-roadmap {
+    background: #FFFCF7;
+    border-color: rgba(181,71,8,0.28);
+  }
+  .feat-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .feat-name {
+    font-size: 12.2px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.25;
+  }
+  .feat-desc {
+    font-size: 10.8px;
+    line-height: 1.4;
+    color: var(--ink-2);
+  }
+
+  table.rubric {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.8px;
+  }
+  table.rubric th {
+    text-align: left;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #94A3B8;
+    padding: 8px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.16);
+  }
+  table.rubric td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    color: #E2E8F0;
+    vertical-align: top;
+    line-height: 1.38;
+  }
+  table.rubric tr:last-child td { border-bottom: none; }
+  .pts {
+    font-size: 18px;
+    font-weight: 800;
+    color: #7DD3FC;
+    white-space: nowrap;
+  }
+
+  .step-num {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 10px;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #22D3EE 0%, #175CD3 100%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .cover-bg-img {
+    position: absolute;
+    inset: 0;
+    width: 1280px;
+    height: 720px;
+    object-fit: cover;
+    object-position: 78% 50%;
+    z-index: 0;
+  }
+  .cover-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(8,14,26,0.97) 0%, rgba(10,19,35,0.90) 38%, rgba(12,24,44,0.38) 64%, rgba(12,24,44,0.06) 100%);
+    z-index: 1;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== SLIDE 1: COVER ==================== -->
+<section class="slide dark">
+  <img class="cover-bg-img" src="assets/gemma_silicon.jpg" alt="On-device silicon privacy vault" />
+  <div class="cover-scrim"></div>
+
+  <div class="slide-head">
+    <div style="display:flex;align-items:center;gap:11px;">
+      <div class="brand-mark">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="9" stroke="white" stroke-width="1.8" opacity="0.55"/>
+          <circle cx="12" cy="12" r="5" stroke="white" stroke-width="1.8" opacity="0.85"/>
+          <circle cx="12" cy="12" r="2.2" fill="white"/>
+        </svg>
+      </div>
+      <div>
+        <div style="font-size:15px;font-weight:700;letter-spacing:-0.01em;color:#fff;">SPARSH 2.0</div>
+        <div style="font-size:10px;color:#94A3B8;letter-spacing:0.08em;text-transform:uppercase;">Offline Preventive Screening</div>
+      </div>
+    </div>
+    <div class="head-badge">iQOO Builders Cup · India Edition</div>
+  </div>
+
+  <div class="content-body" style="max-width:650px;justify-content:center;gap:22px;">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <span class="pill cobalt">100% Offline · 0 Bytes Out</span>
+      <span class="pill live">Google LiteRT &amp; Gemma 3n</span>
+      <span class="pill indigo">Dual-Axis LRA + GLES 3.2</span>
+    </div>
+
+    <h1 class="hero-title">The Pocket<br/>Biothesiometer.</h1>
+
+    <p style="font-size:17.5px;line-height:1.48;color:#CBD5E1;max-width:560px;">
+      Turning flagship Android silicon—<strong style="color:#fff;">LRA haptics, 400–500 Hz IMU, Camera2 GLSL shaders &amp; Google on-device AI</strong>—into a 90-second, ₹0-extra-hardware diabetic foot neuropathy, balance &amp; plantar perfusion screener.
+    </p>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:560px;margin-top:6px;">
+      <div class="card" style="padding:14px 16px;">
+        <div style="font-size:26px;font-weight:800;color:#6EE7B7;">90 s</div>
+        <div style="font-size:10.5px;color:#94A3B8;margin-top:2px;">Full exam · 30s demo</div>
+      </div>
+      <div class="card" style="padding:14px 16px;">
+        <div style="font-size:26px;font-weight:800;color:#7DD3FC;">0 B</div>
+        <div style="font-size:10.5px;color:#94A3B8;margin-top:2px;">INTERNET stripped</div>
+      </div>
+      <div class="card" style="padding:14px 16px;">
+        <div style="font-size:26px;font-weight:800;color:#FCD34D;">₹0</div>
+        <div style="font-size:10.5px;color:#94A3B8;margin-top:2px;">Extra hardware cost</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-foot">
+    <span>Screening &amp; longitudinal trend tool · Blood tests diagnose diabetes · Pure Kotlin + Compose + OpenGL ES 3.2 + LiteRT</span>
+    <span class="slide-num">01 / 12</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 2: PROBLEM ==================== -->
+<section class="slide">
+  <div class="slide-head">
+    <span class="kicker">The Hidden India Crisis</span>
+    <span class="head-badge">ICMR-INDIAB · The Lancet 2023 · IWGDF</span>
+  </div>
+
+  <div class="content-body" style="gap:20px;">
+    <div>
+      <h2 class="slide-title">Silent nerve loss goes unscreened<br/>until an ulcer becomes an amputation.</h2>
+      <p class="subtitle" style="margin-top:8px;">Hospital electromagnetic biothesiometers catch large-fiber sensory loss years early—but cost ₹15,000–₹80,000 and stay locked inside specialty clinics.</p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1.05fr 1.15fr;gap:24px;align-items:stretch;">
+      <div style="display:flex;flex-direction:column;gap:12px;justify-content:center;">
+        <div class="grid-2" style="gap:12px;">
+          <div class="card">
+            <div class="stat-num" style="color:var(--cobalt);">101M</div>
+            <div class="stat-label">Adults with Diabetes</div>
+            <div class="stat-sub">11.4% national prevalence in India (ICMR-INDIAB).</div>
+          </div>
+          <div class="card">
+            <div class="stat-num" style="color:var(--indigo);">136M</div>
+            <div class="stat-label">Prediabetes Pool</div>
+            <div class="stat-sub">15.3% at risk; over half lack routine nerve screening.</div>
+          </div>
+        </div>
+        <div class="grid-2" style="gap:12px;">
+          <div class="card">
+            <div class="stat-num" style="color:var(--coral);">~100K</div>
+            <div class="stat-label">Amputations / Year</div>
+            <div class="stat-sub">15–25% lifetime ulcer risk; ~85% preventable early.</div>
+          </div>
+          <div class="card" style="background:linear-gradient(135deg,#0B1424 0%,#162C52 100%);border-color:#162C52;">
+            <div class="stat-num" style="color:#6EE7B7;">₹0</div>
+            <div class="stat-label" style="color:#94A3B8;">Sparsh Add-On Cost</div>
+            <div class="stat-sub" style="color:#CBD5E1;">vs ₹15,000–₹80,000 clinic biothesiometer hardware.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="img-frame" style="height:365px;">
+        <img src="assets/india_screening.jpg" alt="Indian community health worker conducting non-invasive foot screening" />
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-foot">
+    <span>Sources: ICMR-INDIAB (The Lancet Diabetes &amp; Endocrinology, 2023) · International Working Group on the Diabetic Foot (IWGDF)</span>
+    <span class="slide-num">02 / 12</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 3: SCIENCE ==================== -->
+<section class="slide">
+  <div class="slide-head">
+    <span class="kicker">Scientific Grounding</span>
+    <span class="head-badge">Peer-Reviewed Benchmarks</span>
+  </div>
+
+  <div class="content-body" style="gap:18px;">
+    <div>
+      <h2 class="slide-title">Built on physics &amp; psychophysics—<br/>not black-box guesswork.</h2>
+      <p class="subtitle" style="margin-top:6px;">Every screening metric is anchored in published clinical haptics, ISO acceleration invariance, Bayesian threshold estimation, and Indian risk epidemiology.</p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1.15fr 0.85fr;gap:18px;align-items:stretch;">
+      <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;padding:18px 20px;">
+        <div>
+          <span class="pill cobalt" style="margin-bottom:6px;">Stanford CHARM Lab · JDST 2026</span>
+          <div style="font-size:14.5px;font-weight:700;color:var(--ink);margin-bottom:3px;">Low-Frequency SVPT Outperforms 230 Hz Buzzed Alerts</div>
+          <div style="font-size:11.5px;color:var(--ink-2);line-height:1.42;">Adenekan et al. (N = 71 recruited, N = 68 analyzed) validated patient-operated Smartphone Vibration Perception Thresholds against 64 Hz Rydel-Seiffer tuning fork &amp; 10 g monofilament.</div>
+        </div>
+
+        <svg width="100%" height="156" viewBox="0 0 560 156" style="margin-top:8px;">
+          <rect x="0" y="0" width="560" height="156" rx="12" fill="#F5F6F8"/>
+          <line x1="155" y1="16" x2="155" y2="124" stroke="#CBD3DF" stroke-width="1"/>
+          <line x1="335" y1="16" x2="335" y2="124" stroke="#E1E5EC" stroke-dasharray="3 3"/>
+          <line x1="515" y1="16" x2="515" y2="124" stroke="#CBD3DF" stroke-width="1"/>
+          <text x="16" y="48" font-size="13" font-weight="700" fill="#0B1220">80 Hz SVPT</text>
+          <text x="16" y="64" font-size="10.5" fill="#4A5568">Target band (100–120 Hz)</text>
+          <rect x="155" y="28" width="309.6" height="36" rx="8" fill="#067647"/>
+          <text x="474" y="51" font-size="14" font-weight="800" fill="#067647">0.86</text>
+          <text x="168" y="50" font-size="11" font-weight="600" fill="#FFFFFF">100% Sens · 67% Spec · 95% CI [0.75, 0.97]</text>
+
+          <text x="16" y="102" font-size="13" font-weight="700" fill="#4A5568">230 Hz SVPT</text>
+          <text x="16" y="118" font-size="10.5" fill="#718096">High-freq baseline</text>
+          <rect x="155" y="82" width="241.2" height="36" rx="8" fill="#94A3B8"/>
+          <text x="406" y="105" font-size="14" font-weight="800" fill="#475569">0.67</text>
+          <text x="168" y="104" font-size="11" font-weight="600" fill="#FFFFFF">100% Sens · 55% Spec (no DPN variance)</text>
+
+          <text x="155" y="143" font-size="10" fill="#718096" text-anchor="middle">0.0</text>
+          <text x="335" y="143" font-size="10" fill="#718096" text-anchor="middle">0.5</text>
+          <text x="515" y="143" font-size="10" fill="#718096" text-anchor="middle">1.0 ROC AUC</text>
+        </svg>
+
+        <div style="font-size:10.8px;color:var(--ink-2);margin-top:6px;">
+          <strong>Sparsh engineering response:</strong> Android 16 FOAM targets 100–120 Hz directly; fallback logs exact FFT resonant <span style="font-weight:700;">f₀</span> (~150–175 Hz) and tracks <strong>6-month personal drift</strong> to overcome age floor effects.
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:9px;justify-content:space-between;">
+        <div class="card" style="padding:13px 16px;">
+          <div class="card-title">ISO 13091-1/2 · Pacinian Invariance</div>
+          <div class="card-body">Across 60–250 Hz, threshold acceleration stays broadly invariant—reporting raw <strong>g RMS, μm &amp; ISO dB</strong> alongside provisional Horwell V-eqv* (Young et al., 1994).</div>
+        </div>
+        <div class="card" style="padding:13px 16px;">
+          <div class="card-title">Bayesian QUEST+ (Watson, 2017)</div>
+          <div class="card-body">300-cell (60×5) Weibull posterior updated with <em>IMU-measured</em> delivered acceleration—gives a true 95% credible interval in 12–16 trials.</div>
+        </div>
+        <div class="card" style="padding:13px 16px;">
+          <div class="card-title">ISway Romberg (Mancini et al., 2012)</div>
+          <div class="card-body">15s EO + 15s EC quaternion sway ellipse, path velocity, 3-band PSD, and self-normalizing <strong>Romberg Ratio</strong> for proprioceptive shift.</div>
+        </div>
+        <div class="card" style="padding:13px 16px;">
+          <div class="card-title">MDRF IDRS (Mohan et al.)</div>
+          <div class="card-body">Validated 4-question Indian diabetes risk score (0–100) routing unscreened high-risk adults to confirmatory HbA1c testing.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-foot">
+    <span>Unvalidated provisional V-eqv index pending OPD biothesiometer study · Raw physical units always printed beside indices</span>
+    <span class="slide-num">03 / 12</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 4: 90s FLOW ==================== -->
+<section class="slide">
+  <div class="slide-head">
+    <span class="kicker">End-to-End Product Flow</span>
+    <span class="head-badge">90s Full Screening · 30s Stage Demo</span>
+  </div>
+
+  <div class="content-body" style="gap:20px;">
+    <div>
+      <h2 class="slide-title">Five deterministic steps from<br/>toe touch to doctor-ready A4 PDF.</h2>
+      <p class="subtitle" style="margin-top:6px;">Designed for elderly patients at home (Floor-Rest, Volume keys, Hindi voice) and rapid ASHA / clinic camps—zero internet required.</p>
+    </div>
+
+    <div class="grid-5">
+      <div class="card" style="padding:18px 15px;">
+        <div class="step-num" style="background:var(--cobalt-soft);color:var(--cobalt);">01</div>
+        <div class="card-title">Intake &amp; IDRS</div>
+        <span class="pill cobalt" style="margin:4px 0 8px 0;">~15 sec</span>
+        <div class="card-body">4-item MDRF IDRS, IWGDF foot history, and <strong>4 DNS symptoms</strong> triggering mandatory review override even if vibration looks normal.</div>
+      </div>
+      <div class="card" style="padding:18px 15px;">
+        <div class="step-num" style="background:var(--indigo-soft);color:var(--indigo);">02</div>
+        <div class="card-title">LRA–IMU Sweep</div>
+        <span class="pill indigo" style="margin:4px 0 8px 0;">2.2 sec</span>
+        <div class="card-body">Closed-loop 8-step sweep maps OEM deadzone, delivered <em>g</em> LUT, FFT peak <span style="font-weight:700;">f₀</span>, and dynamic range (cached 24 h).</div>
+      </div>
+      <div class="card" style="padding:18px 15px;">
+        <div class="step-num" style="background:var(--emerald-soft);color:var(--emerald);">03</div>
+        <div class="card-title">QUEST+ Exam</div>
+        <span class="pill live" style="margin:4px 0 8px 0;">~45 sec</span>
+        <div class="card-body">12–16 adaptive pulses + 3 silent <strong>0% sham catch trials</strong>. Live ContactGuard pauses over-damping &amp; shakes. Vol+/Vol− or Haan/Nahi.</div>
+      </div>
+      <div class="card" style="padding:18px 15px;">
+        <div class="step-num" style="background:var(--amber-soft);color:var(--amber);">04</div>
+        <div class="card-title">Romberg Sway</div>
+        <span class="pill roadmap" style="margin:4px 0 8px 0;">~30 sec</span>
+        <div class="card-body">Chest-held 400–500 Hz IMU runs 15s Eyes-Open → 15s Eyes-Closed tangent-basis sway ellipse + Romberg Ratio (or safe Skip).</div>
+      </div>
+      <div class="card" style="padding:18px 15px;background:linear-gradient(160deg,#0B1424 0%,#162C52 100%);border-color:#162C52;">
+        <div class="step-num" style="background:rgba(56,189,248,0.2);color:#7DD3FC;">05</div>
+        <div class="card-title" style="color:#fff;">Plantar + PDF</div>
+        <span class="pill cobalt" style="margin:4px 0 8px 0;">Optional</span>
+        <div class="card-body" style="color:#CBD5E1;">GLES 3.2 perfusion Δ scan + <strong>Gemma 3n</strong> bilingual care plan + 1-tap A4 Doctor PDF with SHA-256 FHIR R4 QR.</div>
+      </div>
+    </div>
+
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:16px 22px;background:#FFFFFF;">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <img src="assets/romberg_balance.webp" alt="Romberg balance rings" style="width:94px;height:56px;object-fit:cover;border-radius:10px;border:1px solid var(--border);"/>
+        <div>
+          <div style="font-size:13px;font-weight:700;color:var(--ink);">3-Ring Clinical Output + 6-Month Drift Tracking</div>
+          <div style="font-size:11.5px;color:var(--ink-2);">Ring 1: Sensitivity (g RMS / μm / dB / V-eqv*) · Ring 2: Balance Stability % &amp; Romberg Ratio · Ring 3: Catch Honesty % (sham reliability).</div>
+        </div>
+      </div>
+      <span class="pill live">≥ 56 dp Accessibility + Hindi TTS</span>
+    </div>
+
+    <div class="disclaimer-bar">
+      <span>⚠</span>
+      <span>Safety invariants: Earphone-only pink-noise masking (speaker locked off to prevent chassis vibration) · OVER_CEILING flag never caps missed max drives as normal.</span>
+    </div>
+  </div>
+
+  <div class="slide-foot">
+    <span>30-second Fingertip Stage Demo runs isolated from Hallux trends so stage demos never inflate foot-ulcer risk tiers</span>
+    <span class="slide-num">04 / 12</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 5: HARDWARE & LRA-IMU ==================== -->
+<section class="slide dark">
+  <div class="slide-head">
+    <span class="kicker">Flagship Silicon &amp; Physics</span>
+    <span class="head-badge">iQOO 16 Target · Multi-OEM Tested</span>
+  </div>
+
+  <div class="content-body" style="gap:18px;">
+    <div style="display:grid;grid-template-columns:1.1fr 0.9fr;gap:24px;align-items:center;">
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div>
+          <h2 class="slide-title">Closed-loop hardware physics<br/>meets dual-axis LRA power.</h2>
+          <p class="subtitle" style="margin-top:8px;">Instead of trusting Android's nominal amplitude slider, Sparsh closes the loop with the 6-axis MEMS IMU on every pulse.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-title" style="color:#7DD3FC;">iQOO 16 — 091640 X+Z Dual-Axis Motor (576 mm³)</div>
+          <div class="card-body">Warhammer Max dual-axis LRA combines horizontal (X) + perpendicular (Z) actuation in one cavity—unlocking sharper tactile waveforms and Android 16 <code style="color:#E2E8F0;font-size:11px;">BasicEnvelopeBuilder</code> FOAM paths unavailable on standard single-axis phones.</div>
+        </div>
+
+        <div class="grid-2" style="gap:12px;">
+          <div class="card" style="padding:14px 16px;">
+            <div style="font-size:24px;font-weight:800;color:#6EE7B7;">400–500 Hz</div>
+            <div class="stat-label">Verified IMU Rate</div>
+            <div class="stat-sub">Real-device tested on Snapdragon SM7325 / SM7435 / SM7550.</div>
+          </div>
+          <div class="card" style="padding:14px 16px;">
+            <div style="font-size:24px;font-weight:800;color:#FCD34D;">5-Path</div>
+            <div class="stat-label">Haptic HAL Probe</div>
+            <div class="stat-sub">Probes Envelope, AOSP Default/A11y/HW, OGG, Primitives &amp; PWM.</div>
+          </div>
+        </div>
+
+        <div class="card" style="padding:13px 16px;">
+          <div class="card-title">Hard-Earned Multi-OEM Reality Check</div>
+          <div class="card-body">Tested on <strong>OnePlus CPH2569, realme RMX3990, vivo V2318 &amp; Nothing Phone (3a)</strong>. Where OEM HALs compress <code style="color:#E2E8F0;font-size:11px;">createOneShot</code> or misreport <code style="color:#E2E8F0;font-size:11px;">amp=false</code>, Sparsh detects it empirically via IMU FFT (noise floor ~0.0008 g) and switches safely to honest <code style="color:#FCD34D;font-size:11px;">WARN_FLAT_ACTUATOR</code> or Replay Mode.</div>
+        </div>
+      </div>
+
+      <div class="img-frame" style="height:430px;">
+        <img src="assets/imu_lra_neural.jpg" alt="Dual-axis LRA coil radiating into sapphire 6-axis MEMS IMU and glass neural prism" />
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-foot">
+    <span>Hardware targets: iQOO 16 (Snapdragon 8 Elite Gen 6 · Adreno 850 · Hexagon NPU · 50 MP OIS) · Android 10–16 (API 29–36)</span>
+    <span class="slide-num">05 / 12</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 6: GOOGLE AI FOR GYRO & ACCEL ==================== -->
+<section class="slide">
+  <div class="slide-head">
+    <span class="kicker">AI-Enhanced Motion Accuracy</span>
+    <span class="head-badge">Physics Live · Google LiteRT Roadmap</span>
+  </div>
+
+  <div class="content-body" style="gap:16px;">
+    <div>
+      <h2 class="slide-title">Using Google LiteRT models to sharpen<br/>gyroscope &amp; accelerometer accuracy.</h2>
+      <p class="subtitle" style="margin-top:6px;">A strict <strong>two-stage hybrid architecture</strong>: deterministic physics runs live today, while compact on-device Google LiteRT INT8 models extend denoising, bias calibration, and artifact rejection—<em>never inventing clinical scores.</em></p>
+    </div>
+
+    <!-- Clean SVG Hybrid Pipeline Diagram -->
+    <div class="card" style="padding:18px 20px;">
+      <svg width="100%" height="148" viewBox="0 0 1120 148">
+        <!-- Stage boxes -->
+        <rect x="8" y="20" width="190" height="106" rx="14" fill="#F5F6F8" stroke="#CBD3DF" stroke-width="1.5"/>
+        <text x="103" y="47" text-anchor="middle" font-size="10" font-weight="700" fill="#175CD3">RAW SENSORS (400–500 Hz)</text>
+        <text x="103" y="70" text-anchor="middle" font-size="13" font-weight="700" fill="#0B1220">6-Axis MEMS IMU</text>
+        <text x="103" y="91" text-anchor="middle" font-size="10.5" fill="#4A5568">3-Axis Accelerometer (g)</text>
+        <text x="103" y="108" text-anchor="middle" font-size="10.5" fill="#4A5568">3-Axis Gyroscope (rad/s)</text>
+
+        <!-- Arrow 1 -->
+        <path d="M 200 73 L 236 73" stroke="#175CD3" stroke-width="2.2" fill="none"/>
+        <polygon points="236,68 245,73 236,78" fill="#175CD3"/>
+
+        <rect x="248" y="20" width="218" height="106" rx="14" fill="#E9F7F0" stroke="#067647" stroke-width="1.5"/>
+        <text x="357" y="44" text-anchor="middle" font-size="9.5" font-weight="800" fill="#067647">● STAGE A · LIVE TODAY</text>
+        <text x="357" y="68" text-anchor="middle" font-size="13" font-weight="700" fill="#0B1220">Deterministic Filter</text>
+        <text x="357" y="89" text-anchor="middle" font-size="10.5" fill="#065F46">5-sample spike filter + FFT</text>
+        <text x="357" y="106" text-anchor="middle" font-size="10.5" fill="#065F46">Madgwick AHRS + 3D tangent basis</text>
+
+        <!-- Arrow 2 -->
+        <path d="M 468 73 L 504 73" stroke="#B54708" stroke-width="2.2" stroke-dasharray="5 4" fill="none"/>
+        <polygon points="504,68 513,73 504,78" fill="#B54708"/>
+
+        <rect x="516" y="14" width="268" height="118" rx="14" fill="#FEF3E6" stroke="#B54708" stroke-width="1.8" stroke-dasharray="6 4"/>
+        <text x="650" y="38" text-anchor="middle" font-size="9.5" font-weight="800" fill="#B54708">STAGE B · GOOGLE LITERT ROADMAP</text>
+        <text x="650" y="61" text-anchor="middle" font-size="13" font-weight="700" fill="#0B1220">INT8 1D-CNN / TCN Denoiser</text>
+        <text x="650" y="81" text-anchor="middle" font-size="10.5" fill="#78350F">• Gyro zero-rate bias drift residual</text>
+        <text x="650" y="97" text-anchor="middle" font-size="10.5" fill="#78350F">• Hand-tremor vs sway band separation</text>
+        <text x="650" y="113" text-anchor="middle" font-size="10.5" fill="#78350F">• Hexagon HTP / Adreno GPU / XNNPACK</text>
+
+        <!-- Arrow 3 -->
+        <path d="M 786 73 L 822 73" stroke="#175CD3" stroke-width="2.2" fill="none"/>
+        <polygon points="822,68 831,73 822,78" fill="#175CD3"/>
+
+        <rect x="834" y="20" width="278" height="106" rx="14" fill="#0D182C" stroke="#162C52" stroke-width="1.5"/>
+        <text x="973" y="46" text-anchor="middle" font-size="9.5" font-weight="800" fill="#7DD3FC">BOUNDED PHYSICS OUTPUT</text>
+        <text x="973" y="69" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">Clinical Math Engines</text>
+        <text x="973" y="90" text-anchor="middle" font-size="10.5" fill="#CBD5E1">QUEST+ (g_delivered) · ContactGuard</text>
+        <text x="973" y="107" text-anchor="middle" font-size="10.5" fill="#CBD5E1">95% Sway Ellipse · Romberg Ratio</text>
+      </svg>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span style="font-size:13px;font-weight:700;">1. Gyro Drift &amp; Bias Model</span>
+          <span class="pill roadmap">Roadmap</span>
+        </div>
+        <div class="card-body">Consumer MEMS gyros drift thermally during 15s Eyes-Closed holds. A tiny LiteRT INT8 residual regressor predicts <strong>Δω_bias(t)</strong> bounded inside safe physical clamps (±0.05 rad/s), cutting EO/EC ellipse distortion.</div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span style="font-size:13px;font-weight:700;">2. Accel Noise &amp; Tremor Gate</span>
+          <span class="pill roadmap">Roadmap</span>
+        </div>
+        <div class="card-body">Separates physiological postural sway (<strong>0.1–5 Hz</strong>) from clothing rustle, breaths &amp; micro-tremor spikes—plus isolates <strong>60–250 Hz</strong> LRA vibration energy from background floor vibrations during toe exams.</div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span style="font-size:13px;font-weight:700;">3. Contact-Artifact Classifier</span>
+          <span class="pill live">Rule Live · ML Next</span>
+        </div>
+        <div class="card-body">Today, deterministic <strong>ContactGuard</strong> flags over-damping &amp; motion using FFT ratios. Next, a LiteRT waveform classifier trained on real trace-collector CSVs improves edge-case detection across diverse skin/floor surfaces.</div>
+      </div>
+    </div>
+
+    <div class="disclaimer-bar">
+      <span>ℹ</span>
+      <span>Engineering honesty: Physics &amp; Madgwick AHRS are shipped and tested today (64 unit tests). The LiteRT neural IMU denoiser is an active post-baseline research track—no synthetic accuracy claims are made before labeled trace validation.</span>
+    </div>
+  </div>
+
+  <div class="slide-foot">
+    <span>Built-in Trace Collector (SCR-09) records raw labeled 400–500 Hz CSV IMU traces locally to train the LiteRT INT8 IMU model offline</span>
+    <span class="slide-num">06 / 12</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 7: PLANTAR VISION & GLES 3.2 ==================== -->
+<section class="slide">
+  <div class="slide-head">
+    <span class="kicker">Plantar Vision &amp; GPU Optics</span>
+    <span class="head-badge">Active on Branch · Adreno GLES 3.2</span>
+  </div>
+
+  <div class="content-body" style="gap:18px;">
+    <div style="display:grid;grid-template-columns:1.02fr 0.98fr;gap:24px;align-items:center;">
+      <div class="img-frame" style="height:410px;background:#ECEFF4;">
+        <img src="assets/plantar_perfusion.jpg" alt="Smartphone LED optical cone revealing relative perfusion gradient on anatomical foot sole" />
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:13px;">
+        <div>
+          <span class="pill cobalt" style="margin-bottom:8px;">IWGDF Visual Sole Companion</span>
+          <h2 class="slide-title" style="font-size:40px;">Relative optical perfusion<br/>on flagship mobile GPUs.</h2>
+          <p class="subtitle" style="margin-top:6px;font-size:13.5px;">Patients with silent neuropathy cannot feel early plantar soreness. Sparsh adds zero-copy Camera2 + OpenGL ES 3.2 optical inspection right alongside nerve screening.</p>
+        </div>
+
+        <div class="card" style="padding:14px 16px;">
+          <div class="card-title">Zero-Copy GLES 3.2 Fragment Shader + Flash Pair</div>
+          <div class="card-body">Samples Camera2 <code style="font-size:10.5px;">SurfaceTexture</code> directly on GPU. Captures <strong>Flash-On − Flash-Off</strong> burst matched by <code style="font-size:10.5px;">CaptureRequest</code> tag &amp; <code style="font-size:10.5px;">SENSOR_TIMESTAMP</code> (graceful single-frame fallback + upright sensor rotation).</div>
+        </div>
+
+        <div class="card" style="padding:14px 16px;">
+          <div class="card-title">In-Place Review · Palm Blanching Demo · ₹10 Coin Scale</div>
+          <div class="card-body">Toggle <strong>Side-by-Side Perfusion Δ Map</strong> (<code style="font-size:10.5px;">log(R/G)</code> vs own baseline) and <strong>Raw Sole ROI</strong> before saving. Optional <strong>27 mm ₹10 coin ring</strong> converts mask pixels to real cm² once lesion weights load.</div>
+        </div>
+
+        <div class="card" style="padding:14px 16px;background:#FFFCF7;border-color:rgba(181,71,8,0.28);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <span class="card-title" style="margin:0;">YOLOv11n-seg Wound Cascade (LiteRT)</span>
+            <span class="pill roadmap">Weights Next</span>
+          </div>
+          <div class="card-body">Full Kotlin decoder, NMS, 160×160 mask union &amp; <code style="font-size:10.5px;">NPU → GPU → CPU_XNNPACK</code> cascade wired &amp; unit-tested (<code style="font-size:10.5px;">RP-HIL-06</code>). Offline training script targets FUSeg + AZH datasets.</div>
+        </div>
+
+        <div class="disclaimer-bar">
+          <span>⚠</span>
+          <span>Relative Optical Perfusion Index (Δ vs. own baseline) — NOT temperature °C, NOT SpO2 / StO2.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-foot">
+    <span>Verified on feat/plantar-vision-original-prd · Camera permission strictly isolated from camera-free Core main branch</span>
+    <span class="slide-num">07 / 12</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 8: GEMMA 3n E2B OFFLINE CO-PILOT ==================== -->
+<section class="slide dark">
+  <div class="slide-head">
+    <span class="kicker">Google AI Edge · Multimodal LLM</span>
+    <span class="head-badge">Gemma 3n E2B INT4 · LiteRT-LM</span>
+  </div>
+
+  <div class="content-body" style="gap:18px;">
+    <div style="display:grid;grid-template-columns:1.12fr 0.88fr;gap:24px;align-items:center;">
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div>
+          <span class="pill indigo" style="margin-bottom:8px;">Qualcomm QNN HTP Delegate Path</span>
+          <h2 class="slide-title" style="font-size:42px;">Gemma 3n runs privately<br/>behind a hard memory barrier.</h2>
+          <p class="subtitle" style="margin-top:6px;font-size:14px;">Optional sideloaded <strong>Gemma 3n E2B INT4</strong> via Google <strong>LiteRT-LM</strong> translates already-verified deterministic scores into calm, plain-language English &amp; Hindi guidance—with zero cloud egress.</p>
+        </div>
+
+        <!-- 2-Phase Hard Memory Barrier SVG -->
+        <div class="card" style="padding:14px 16px;">
+          <div style="font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#7DD3FC;margin-bottom:8px;">ExamLifecycleManager · 2-Phase Rule</div>
+          <svg width="100%" height="78" viewBox="0 0 600 78">
+            <rect x="0" y="10" width="180" height="58" rx="10" fill="rgba(52,211,153,0.14)" stroke="#34D399" stroke-width="1.4"/>
+            <text x="90" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#6EE7B7">PHASE A · SENSING</text>
+            <text x="90" y="52" text-anchor="middle" font-size="9.8" fill="#CBD5E1">IMU · LRA · Camera · GL</text>
+
+            <rect x="202" y="4" width="196" height="70" rx="10" fill="rgba(251,191,36,0.13)" stroke="#FBBF24" stroke-width="1.5" stroke-dasharray="5 3"/>
+            <text x="300" y="29" text-anchor="middle" font-size="10.5" font-weight="800" fill="#FCD34D">BARRIER_CLEAN</text>
+            <text x="300" y="46" text-anchor="middle" font-size="9.5" fill="#E2E8F0">All hardware released &amp; GC</text>
+            <text x="300" y="61" text-anchor="middle" font-size="9" fill="#94A3B8">PSS verified · 0 concurrent RAM</text>
+
+            <rect x="420" y="10" width="180" height="58" rx="10" fill="rgba(129,140,248,0.18)" stroke="#818CF8" stroke-width="1.4"/>
+            <text x="510" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#C7D2FE">PHASE B · AI CO-PILOT</text>
+            <text x="510" y="52" text-anchor="middle" font-size="9.8" fill="#CBD5E1">Gemma 3n on mlExecutor</text>
+
+            <polygon points="184,39 198,34 198,44" fill="#FBBF24" transform="rotate(180 191 39)"/>
+            <polygon points="402,39 416,34 416,44" fill="#818CF8" transform="rotate(180 409 39)"/>
+          </svg>
+        </div>
+
+        <div class="grid-3" style="gap:10px;">
+          <div class="card" style="padding:12px 13px;">
+            <div style="font-size:12px;font-weight:700;color:#6EE7B7;margin-bottom:3px;">Numeric Lock</div>
+            <div style="font-size:10.5px;color:#CBD5E1;line-height:1.38;">LLM never computes or alters V-eqv*, Romberg, IDRS, or IWGDF Tier.</div>
+          </div>
+          <div class="card" style="padding:12px 13px;">
+            <div style="font-size:12px;font-weight:700;color:#7DD3FC;margin-bottom:3px;">Bilingual + Audio</div>
+            <div style="font-size:10.5px;color:#CBD5E1;line-height:1.38;">English &amp; Hindi plans, offline TTS read-aloud, and 20s RAM-only PTT note.</div>
+          </div>
+          <div class="card" style="padding:12px 13px;">
+            <div style="font-size:12px;font-weight:700;color:#FCD34D;margin-bottom:3px;">Safe Fallback</div>
+            <div style="font-size:10.5px;color:#CBD5E1;line-height:1.38;">CarePlanValidator blocks forbidden claims; curated templates run without model.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="img-frame" style="height:415px;">
+        <img src="assets/gemma_silicon.jpg" alt="Dark sapphire mobile SoC die inside aluminum privacy vault ring" />
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-foot">
+    <span>Model stays optional (~1.5 GB sideload) so the minified release APK stays compact at 26 MB · MatFormer + Per-Layer Embedding architecture</span>
+    <span class="slide-num">08 / 12</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 9: FEATURES MATRIX ==================== -->
+<section class="slide">
+  <div class="slide-head">
+    <span class="kicker">Complete Application Features</span>
+    <span class="head-badge">Synced with In-App Guide Screen</span>
+  </div>
+
+  <div class="content-body" style="gap:14px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;">
+      <div>
+        <h2 class="slide-title" style="font-size:40px;">Twelve capabilities—clearly split<br/>between <span style="color:var(--emerald);">Live Today</span> &amp; <span style="color:var(--amber);">AI Roadmap</span>.</h2>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:6px;">
+        <span class="pill live">9 Live &amp; Compiled</span>
+        <span class="pill roadmap">3 AI / Hardware Roadmap</span>
+      </div>
+    </div>
+
+    <div class="feat-grid">
+      <div class="feat-card">
+        <div class="feat-top"><span class="feat-name">1. Closed-Loop LRA–IMU Calibration</span><span class="pill live">Live</span></div>
+        <div class="feat-desc">2.2s sweep measures delivered g RMS, FFT resonant f₀, OEM deadzones, and dynamic range ratio.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-top"><span class="feat-name">2. Physics-Coupled Bayesian QUEST+</span><span class="pill live">Live</span></div>
+        <div class="feat-desc">300-cell Weibull posterior updated with actual IMU-measured g_delivered + 95% credible interval.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-top"><span class="feat-name">3. ContactGuard &amp; 0% Sham Catch</span><span class="pill live">Live</span></div>
+        <div class="feat-desc">Pauses over-damping &amp; motion artifacts; silent sham trials catch guessing with Catch Honesty %.</div>
+      </div>
+
+      <div class="feat-card">
+        <div class="feat-top"><span class="feat-name">4. 3D Tangent-Basis Romberg Balance</span><span class="pill live">Live</span></div>
+        <div class="feat-desc">400–500 Hz gyro + accel Madgwick AHRS, orientation-invariant EO/EC ratio, and 95% sway ellipse.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-top"><span class="feat-name">5. Plantar Vision &amp; GLES 3.2 Perfusion</span><span class="pill live">Live*</span></div>
+        <div class="feat-desc">Camera2 Flash-On/Off pair, upright ROI, relative Δ heatmap, and in-place Capture Review overlay.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-top"><span class="feat-name">6. Gemma 3n E2B INT4 Co-Pilot</span><span class="pill live">Live*</span></div>
+        <div class="feat-desc">Google LiteRT-LM bilingual EN/HI plain-language care plan, 20s RAM PTT audio &amp; offline TTS.</div>
+      </div>
+
+      <div class="feat-card">
+        <div class="feat-top"><span class="feat-name">7. MDRF IDRS &amp; IWGDF Safety Firewall</span><span class="pill live">Live</span></div>
+        <div class="feat-desc">Deterministic screening tiers, DNS symptom override review &amp; OVER_CEILING elevated-risk flag.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-top"><span class="feat-name">8. A4 Doctor PDF &amp; FHIR R4 QR</span><span class="pill live">Live</span></div>
+        <div class="feat-desc">1-tap vector PDF, SHA-256 payload digest, offline QR handover &amp; 6-month drift sparkline.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-top"><span class="feat-name">9. 0-Byte Local Vault &amp; Silicon HUD</span><span class="pill live">Live</span></div>
+        <div class="feat-desc">INTERNET stripped from APK, Room SQLite vault, 5-path haptic probe &amp; live HackMatrix overlay.</div>
+      </div>
+
+      <div class="feat-card is-roadmap">
+        <div class="feat-top"><span class="feat-name">10. LiteRT Neural IMU Denoiser</span><span class="pill roadmap">Roadmap</span></div>
+        <div class="feat-desc">INT8 1D-CNN/TCN model to suppress gyro bias drift, tremor &amp; floor noise before AHRS/QUEST+ fusion.</div>
+      </div>
+      <div class="feat-card is-roadmap">
+        <div class="feat-top"><span class="feat-name">11. YOLOv11n-seg Wound Weights</span><span class="pill roadmap">Roadmap</span></div>
+        <div class="feat-desc">FUSeg+AZH INT8 weights plugged into the existing NPU→GPU→CPU cascade &amp; ₹10 coin area scaler.</div>
+      </div>
+      <div class="feat-card is-roadmap">
+        <div class="feat-top"><span class="feat-name">12. iQOO 16 Envelope Haptics &amp; Study</span><span class="pill roadmap">Roadmap</span></div>
+        <div class="feat-desc">Dual-axis 091640 X+Z LRA + Android 16 FOAM 100–120 Hz waveforms + multi-site OPD validation study.</div>
+      </div>
+    </div>
+
+    <div style="font-size:10.5px;color:var(--ink-3);">*Plantar Vision is active on <code style="color:var(--ink-2);">feat/plantar-vision-original-prd</code> (main Core branch stays camera-free). Gemma 3n activates when the optional INT4 <code style="color:var(--ink-2);">.litertlm</code> sidecar is present; deterministic bilingual templates run otherwise.</div>
+  </div>
+
+  <div class="slide-foot">
+    <span>Same 12-item interactive filter (All / Live / Roadmap) ships directly inside the app's Guide tab</span>
+    <span class="slide-num">09 / 12</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 10: PRIVACY, SAFETY & VERIFICATION ==================== -->
+<section class="slide">
+  <div class="slide-head">
+    <span class="kicker">Privacy, Safety &amp; Verification</span>
+    <span class="head-badge">DPDP Act 2023 Ready · Real-Device Tested</span>
+  </div>
+
+  <div class="content-body" style="gap:18px;">
+    <div>
+      <h2 class="slide-title">Engineered like a medical instrument,<br/>verified with real hardware truth.</h2>
+      <p class="subtitle" style="margin-top:6px;">Every claim in this deck maps to an enforceable manifest rule, pure-Kotlin unit test, or physical Android phone measurement.</p>
+    </div>
+
+    <div class="grid-4">
+      <div class="card">
+        <div class="stat-num" style="color:var(--emerald);font-size:32px;">0 Bytes</div>
+        <div class="stat-label">Cloud Egress</div>
+        <div class="stat-sub"><code>INTERNET</code>, <code>ACCESS_NETWORK_STATE</code> &amp; <code>ACCESS_WIFI_STATE</code> removed via <code>tools:node="remove"</code>.</div>
+      </div>
+      <div class="card">
+        <div class="stat-num" style="color:var(--cobalt);font-size:32px;">64 / 64</div>
+        <div class="stat-label">JVM &amp; DSP Tests</div>
+        <div class="stat-sub">0 failures, 0 errors across pure-Kotlin <code>:core-dsp</code>, sensors, AI validator, vault &amp; lifecycle.</div>
+      </div>
+      <div class="card">
+        <div class="stat-num" style="color:var(--indigo);font-size:32px;">26 MB</div>
+        <div class="stat-label">R8 Release APK</div>
+        <div class="stat-sub">arm64-v8a minified build with Compose, Room, ZXing, PDF, GLES 3.2 &amp; LiteRT.</div>
+      </div>
+      <div class="card">
+        <div class="stat-num" style="color:var(--amber);font-size:32px;">4 OEMs</div>
+        <div class="stat-label">Physical Tests</div>
+        <div class="stat-sub">OnePlus CPH2569, realme RMX3990, vivo V2318 &amp; Nothing Phone (3a) HAL audits.</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Non-Negotiable Clinical Safety Firewall</div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+          <div>• <strong>DNS Symptom Override:</strong> Numbness, tingling, night pain, or active sore raises <code style="font-size:10.5px;">SYMPTOM_OVERRIDE_REVIEW</code> even if threshold looks normal.</div>
+          <div>• <strong>No False-Negative Capping:</strong> Missing max drive ≥ 3 times emits <code style="font-size:10.5px;">OVER_CEILING_ELEVATED_RISK</code>—never reported as normal.</div>
+          <div>• <strong>ForbiddenClaims Guard:</strong> Blocks phrases like <em>“diagnoses diabetes”</em>, <em>“AI doctor”</em>, <em>“bloodless glucose”</em>, or ungrounded drug doses.</div>
+          <div>• <strong>DPDP 2023 Local Privacy:</strong> Zero telemetry SDKs, zero backups (<code style="font-size:10.5px;">allowBackup="false"</code>), SHA-256 stamped exports only on user tap.</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Deterministic Verification Architecture</div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+          <div>• <strong>Pure-Kotlin Isolation:</strong> <code style="font-size:10.5px;">verifyCoreDspPurity</code> proves zero Android imports inside all clinical &amp; optical math.</div>
+          <div>• <strong>Worked-Example Gates:</strong> <code style="font-size:10.5px;">RP-HIL-06</code> perfusion pair delta, <code style="font-size:10.5px;">ML-YOLO-05</code> NMS/IoU/coin area, <code style="font-size:10.5px;">UT-RB-10</code> 60°-tilted Romberg sway.</div>
+          <div>• <strong>Live Judge HUD &amp; HackMatrix:</strong> Displays FPS, P95 ms, PSS RAM, IMU Hz, thermal headroom &amp; <code>TX 0 B / RX 0 B</code> over any screen.</div>
+          <div>• <strong>Reproducible Replay HAL:</strong> Deterministic CSV fixture mode lets judges test full QUEST+ / PDF flow on any phone or emulator.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-foot">
+    <span>Engineering rigor modelled on IEC 62304 / ISO 14971 / IEEE 29148 discipline — screening prototype, not a certified medical device</span>
+    <span class="slide-num">10 / 12</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 11: MARKET & VIABILITY ==================== -->
+<section class="slide">
+  <div class="slide-head">
+    <span class="kicker">India Market &amp; Business Viability</span>
+    <span class="head-badge">Zero-Capex Preventive Scale</span>
+  </div>
+
+  <div class="content-body" style="gap:18px;">
+    <div>
+      <h2 class="slide-title">Built for India's scale—where every<br/>smartphone becomes a screening kiosk.</h2>
+      <p class="subtitle" style="margin-top:6px;">Because Sparsh removes ₹15K–₹80K hardware capex and works offline in Hindi &amp; English, distribution piggybacks on existing Android devices.</p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:stretch;">
+      <div class="card" style="padding:20px;display:flex;flex-direction:column;justify-content:center;gap:14px;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--cobalt);">Three-Tier India Reach</div>
+        <svg width="100%" height="210" viewBox="0 0 490 210">
+          <!-- Concentric Market Bars -->
+          <rect x="0" y="10" width="490" height="58" rx="12" fill="#ECF3FE" stroke="#175CD3" stroke-width="1.2"/>
+          <text x="18" y="34" font-size="11" font-weight="800" fill="#175CD3">TAM · 237M+ ADULTS</text>
+          <text x="18" y="53" font-size="11.5" fill="#1E293B">101M living with diabetes + 136M prediabetes (ICMR-INDIAB)</text>
+
+          <rect x="26" y="78" width="438" height="58" rx="12" fill="#EEF0FD" stroke="#4338CA" stroke-width="1.2"/>
+          <text x="44" y="102" font-size="11" font-weight="800" fill="#4338CA">SAM · 101M + ~150K CLINICS / PHCs</text>
+          <text x="44" y="121" font-size="11.5" fill="#1E293B">Diabetic adults + Ayushman Arogya Mandirs, camps &amp; ASHA workers</text>
+
+          <rect x="28" y="146" width="434" height="56" rx="12" fill="#0B1424"/>
+          <text x="46" y="170" font-size="11" font-weight="800" fill="#6EE7B7">SOM · INITIAL PILOT WEDGE</text>
+          <text x="46" y="188" font-size="11.5" fill="#E2E8F0">Tier-1/2 diabetes OPDs, families &amp; NGO screening camps</text>
+        </svg>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="card">
+          <div class="card-title">B2C Family Care (Freemium Offline)</div>
+          <div class="card-body">Free 90s core screening &amp; 1-tap A4 PDF for patients; optional paid annual family pack for multi-profile 6-month longitudinal drift tracking &amp; doctor handover history.</div>
+        </div>
+        <div class="card">
+          <div class="card-title">B2B / Clinic &amp; Screening Camps</div>
+          <div class="card-body">Per-seat / per-clinic licensing for diabetology OPDs, diagnostic chains, and CSR camps—turning one flagship Android phone into a portable zero-maintenance screening station.</div>
+        </div>
+        <div class="card">
+          <div class="card-title">B2G / Public Health (ABDM-Ready FHIR R4)</div>
+          <div class="card-body">Offline FHIR R4 QR bundles integrate cleanly into India's digital health workflow once clinics scan locally—zero rural internet dependency, DPDP 2023 compliant by design.</div>
+        </div>
+        <div class="card" style="background:var(--emerald-soft);border-color:rgba(6,118,71,0.22);padding:13px 16px;">
+          <div style="font-size:12px;font-weight:700;color:var(--emerald);">Flagship OEM Differentiation</div>
+          <div style="font-size:11.5px;color:#065F46;margin-top:2px;">Gives iQOO / Vivo an extraordinary real-world showcase for <strong>091640 X+Z LRA + Snapdragon NPU + 50 MP OIS</strong> beyond gaming benchmarks.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-foot">
+    <span>Target unit advantage: ~₹0 marginal screening cost per exam vs ₹200–₹800 specialty clinic biothesiometry visit</span>
+    <span class="slide-num">11 / 12</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 12: JUDGING RUBRIC & CLOSING ==================== -->
+<section class="slide dark">
+  <div class="slide-head">
+    <span class="kicker">Rubric Alignment &amp; Vision</span>
+    <span class="head-badge">100-Point Scorecard</span>
+  </div>
+
+  <div class="content-body" style="gap:18px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;">
+      <h2 class="slide-title" style="font-size:42px;">From ₹80,000 in a specialty hospital<br/>to <span style="color:#6EE7B7;">0 bytes leaving your pocket.</span></h2>
+      <div style="text-align:right;">
+        <div style="font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:#94A3B8;">Total Rubric Coverage</div>
+        <div style="font-size:34px;font-weight:800;color:#7DD3FC;line-height:1;">100 / 100</div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:10px 16px;">
+      <table class="rubric">
+        <thead>
+          <tr>
+            <th style="width:24%;">Criterion</th>
+            <th style="width:9%;">Weight</th>
+            <th style="width:67%;">Live Verifiable Proof in Sparsh 2.0</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Technical Merit &amp; Feasibility</strong><br/><span style="font-size:10px;color:#7DD3FC;">Tie-Breaker Criterion</span></td>
+            <td><span class="pts">35</span></td>
+            <td>Pure-Kotlin DSP (64/64 tests green), 2-Phase Hard Memory Barrier (<code>ExamLifecycleManager</code>), 5-path haptic probe, upright Flash-On/Off Camera2 burst, LiteRT INT8 IMU roadmap grounded in real trace collection.</td>
+          </tr>
+          <tr>
+            <td><strong>Innovation</strong></td>
+            <td><span class="pts">20</span></td>
+            <td>First offline Android bundle uniting closed-loop LRA–IMU calibration, physics-coupled QUEST+ with 0% sham honesty, 3D tangent-basis Romberg, GLES 3.2 relative perfusion Δ &amp; Gemma 3n E2B multimodal co-pilot.</td>
+          </tr>
+          <tr>
+            <td><strong>Business Viability</strong></td>
+            <td><span class="pts">20</span></td>
+            <td>Addresses 237M+ Indian adults with ₹0 extra hardware capex, ABDM-ready FHIR R4 offline QR handover, bilingual EN/HI workflows, and clear B2C / Clinic / Public Health paths.</td>
+          </tr>
+          <tr>
+            <td><strong>Phone Readiness</strong></td>
+            <td><span class="pts">15</span></td>
+            <td>Showcases flagship iQOO 16 hardware (091640 X+Z LRA, 400–500 Hz IMU, Adreno GLES 3.2, Hexagon NPU QNN HTP path) while gracefully adapting on mid-range OEM HALs tested across 4 real phones.</td>
+          </tr>
+          <tr>
+            <td><strong>Presentation &amp; Demo</strong></td>
+            <td><span class="pts">10</span></td>
+            <td>30s Fingertip Stage Demo, live floating HackMatrix HUD (<code>TX 0 B</code>), animated Oura-grade editorial UI, in-app 12-item feature matrix, and 1-tap A4 Doctor PDF export.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-radius:14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);">
+      <div>
+        <div style="font-size:13.5px;font-weight:700;color:#fff;">Sparsh 2.0 · iQOO Builders Cup – India Edition</div>
+        <div style="font-size:11.5px;color:#94A3B8;margin-top:2px;">github.com/iQOO-Builder-Cup/SparshAI · 100% Offline Android · Apache-friendly Open Engineering Stack</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <span class="pill live">64 Tests Green</span>
+        <span class="pill cobalt">26 MB Release APK</span>
+        <span class="pill indigo">Gemma 3n Ready</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-foot">
+    <span>Thank you · Live demo ready on device (Sparsh Core + Plantar Vision branch) · Visual renders generated with Google Nano Banana</span>
+    <span class="slide-num">12 / 12</span>
+  </div>
+</section>
+
+</body>
+</html>

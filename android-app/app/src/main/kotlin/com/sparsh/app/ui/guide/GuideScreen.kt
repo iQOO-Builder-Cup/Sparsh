@@ -7,22 +7,34 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.outlined.AccessibilityNew
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.Sensors
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Vibration
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,11 +44,15 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.sparsh.app.AppContainer
 import com.sparsh.app.R
 import com.sparsh.app.ui.common.ClinicalDisclaimerStrip
@@ -56,6 +72,7 @@ import com.sparsh.app.ui.components.ProtocolStepData
 import com.sparsh.app.ui.components.ProtocolTimelineCard
 import com.sparsh.app.ui.components.PulsingRenderFrame
 import com.sparsh.app.ui.components.RoyalFeatureCalloutCard
+import com.sparsh.app.ui.components.SparshStatusPill
 import com.sparsh.app.ui.components.ZeroCloudPrivacyDiagramCard
 import com.sparsh.app.ui.theme.LocalSparshColors
 import com.sparsh.dsp.model.ExamPosture
@@ -70,7 +87,121 @@ fun GuideScreen(
     val c = LocalSparshColors.current
     val lang by container.settings.preferredLangFlow.collectAsState()
     var postureTab by remember { mutableIntStateOf(0) }
+    var featureTab by remember { mutableIntStateOf(0) }
     var explainerTopic by remember { mutableStateOf<MetricExplainerTopic?>(null) }
+
+    val platformFeatures = remember(c) {
+        listOf(
+            SparshFeatureItem(
+                title = "Closed-Loop LRA–IMU Calibration",
+                detail = "2s sweep measures delivered g RMS, resonant f0 via FFT, and OEM motor deadzones.",
+                status = "LIVE",
+                isRoadmap = false,
+                icon = Icons.Outlined.Tune,
+                tint = c.emerald,
+                softBg = c.emeraldSoft
+            ),
+            SparshFeatureItem(
+                title = "Physics-Coupled Bayesian QUEST+",
+                detail = "60×5 Weibull posterior updated with actual IMU-measured acceleration and 95% CI.",
+                status = "LIVE",
+                isRoadmap = false,
+                icon = Icons.Outlined.Vibration,
+                tint = c.emerald,
+                softBg = c.emeraldSoft
+            ),
+            SparshFeatureItem(
+                title = "ContactGuard & 0% Sham Catch",
+                detail = "Rejects over-damping and motion artifacts; silent sham trials catch guessing.",
+                status = "LIVE",
+                isRoadmap = false,
+                icon = Icons.Outlined.Shield,
+                tint = c.emerald,
+                softBg = c.emeraldSoft
+            ),
+            SparshFeatureItem(
+                title = "3D Tangent-Basis Romberg Balance",
+                detail = "400–500 Hz gyro + accel Madgwick AHRS, EO/EC ratio, and 95% sway ellipse.",
+                status = "LIVE",
+                isRoadmap = false,
+                icon = Icons.Outlined.AccessibilityNew,
+                tint = c.emerald,
+                softBg = c.emeraldSoft
+            ),
+            SparshFeatureItem(
+                title = "Plantar Vision & GLES 3.2 Perfusion",
+                detail = "Camera2 Flash-On/Off pair, upright ROI, and relative Δ heatmap (not °C or SpO2).",
+                status = "LIVE",
+                isRoadmap = false,
+                icon = Icons.Outlined.PhotoCamera,
+                tint = c.accent,
+                softBg = c.accentSoft
+            ),
+            SparshFeatureItem(
+                title = "Gemma 3n E2B INT4 Offline Co-Pilot",
+                detail = "Google LiteRT-LM bilingual EN/HI plain-language care plan, PTT audio, and offline TTS.",
+                status = "LIVE",
+                isRoadmap = false,
+                icon = Icons.Outlined.AutoAwesome,
+                tint = c.indigo,
+                softBg = c.indigoSoft
+            ),
+            SparshFeatureItem(
+                title = "MDRF IDRS & IWGDF Safety Firewall",
+                detail = "Deterministic screening tiers with DNS symptom override and OVER_CEILING flag.",
+                status = "LIVE",
+                isRoadmap = false,
+                icon = Icons.AutoMirrored.Outlined.Assignment,
+                tint = c.emerald,
+                softBg = c.emeraldSoft
+            ),
+            SparshFeatureItem(
+                title = "A4 Doctor PDF & Offline FHIR R4 QR",
+                detail = "1-tap vector PDF, SHA-256 payload digest, and 6-month longitudinal trend chart.",
+                status = "LIVE",
+                isRoadmap = false,
+                icon = Icons.Outlined.PictureAsPdf,
+                tint = c.emerald,
+                softBg = c.emeraldSoft
+            ),
+            SparshFeatureItem(
+                title = "0-Byte Local Vault & Telemetry HUD",
+                detail = "INTERNET stripped from APK, Room SQLite vault, and live HackMatrix silicon HUD.",
+                status = "LIVE",
+                isRoadmap = false,
+                icon = Icons.Outlined.QrCode2,
+                tint = c.emerald,
+                softBg = c.emeraldSoft
+            ),
+            SparshFeatureItem(
+                title = "Google LiteRT Neural IMU Denoiser",
+                detail = "On-device INT8 1D-CNN/TCN trained to suppress gyro drift, bias & tremor before fusion.",
+                status = "ROADMAP",
+                isRoadmap = true,
+                icon = Icons.Outlined.Memory,
+                tint = c.amber,
+                softBg = c.amberSoft
+            ),
+            SparshFeatureItem(
+                title = "LiteRT YOLOv11n-seg Wound Weights",
+                detail = "FUSeg+AZH INT8 segmentation model plugging into the existing NPU→GPU→CPU cascade.",
+                status = "ROADMAP",
+                isRoadmap = true,
+                icon = Icons.Outlined.Sensors,
+                tint = c.amber,
+                softBg = c.amberSoft
+            ),
+            SparshFeatureItem(
+                title = "iQOO 16 Envelope Haptics & OPD Study",
+                detail = "Dual-axis 091640 X+Z LRA + Android 16 FOAM 100–120 Hz waveforms + clinical trial.",
+                status = "ROADMAP",
+                isRoadmap = true,
+                icon = Icons.Outlined.Speed,
+                tint = c.amber,
+                softBg = c.amberSoft
+            )
+        )
+    }
 
     val selectedPosture = if (postureTab == 2) ExamPosture.CORNER_TOUCH_DEMO else ExamPosture.FLOOR_REST_HOME
     val selectedSite = when (postureTab) {
@@ -253,6 +384,133 @@ fun GuideScreen(
                 modifier = Modifier.staggeredEntrance(1)
             )
 
+            // Platform Features & On-Device Google AI Stack Showcase
+            HairlineSheet(modifier = Modifier.staggeredEntrance(2)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SectionKicker("On-Device AI & Optical Stack")
+                    PulsingRenderFrame(
+                        drawableRes = R.drawable.sparsh_plantar_perfusion,
+                        contentDescription = "Plantar optical perfusion scan concept",
+                        aspectRatio = 16f / 9f,
+                        cornerRadius = 14.dp,
+                        pulseOrigin = Offset(0.58f, 0.56f),
+                        pulseColor = Color(0xFF06B6D4),
+                        overlayBadge = "Camera2 + GLES 3.2 Shader",
+                        captionTitle = "Relative Optical Perfusion Index",
+                        captionSub = "Flash-On minus Flash-Off baseline Δ map (not °C or oxygenation)."
+                    )
+                    PulsingRenderFrame(
+                        drawableRes = R.drawable.sparsh_imu_lra_neural,
+                        contentDescription = "Dual-axis LRA and MEMS IMU sensor fusion pipeline",
+                        aspectRatio = 16f / 9f,
+                        cornerRadius = 14.dp,
+                        pulseOrigin = Offset(0.49f, 0.50f),
+                        pulseColor = Color(0xFF10B981),
+                        overlayBadge = "400–500 Hz IMU · LiteRT Roadmap",
+                        captionTitle = "Closed-Loop Physics → Neural Denoising",
+                        captionSub = "Madgwick AHRS + QUEST+ live now; INT8 LiteRT gyro/accel denoiser next."
+                    )
+                    PulsingRenderFrame(
+                        drawableRes = R.drawable.sparsh_gemma_silicon,
+                        contentDescription = "Offline on-device Gemma 3n silicon privacy vault",
+                        aspectRatio = 16f / 9f,
+                        cornerRadius = 14.dp,
+                        pulseOrigin = Offset(0.57f, 0.54f),
+                        pulseColor = Color(0xFF6366F1),
+                        overlayBadge = "Google LiteRT-LM · 0 Bytes Out",
+                        captionTitle = "Gemma 3n E2B INT4 Co-Pilot",
+                        captionSub = "Optional sideload explains verified metrics in plain English & Hindi."
+                    )
+                }
+            }
+
+            HairlineSheet(modifier = Modifier.staggeredEntrance(2)) {
+                val filteredFeatures = when (featureTab) {
+                    1 -> platformFeatures.filter { !it.isRoadmap }
+                    2 -> platformFeatures.filter { it.isRoadmap }
+                    else -> platformFeatures
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SectionKicker("Application Features")
+                        SparshStatusPill(
+                            label = "9 Live · 3 AI Roadmap",
+                            fgColor = c.accent,
+                            bgColor = c.accentSoft,
+                            showDot = true
+                        )
+                    }
+                    PillSegmentSelector(
+                        options = listOf("All (12)", "Live (9)", "Roadmap (3)"),
+                        selectedIndex = featureTab,
+                        onSelect = { featureTab = it }
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                        filteredFeatures.forEachIndexed { idx, item ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 10.dp),
+                                verticalAlignment = Alignment.Top,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(item.softBg),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = item.icon,
+                                        contentDescription = null,
+                                        tint = item.tint,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = item.title,
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontSize = 13.5.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                            ),
+                                            color = c.textPrimary,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        SparshStatusPill(
+                                            label = item.status,
+                                            fgColor = if (item.isRoadmap) c.amber else c.emerald,
+                                            bgColor = if (item.isRoadmap) c.amberSoft else c.emeraldSoft
+                                        )
+                                    }
+                                    Text(
+                                        text = item.detail,
+                                        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 17.sp),
+                                        color = c.textSecondary
+                                    )
+                                }
+                            }
+                            if (idx < filteredFeatures.lastIndex) {
+                                HorizontalDivider(color = c.border)
+                            }
+                        }
+                    }
+                }
+            }
+
             RoyalFeatureCalloutCard(
                 kicker = "Silicon Telemetry",
                 title = "Explore Live Sensor Bench",
@@ -311,3 +569,13 @@ fun GuideScreen(
         MetricExplainerSheet(topic = topic, onDismiss = { explainerTopic = null })
     }
 }
+
+private data class SparshFeatureItem(
+    val title: String,
+    val detail: String,
+    val status: String,
+    val isRoadmap: Boolean,
+    val icon: ImageVector,
+    val tint: Color,
+    val softBg: Color
+)
