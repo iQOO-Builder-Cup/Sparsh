@@ -17,30 +17,30 @@ ASSETS = ROOT / "assets"
 OUT_PPTX = ROOT.parent / "Sparsh_AI_Pitch_Deck_Landscape.pptx"
 
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
-PANEL = RGBColor(0xF5, 0xF8, 0xFA)
-BORDER = RGBColor(0xDC, 0xE4, 0xEC)
-BORDER_LIGHT = RGBColor(0xEE, 0xF2, 0xF6)
-INK = RGBColor(0x0B, 0x12, 0x20)
-INK2 = RGBColor(0x47, 0x55, 0x69)
-INK3 = RGBColor(0x64, 0x74, 0x8B)
-TEAL = RGBColor(0x0F, 0x76, 0x6E)
-TEAL_SOFT = RGBColor(0xE6, 0xF7, 0xF4)
-TEAL_DOT = RGBColor(0x9A, 0xD7, 0xCE)
-EMERALD = RGBColor(0x04, 0x78, 0x57)
-EMERALD_SOFT = RGBColor(0xEA, 0xF8, 0xF1)
-COBALT = RGBColor(0x1D, 0x4E, 0xD8)
-COBALT_SOFT = RGBColor(0xEE, 0xF4, 0xFF)
-INDIGO = RGBColor(0x43, 0x38, 0xCA)
-INDIGO_SOFT = RGBColor(0xEF, 0xF1, 0xFE)
-AMBER = RGBColor(0xB4, 0x53, 0x09)
-AMBER_SOFT = RGBColor(0xFE, 0xF5, 0xE7)
-AMBER_TEXT = RGBColor(0x78, 0x35, 0x0F)
-CORAL = RGBColor(0xBE, 0x12, 0x3C)
-CORAL_SOFT = RGBColor(0xFD, 0xF2, 0xF4)
-DARK = RGBColor(0x0A, 0x14, 0x24)
-DARK_BORDER = RGBColor(0x1A, 0x2D, 0x4A)
-DARK_MUTED = RGBColor(0xCB, 0xD5, 0xE1)
-MINT = RGBColor(0x5E, 0xEA, 0xD4)
+PANEL = RGBColor(0xF7, 0xF8, 0xFA)
+BORDER = RGBColor(0xDC, 0xE1, 0xE7)
+BORDER_LIGHT = RGBColor(0xE5, 0xE7, 0xEB)
+INK = RGBColor(0x11, 0x18, 0x27)
+INK2 = RGBColor(0x37, 0x41, 0x51)
+INK3 = RGBColor(0x6B, 0x72, 0x80)
+TEAL = RGBColor(0x1F, 0x29, 0x37)
+TEAL_SOFT = RGBColor(0xF3, 0xF4, 0xF6)
+TEAL_DOT = RGBColor(0x9C, 0xA3, 0xAF)
+EMERALD = RGBColor(0x11, 0x18, 0x27)
+EMERALD_SOFT = RGBColor(0xF3, 0xF4, 0xF6)
+COBALT = RGBColor(0x37, 0x41, 0x51)
+COBALT_SOFT = RGBColor(0xF3, 0xF4, 0xF6)
+INDIGO = RGBColor(0x37, 0x41, 0x51)
+INDIGO_SOFT = RGBColor(0xF3, 0xF4, 0xF6)
+AMBER = RGBColor(0x4B, 0x55, 0x63)
+AMBER_SOFT = RGBColor(0xF8, 0xF9, 0xFA)
+AMBER_TEXT = RGBColor(0x37, 0x41, 0x51)
+CORAL = RGBColor(0x37, 0x41, 0x51)
+CORAL_SOFT = RGBColor(0xF3, 0xF4, 0xF6)
+DARK = RGBColor(0x11, 0x18, 0x27)
+DARK_BORDER = RGBColor(0x37, 0x41, 0x51)
+DARK_MUTED = RGBColor(0xD1, 0xD5, 0xDB)
+MINT = RGBColor(0xE5, 0xE7, 0xEB)
 
 FONT = "Helvetica Neue"
 TOTAL_SLIDES = 12
@@ -212,9 +212,7 @@ def add_kpis(slide, y, items):
         if i > 0:
             sep = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(cx), Inches(y + 0.16), Inches(0.012), Inches(0.54))
             sep.fill.solid(); sep.fill.fore_color.rgb = BORDER_LIGHT; sep.line.fill.background()
-        dot = slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(cx + 0.24), Inches(y + 0.24), Inches(0.10), Inches(0.10))
-        dot.fill.solid(); dot.fill.fore_color.rgb = dc; dot.line.fill.background()
-        add_text(slide, cx + 0.40, y + 0.12, cw - 0.52, 0.36, val, size=20.0, bold=True, color=INK)
+        add_text(slide, cx + 0.24, y + 0.12, cw - 0.36, 0.36, val, size=20.0, bold=True, color=INK)
         add_text(slide, cx + 0.24, y + 0.50, cw - 0.36, 0.26, lbl, size=9.2, color=INK3)
 
 
@@ -237,12 +235,12 @@ def add_card(slide, x, y, w, h, kicker=None, title=None, body=None, fill=WHITE, 
 
 
 def add_banner(slide, y, text, amber=False):
-    fill = AMBER_SOFT if amber else PANEL
-    bd = RGBColor(0xF2, 0xCE, 0x9D) if amber else BORDER
-    bar_c = AMBER if amber else TEAL
-    txt_c = AMBER_TEXT if amber else INK2
+    fill = PANEL
+    bd = BORDER
+    bar_c = RGBColor(0x6B, 0x72, 0x80) if amber else INK
+    txt_c = INK2
     add_rect(slide, 0.48, y, 12.37, 0.43, fill=fill, border=bd, rounded=True)
-    bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.48), Inches(y + 0.07), Inches(0.055), Inches(0.29))
+    bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.48), Inches(y + 0.07), Inches(0.045), Inches(0.29))
     bar.fill.solid(); bar.fill.fore_color.rgb = bar_c; bar.line.fill.background()
     add_text(slide, 0.66, y + 0.06, 12.02, 0.31, text, size=9.2, color=txt_c, valign=MSO_ANCHOR.MIDDLE)
 
@@ -264,19 +262,19 @@ def build():
     add_picture_cover(s, ASSETS / "india_screening.jpg", 0.70, 2.30, 5.56, 3.30)
     add_phone(s, ASSETS / "ui_home.png", 6.52, 2.24, 1.72, 3.42)
     add_card(s, 8.50, 2.32, 4.12, 1.72, kicker="Why It Matters",
-             title="Silent nerve loss goes unfelt for years.",
+             title="Silent nerve loss stays hidden.",
              body="Busy families skip clinic queues until a tiny blister becomes an emergency. Sparsh AI moves preventive checks home in 90 seconds.",
              title_size=13.5, body_size=9.8)
-    add_pill(s, 8.68, 3.60, 1.32, "No Clinic Queues", fg=EMERALD, bg=EMERALD_SOFT, border=RGBColor(0xB7, 0xE4, 0xCE), size=7.2)
-    add_pill(s, 10.10, 3.60, 1.24, "Hindi & English", fg=COBALT, bg=COBALT_SOFT, border=RGBColor(0xBF, 0xDB, 0xFE), size=7.2)
+    add_pill(s, 8.68, 3.60, 1.32, "No Clinic Queues", fg=EMERALD, bg=EMERALD_SOFT, border=RGBColor(0xD1, 0xD5, 0xDB), size=7.2)
+    add_pill(s, 10.10, 3.60, 1.24, "Hindi & English", fg=COBALT, bg=COBALT_SOFT, border=RGBColor(0xD1, 0xD5, 0xDB), size=7.2)
     # Stanford University card with real emblem + Cardinal top accent
     add_rect(s, 8.50, 4.18, 4.12, 1.40, fill=WHITE, border=BORDER, rounded=True)
     st_bar = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(8.56), Inches(4.18), Inches(4.00), Inches(0.055))
-    st_bar.fill.solid(); st_bar.fill.fore_color.rgb = RGBColor(0x8C, 0x15, 0x15); st_bar.line.fill.background()
+    st_bar.fill.solid(); st_bar.fill.fore_color.rgb = INK; st_bar.line.fill.background()
     s.shapes.add_picture(str(ASSETS / "stanford_emblem.png"), Inches(8.66), Inches(4.42), width=Inches(0.68))
     st_sep = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(9.46), Inches(4.42), Inches(0.012), Inches(0.96))
     st_sep.fill.solid(); st_sep.fill.fore_color.rgb = BORDER; st_sep.line.fill.background()
-    add_text(s, 9.60, 4.38, 1.75, 0.20, "PEER-REVIEWED · JDST", size=7.4, bold=True, color=RGBColor(0x8C, 0x15, 0x15))
+    add_text(s, 9.60, 4.38, 1.75, 0.20, "PEER-REVIEWED · JDST", size=7.4, bold=True, color=INK)
     add_text(s, 11.35, 4.38, 1.12, 0.20, "Adenekan et al.", size=7.4, color=INK3, align=PP_ALIGN.RIGHT)
     add_text(s, 9.60, 4.62, 2.86, 0.84,
              "Stanford University showed phone vibration tests correlate with tuning-fork exams — 80 Hz hit AUC 0.86 (vs. 0.67 at 230 Hz, N = 68).",
@@ -288,11 +286,17 @@ def build():
         (EMERALD, "0 bytes", "Sent to any cloud server"),
     ])
 
-    # 2. INDIA CRISIS (text-only editorial paragraphs)
+    # 2. INDIA CRISIS (left full-text editorial box + right single snapshot box)
     s = prs.slides.add_slide(blank)
     add_chrome(s, 2, "The Crisis & Access Gap in India",
                "Sparsh AI · Early neuropathy, balance & plantar risk screening prototype.")
-    add_eyebrow_title(s, "India’s Silent Epidemic", "101M Diabetics. ", "~100,000 Preventable Amputations a Year.", size=29, asize=32)
+    add_eyebrow_title(s, "India’s Silent Epidemic", "101M Diabetics. ", "~100,000 Preventable Amputations a Year.", size=27.5, asize=30.5)
+
+    # Left box: full editorial brief prose
+    add_rect(s, 0.48, 1.72, 8.20, 4.54, fill=WHITE, border=BORDER, rounded=True)
+    add_text(s, 0.78, 1.94, 7.60, 0.22, "EDITORIAL BRIEF · WHY EARLY FOOT SCREENING MATTERS", size=8.0, bold=True, color=INK3)
+    ldiv = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.78), Inches(2.22), Inches(7.60), Inches(0.012))
+    ldiv.fill.solid(); ldiv.fill.fore_color.rgb = BORDER_LIGHT; ldiv.line.fill.background()
 
     paragraphs = [
         ("India is home to ", "101 million adults living with diabetes", INK,
@@ -303,48 +307,74 @@ def build():
          "80%", INK, " of non-traumatic lower-limb amputations."),
         ("Standard clinical biothesiometers cost ", "₹15,000–₹80,000", INK,
          " and remain concentrated inside urban hospital OPDs. Most families never encounter one until quiet numbness turns into an unnoticed injury, infection, or emergency — even though roughly ",
-         "85% of India’s ~100,000 annual amputations are preventable", TEAL,
-         " with routine early screening."),
+         "85% of India’s ~100,000 annual amputations are preventable", INK,
+         " with routine early checks."),
         ("Sparsh AI turns the smartphone already in a family’s pocket into a 90-second, offline first-line check at ",
-         "₹0 extra hardware cost", TEAL,
+         "₹0 extra hardware cost", INK,
          ". It pairs a built-in ", "MDRF IDRS", INK,
          " diabetes risk check with adaptive vibration testing, a standing Romberg balance test, and a flash-pair sole scan — flagging high-risk adults early for confirmatory HbA1c blood testing and clinical review."),
         ("That opens an addressable need spanning ", "237M+ Indian adults", INK,
          ", roughly ", "150,000 primary health centers", INK,
          ", OPDs, and ASHA workers — starting with Tier-1 and Tier-2 diabetes clinics, families, and community foot camps."),
     ]
-    tb = s.shapes.add_textbox(Inches(0.48), Inches(1.92), Inches(10.4), Inches(4.25))
+    tb = s.shapes.add_textbox(Inches(0.78), Inches(2.40), Inches(7.60), Inches(3.62))
     tf = tb.text_frame
     tf.word_wrap = True
     tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
     for idx, segs in enumerate(paragraphs):
         p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
-        p.line_spacing = 1.48
-        p.space_after = Pt(18) if idx < len(paragraphs) - 1 else Pt(0)
+        p.line_spacing = 1.40
+        p.space_after = Pt(12) if idx < len(paragraphs) - 1 else Pt(0)
         j = 0
         while j < len(segs):
             txt = segs[j]
             if j + 1 < len(segs) and isinstance(segs[j + 1], RGBColor):
                 r = p.add_run(); r.text = txt
-                r.font.name = FONT; r.font.size = Pt(13.6); r.font.bold = True; r.font.color.rgb = segs[j + 1]
+                r.font.name = FONT; r.font.size = Pt(11.4); r.font.bold = True; r.font.color.rgb = segs[j + 1]
                 j += 2
             else:
                 r = p.add_run(); r.text = txt
-                r.font.name = FONT; r.font.size = Pt(13.6); r.font.bold = False; r.font.color.rgb = RGBColor(0x1E, 0x29, 0x3B)
+                r.font.name = FONT; r.font.size = Pt(11.4); r.font.bold = False; r.font.color.rgb = INK2
                 j += 1
 
-    rule = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.48), Inches(6.36), Inches(12.37), Inches(0.012))
-    rule.fill.solid(); rule.fill.fore_color.rgb = BORDER; rule.line.fill.background()
-    add_text(s, 0.48, 6.46, 12.37, 0.34,
+    # Right box: ONE single summary snapshot box
+    add_rect(s, 8.92, 1.72, 3.93, 4.54, fill=PANEL, border=BORDER, rounded=True)
+    add_text(s, 9.20, 1.94, 3.38, 0.22, "INDIA SNAPSHOT · AT A GLANCE", size=8.0, bold=True, color=INK3)
+    rdiv = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(9.20), Inches(2.22), Inches(3.37), Inches(0.012))
+    rdiv.fill.solid(); rdiv.fill.fore_color.rgb = BORDER; rdiv.line.fill.background()
+
+    stats = [
+        ("Adults with diabetes", "101M", False),
+        ("Adults with prediabetes", "136M", False),
+        ("Never screened for nerve loss", ">50%", False),
+        ("Annual amputations", "~100K", False),
+        ("Lifetime foot ulcer risk", "15–25%", False),
+        ("Preventable early", "~85%", False),
+        ("Clinic biothesiometer", "₹15K–₹80K", False),
+        ("Sparsh AI extra hardware", "₹0", True),
+    ]
+    sy = 2.34
+    rh = 0.47
+    for idx, (lbl, val, emph) in enumerate(stats):
+        add_text(s, 9.20, sy + 0.08, 2.25, 0.28, lbl, size=9.8, bold=emph, color=INK if emph else INK2, valign=MSO_ANCHOR.MIDDLE)
+        add_text(s, 11.20, sy + 0.06, 1.37, 0.30, val, size=13.2 if idx < 6 else 12.6, bold=True, color=INK, align=PP_ALIGN.RIGHT, valign=MSO_ANCHOR.MIDDLE)
+        if idx < len(stats) - 1:
+            hr = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(9.20), Inches(sy + rh - 0.02), Inches(3.37), Inches(0.008))
+            hr.fill.solid(); hr.fill.fore_color.rgb = BORDER_LIGHT; hr.line.fill.background()
+        sy += rh
+
+    rule = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.48), Inches(6.42), Inches(12.37), Inches(0.012))
+    rule.fill.solid(); rule.fill.fore_color.rgb = BORDER_LIGHT; rule.line.fill.background()
+    add_text(s, 0.48, 6.50, 12.37, 0.30,
              "Sources: ICMR-INDIAB Study (The Lancet Diabetes & Endocrinology, 2023) · International Working Group on the Diabetic Foot (IWGDF) · Madras Diabetes Research Foundation (IDRS).",
-             size=8.6, color=INK3, valign=MSO_ANCHOR.MIDDLE)
+             size=8.4, color=INK3, valign=MSO_ANCHOR.MIDDLE)
 
     # 3. REAL PRODUCT UI
     s = prs.slides.add_slide(blank)
     add_chrome(s, 3, "Product Experience · Actual Shipped Android UI",
                "Sparsh AI · Actual Android screenshots captured from our working Kotlin + Compose app.")
     add_eyebrow_title(s, "Real Product Screens", "Calm, Consumer-Grade UX. ", "Clinical Rigor Inside.")
-    add_pill(s, 9.85, 1.08, 3.00, "Live App · Sample Case: Ramesh", fg=COBALT, bg=COBALT_SOFT, border=RGBColor(0xBF, 0xDB, 0xFE))
+    add_pill(s, 9.85, 1.08, 3.00, "Live App · Sample Case: Ramesh", fg=COBALT, bg=COBALT_SOFT, border=RGBColor(0xD1, 0xD5, 0xDB))
     add_rect(s, 0.48, 1.66, 12.37, 4.62, fill=PANEL, border=BORDER, rounded=True)
     for i, (fn, cap, sub) in enumerate([
         ("ui_intake.png", "01 · Quick Risk Check", "Diabetes score & symptom flags"),
@@ -362,13 +392,13 @@ def build():
     add_eyebrow_title(s, "Hardware Meets HealthTech", "Turning Gaming Silicon Into a ", "Clinical Instrument.")
     add_rect(s, 0.48, 1.66, 12.37, 4.62, fill=PANEL, border=BORDER, rounded=True)
     add_picture_cover(s, ASSETS / "iqoo16_dual_axis.jpg", 0.68, 1.88, 6.72, 3.60)
-    add_pill(s, 0.84, 2.02, 1.92, "● X-Axis Lateral Waves", fg=COBALT, bg=WHITE, border=RGBColor(0xBF, 0xDB, 0xFE), size=7.2)
-    add_pill(s, 2.86, 2.02, 1.82, "● Z-Axis Depth Waves", fg=EMERALD, bg=WHITE, border=RGBColor(0xB7, 0xE4, 0xCE), size=7.2)
+    add_pill(s, 0.84, 2.02, 1.92, "● X-Axis Lateral Waves", fg=COBALT, bg=WHITE, border=RGBColor(0xD1, 0xD5, 0xDB), size=7.2)
+    add_pill(s, 2.86, 2.02, 1.82, "● Z-Axis Depth Waves", fg=EMERALD, bg=WHITE, border=RGBColor(0xD1, 0xD5, 0xDB), size=7.2)
     add_pill(s, 0.84, 5.06, 2.48, "091640 X+Z Dual-Axis · 576 mm³", fg=MINT, bg=DARK, border=DARK_BORDER, size=7.1)
     add_card(s, 0.68, 5.56, 3.28, 0.52, kicker="Standard Phone  ·  1D Side-to-Side Buzz",
              fill=WHITE, border=BORDER, kicker_color=INK3)
     add_card(s, 4.10, 5.56, 3.30, 0.52, kicker="iQOO 16 Dual-Axis  ·  2D Precision Impulse",
-             fill=TEAL_SOFT, border=RGBColor(0xB2, 0xE1, 0xDA), kicker_color=TEAL)
+             fill=TEAL_SOFT, border=RGBColor(0xD1, 0xD5, 0xDB), kicker_color=TEAL)
 
     add_card(s, 7.60, 1.88, 5.04, 0.96, title="Why Dual-Axis Wins for Nerve Tests",
              body="Combines horizontal (X) + vertical (Z) motion in one cavity — sharper start/stop pulses straight into the toe pad.", body_size=9.2)
@@ -404,16 +434,16 @@ def build():
     # Stanford University AUC comparison card with real emblem
     add_rect(s, 0.48, 5.74, 5.36, 1.08, fill=WHITE, border=BORDER, rounded=True)
     sbar = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.48), Inches(5.82), Inches(0.06), Inches(0.92))
-    sbar.fill.solid(); sbar.fill.fore_color.rgb = RGBColor(0x8C, 0x15, 0x15); sbar.line.fill.background()
+    sbar.fill.solid(); sbar.fill.fore_color.rgb = INK; sbar.line.fill.background()
     s.shapes.add_picture(str(ASSETS / "stanford_emblem.png"), Inches(0.64), Inches(5.88), height=Inches(0.80))
-    add_text(s, 1.32, 5.86, 4.35, 0.20, "STANFORD CHARM LAB · JDST 2026 (N = 68)", size=7.8, bold=True, color=RGBColor(0x8C, 0x15, 0x15))
+    add_text(s, 1.32, 5.86, 4.35, 0.20, "STANFORD CHARM LAB · JDST 2026 (N = 68)", size=7.8, bold=True, color=INK)
     add_text(s, 1.32, 6.13, 0.65, 0.20, "80 Hz", size=8.6, bold=True, color=INK)
     add_rect(s, 1.98, 6.15, 2.95, 0.16, fill=BORDER_LIGHT, border=None, rounded=True)
     add_rect(s, 1.98, 6.15, 2.95 * 0.86, 0.16, fill=EMERALD, border=None, rounded=True)
     add_text(s, 5.02, 6.12, 0.72, 0.20, "AUC 0.86", size=8.4, bold=True, color=EMERALD)
     add_text(s, 1.32, 6.42, 0.65, 0.20, "230 Hz", size=8.6, bold=True, color=INK3)
     add_rect(s, 1.98, 6.44, 2.95, 0.16, fill=BORDER_LIGHT, border=None, rounded=True)
-    add_rect(s, 1.98, 6.44, 2.95 * 0.67, 0.16, fill=RGBColor(0x94, 0xA3, 0xB8), border=None, rounded=True)
+    add_rect(s, 1.98, 6.44, 2.95 * 0.67, 0.16, fill=RGBColor(0x9C, 0xA3, 0xAF), border=None, rounded=True)
     add_text(s, 5.02, 6.41, 0.72, 0.20, "AUC 0.67", size=8.4, bold=True, color=INK2)
 
     add_card(s, 6.02, 5.74, 3.32, 1.08, kicker="Hardware Honesty", body="Flags limited or flat phone motors transparently instead of faking scores.", fill=PANEL, body_size=9.4)
@@ -424,14 +454,14 @@ def build():
     add_chrome(s, 6, "Google On-Device AI for Motion Sensor Accuracy",
                "Sparsh AI · AI cleans sensor noise — deterministic math always owns the clinical screening score.")
     add_eyebrow_title(s, "Hybrid Motion Intelligence", "Sharpening Gyro & Accelerometer With ", "Google LiteRT.", size=25.5, asize=28.5)
-    add_pill(s, 10.42, 1.08, 2.43, "Physics First · AI Bounded", fg=AMBER, bg=AMBER_SOFT, border=RGBColor(0xF2, 0xCE, 0x9D))
+    add_pill(s, 10.42, 1.08, 2.43, "Physics First · AI Bounded", fg=AMBER, bg=AMBER_SOFT, border=RGBColor(0x9C, 0xA3, 0xAF))
 
     add_rect(s, 0.48, 1.68, 12.37, 2.38, fill=PANEL, border=BORDER, rounded=True)
     add_text(s, 0.72, 1.84, 8.0, 0.22, "TWO-STAGE SENSOR FUSION PIPELINE · 400–500 SAMPLES / SECOND", size=8.4, bold=True, color=TEAL)
     add_card(s, 0.72, 2.18, 2.55, 1.60, kicker="Step 1 · Raw Sensors", title="Gyro + Accel",
              body="400–500 Hz live stream\nfrom phone motion chip", kicker_color=COBALT, title_size=13.5, body_size=9.8)
     add_card(s, 3.58, 2.18, 2.75, 1.60, kicker="● Live Today", title="Physics Filter",
-             body="Spike removal &\n3D tilt lock", fill=EMERALD_SOFT, border=EMERALD, kicker_color=EMERALD, body_color=RGBColor(0x06, 0x5F, 0x46), title_size=13.5, body_size=9.8)
+             body="Spike removal &\n3D tilt lock", fill=EMERALD_SOFT, border=EMERALD, kicker_color=EMERALD, body_color=INK2, title_size=13.5, body_size=9.8)
     add_card(s, 6.64, 2.12, 3.12, 1.72, kicker="Next · Google LiteRT AI", title="Tiny Signal Denoiser",
              body="Removes drift, tremor &\nfloor noise on NPU / GPU", fill=AMBER_SOFT, border=AMBER, kicker_color=AMBER, body_color=AMBER_TEXT, title_size=13.5, body_size=9.8)
     add_card(s, 10.07, 2.18, 2.55, 1.60, kicker="Trusted Results", title="Clean Metrics",
@@ -442,34 +472,34 @@ def build():
 
     add_card(s, 0.48, 4.24, 3.98, 1.98, title="1. Fixes Gyro Drift",
              body="Phone gyroscopes slowly drift during 15-second eyes-closed balance holds. A tiny LiteRT model corrects drift within strict safe bounds.",
-             pill=("Roadmap", AMBER, AMBER_SOFT, RGBColor(0xF2, 0xCE, 0x9D)), body_size=10.2)
+             pill=("Roadmap", AMBER, AMBER_SOFT, RGBColor(0x9C, 0xA3, 0xAF)), body_size=10.2)
     add_card(s, 4.67, 4.24, 3.98, 1.98, title="2. Filters Hand Tremor & Noise",
              body="Separates true body sway from breaths, clothing rustle, and floor rumble — isolating the exact vibration band we care about.",
-             pill=("Roadmap", AMBER, AMBER_SOFT, RGBColor(0xF2, 0xCE, 0x9D)), body_size=10.2)
+             pill=("Roadmap", AMBER, AMBER_SOFT, RGBColor(0x9C, 0xA3, 0xAF)), body_size=10.2)
     add_card(s, 8.87, 4.24, 3.98, 1.98, title="3. Learns Real Contact Patterns",
              body="Our physics contact guard works live today. Next, our built-in trace recorder collects real phone data to train smarter edge detection.",
-             pill=("Rule Live", EMERALD, EMERALD_SOFT, RGBColor(0xB7, 0xE4, 0xCE)), body_size=10.2)
-    add_banner(s, 6.40, "Honest Roadmap: Physics filters and 3D balance run live today (64 automated tests). The Google LiteRT motion denoiser is our next ML track — no made-up accuracy numbers.", amber=True)
+             pill=("Rule Live", EMERALD, EMERALD_SOFT, RGBColor(0xD1, 0xD5, 0xDB)), body_size=10.2)
+    add_banner(s, 6.40, "Honest Roadmap: Physics filters and 3D balance run live today (64 automated tests). LiteRT denoising is next — no unverified accuracy claims.", amber=True)
 
     # 7. PLANTAR VISION
     s = prs.slides.add_slide(blank)
     add_chrome(s, 7, "Plantar Vision & Relative Optical Perfusion",
                "Sparsh AI · Camera permission stays isolated on the Plantar Vision branch; Core build stays camera-free.")
     add_eyebrow_title(s, "Visual Foot Companion", "Spotting Early Sole Changes With ", "Phone Optics.")
-    add_pill(s, 9.75, 1.08, 3.10, "GPU Accelerated · Preview Branch", fg=COBALT, bg=COBALT_SOFT, border=RGBColor(0xBF, 0xDB, 0xFE))
+    add_pill(s, 9.75, 1.08, 3.10, "GPU Accelerated · Preview Branch", fg=COBALT, bg=COBALT_SOFT, border=RGBColor(0xD1, 0xD5, 0xDB))
     add_rect(s, 0.48, 1.66, 12.37, 4.62, fill=PANEL, border=BORDER, rounded=True)
     add_picture_cover(s, ASSETS / "plantar_perfusion.jpg", 0.68, 1.88, 6.32, 4.18)
     add_card(s, 7.20, 1.88, 5.44, 1.12, kicker="Why Pair With Nerve Testing",
-             title="Patients can’t feel a sore they can’t see.",
+             title="Patients often can’t feel a sore they can’t see.",
              body="Standard diabetic foot screening pairs sensation tests with visual sole checks to catch unnoticed hotspots early.", body_size=9.6)
     add_card(s, 7.20, 3.12, 5.44, 1.32, kicker="Live Flash-Pair Capture & Review",
              title="Side-by-Side Photo + Perfusion Map",
              body="✓  Flash-On / Off pair cancels room lighting automatically.\n✓  Instant Review & Retake right inside the camera screen.\n✓  Palm Blanching Demo proves live color-shift on stage.", body_size=9.5)
     add_card(s, 7.20, 4.56, 5.44, 1.04, title="Wound Detection Model",
              body="On-device LiteRT pipeline (NPU → GPU → CPU) and optional ₹10 coin size scale are wired and tested — ready for FUSeg/AZH weights.",
-             fill=AMBER_SOFT, border=RGBColor(0xF2, 0xCE, 0x9D), body_color=AMBER_TEXT,
-             pill=("Training Next", AMBER, AMBER_SOFT, RGBColor(0xF2, 0xCE, 0x9D)), body_size=9.2)
-    add_rect(s, 7.20, 5.70, 5.44, 0.36, fill=AMBER_SOFT, border=RGBColor(0xF2, 0xCE, 0x9D), rounded=True)
+             fill=AMBER_SOFT, border=RGBColor(0x9C, 0xA3, 0xAF), body_color=AMBER_TEXT,
+             pill=("Training Next", AMBER, AMBER_SOFT, RGBColor(0x9C, 0xA3, 0xAF)), body_size=9.2)
+    add_rect(s, 7.20, 5.70, 5.44, 0.36, fill=AMBER_SOFT, border=RGBColor(0x9C, 0xA3, 0xAF), rounded=True)
     add_text(s, 7.34, 5.75, 5.16, 0.26, "Clear Label: Relative optical index — NOT °C and NOT SpO2.", size=8.8, bold=True, color=AMBER_TEXT, valign=MSO_ANCHOR.MIDDLE)
     add_banner(s, 6.42, "Clinical context: Catching early plantar changes alongside vibration loss helps refer silent-neuropathy patients sooner.")
 
@@ -482,18 +512,18 @@ def build():
     add_card(s, 0.68, 1.88, 2.38, 1.46, kicker="Step 1 · Sense", title="Phone Hardware",
              body="Vibration motor, motion sensors & camera capture clean raw signals.", body_size=9.2)
     add_card(s, 3.20, 1.88, 2.38, 1.46, kicker="Step 2 · Score", title="Pure Math Core",
-             body="Deterministic formulas compute every score, flag, and risk tier.", fill=TEAL_SOFT, border=RGBColor(0xB2, 0xE1, 0xDA), body_size=9.2)
+             body="Deterministic formulas compute every score, flag, and risk tier.", fill=TEAL_SOFT, border=RGBColor(0xD1, 0xD5, 0xDB), body_size=9.2)
     add_card(s, 5.72, 1.88, 2.38, 1.46, kicker="Step 3 · Explain", title="Gemma 3n AI",
              body="Turns verified scores into warm, plain English & Hindi guidance.", fill=DARK, border=DARK_BORDER, kicker_color=MINT, title_color=WHITE, body_color=DARK_MUTED, body_size=9.2)
 
     add_rect(s, 0.68, 3.48, 7.42, 1.46, fill=WHITE, border=BORDER, rounded=True)
     add_text(s, 0.88, 3.60, 6.2, 0.22, "HARD MEMORY BARRIER (ZERO CRASHES ON ANY PHONE)", size=8.4, bold=True, color=TEAL)
     add_card(s, 0.88, 3.90, 2.12, 0.86, kicker="Phase A · Exam", body="Sensors & camera active",
-             fill=EMERALD_SOFT, border=EMERALD, kicker_color=EMERALD, body_color=RGBColor(0x06, 0x5F, 0x46), body_size=9.0)
+             fill=EMERALD_SOFT, border=EMERALD, kicker_color=EMERALD, body_color=INK2, body_size=9.0)
     add_card(s, 3.30, 3.86, 2.18, 0.94, kicker="Clean Handoff", body="All hardware closed\n& memory freed",
              fill=AMBER_SOFT, border=AMBER, kicker_color=AMBER, body_color=AMBER_TEXT, body_size=8.6)
     add_card(s, 5.78, 3.90, 2.12, 0.86, kicker="Phase B · AI Guide", body="Gemma 3n loads offline",
-             fill=INDIGO_SOFT, border=INDIGO, kicker_color=INDIGO, body_color=RGBColor(0x31, 0x2E, 0x81), body_size=9.0)
+             fill=INDIGO_SOFT, border=INDIGO, kicker_color=INDIGO, body_color=INK2, body_size=9.0)
     for ax in (3.03, 5.51):
         arr = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(ax), Inches(4.24), Inches(0.24), Inches(0.16))
         arr.fill.solid(); arr.fill.fore_color.rgb = TEAL; arr.line.fill.background()
@@ -502,16 +532,16 @@ def build():
     add_card(s, 3.20, 5.08, 2.38, 0.98, kicker="Built-In Guardrails", body="Blocks diagnoses or drug doses; templates work offline.", body_size=9.1)
     add_card(s, 5.72, 5.08, 2.38, 0.98, kicker="Tiny 26 MB App", body="Optional AI pack downloads once; app stays fast & light.", body_size=9.1)
     add_picture_cover(s, ASSETS / "gemma_silicon.jpg", 8.32, 1.88, 4.32, 4.18)
-    add_banner(s, 6.42, "Privacy by Design: No internet permission, no cloud backups, no tracking SDKs — ready for India’s DPDP Act 2023.")
+    add_banner(s, 6.42, "Privacy by Design: No internet permission, no cloud backups, no tracking SDKs — aligned with India’s DPDP Act 2023 principles.")
 
     # 9. TRENDS & PDF
     s = prs.slides.add_slide(blank)
     add_chrome(s, 9, "Longitudinal Tracking & Doctor-Ready Reports",
                "Sparsh AI · Every report exports straight from your phone — zero servers in the middle.")
     add_eyebrow_title(s, "Actionable Follow-Through", "6-Month Trends & ", "1-Tap Doctor PDF.")
-    add_pill(s, 9.35, 1.08, 1.12, "<15 V* Normal", fg=EMERALD, bg=EMERALD_SOFT, border=RGBColor(0xB7, 0xE4, 0xCE), size=7.0)
-    add_pill(s, 10.55, 1.08, 1.10, "15–25 V* Watch", fg=AMBER, bg=AMBER_SOFT, border=RGBColor(0xF2, 0xCE, 0x9D), size=7.0)
-    add_pill(s, 11.73, 1.08, 1.12, ">25 V* Review", fg=CORAL, bg=CORAL_SOFT, border=RGBColor(0xF9, 0xC6, 0xD2), size=7.0)
+    add_pill(s, 9.35, 1.08, 1.12, "<15 V* Normal", fg=EMERALD, bg=EMERALD_SOFT, border=RGBColor(0xD1, 0xD5, 0xDB), size=7.0)
+    add_pill(s, 10.55, 1.08, 1.10, "15–25 V* Watch", fg=AMBER, bg=AMBER_SOFT, border=RGBColor(0x9C, 0xA3, 0xAF), size=7.0)
+    add_pill(s, 11.73, 1.08, 1.12, ">25 V* Review", fg=WHITE, bg=DARK, border=DARK_BORDER, size=7.0)
 
     add_rect(s, 0.48, 1.66, 12.37, 4.62, fill=PANEL, border=BORDER, rounded=True)
     add_phone(s, ASSETS / "ui_pdf_preview.png", 0.86, 1.92, 1.92, 3.84, caption="1-Page A4 Doctor PDF")
@@ -522,7 +552,7 @@ def build():
              body="Packs every reading, balance ellipse, symptom flag, digital integrity stamp, and an offline health-record QR ready for clinic scan or WhatsApp.", body_size=10.2)
     add_card(s, 5.56, 4.72, 7.04, 1.24, kicker="03 · Everyday Care Habits", title="Clear English & Hindi Guidance",
              body="Turns complex numbers into simple daily steps — mirror foot checks, comfortable footwear, and monthly reminders — read aloud offline.",
-             fill=TEAL_SOFT, border=RGBColor(0xB2, 0xE1, 0xDA), body_size=10.2)
+             fill=TEAL_SOFT, border=RGBColor(0xD1, 0xD5, 0xDB), body_size=10.2)
     add_banner(s, 6.42, "Sample Transparency: Built-in demo reports carry a clear watermark so illustrative history is never mistaken for a real patient test.")
 
     # 10. 12 FEATURES
@@ -530,8 +560,8 @@ def build():
     add_chrome(s, 10, "Complete Platform Features",
                "Sparsh AI · Browse the exact same filterable checklist (All / Live / Roadmap) inside the app’s Guide tab.")
     add_eyebrow_title(s, "Synced With the In-App Guide", "12 Features — ", "9 Live Today, 3 Next.")
-    add_pill(s, 10.02, 1.08, 1.25, "● 9 Live", fg=EMERALD, bg=EMERALD_SOFT, border=RGBColor(0xB7, 0xE4, 0xCE))
-    add_pill(s, 11.38, 1.08, 1.47, "◌ 3 Roadmap", fg=AMBER, bg=AMBER_SOFT, border=RGBColor(0xF2, 0xCE, 0x9D))
+    add_pill(s, 10.02, 1.08, 1.25, "● 9 Live", fg=EMERALD, bg=EMERALD_SOFT, border=RGBColor(0xD1, 0xD5, 0xDB))
+    add_pill(s, 11.38, 1.08, 1.47, "◌ 3 Roadmap", fg=AMBER, bg=AMBER_SOFT, border=RGBColor(0x9C, 0xA3, 0xAF))
 
     add_rect(s, 0.48, 1.66, 12.37, 4.62, fill=PANEL, border=BORDER, rounded=True)
     feats = [
@@ -552,10 +582,10 @@ def build():
     for i, (t, d, rm, st) in enumerate(feats):
         r, c = divmod(i, 3)
         add_card(s, 0.66 + c * (cw + gx), 1.84 + r * (ch + gy), cw, ch, title=t, body=d,
-                 fill=AMBER_SOFT if rm else WHITE, border=RGBColor(0xF2, 0xCE, 0x9D) if rm else BORDER,
+                 fill=AMBER_SOFT if rm else WHITE, border=RGBColor(0x9C, 0xA3, 0xAF) if rm else BORDER,
                  body_color=AMBER_TEXT if rm else INK2, title_size=11.0, body_size=9.1,
                  pill=(st, AMBER if rm else EMERALD, AMBER_SOFT if rm else EMERALD_SOFT,
-                       RGBColor(0xF2, 0xCE, 0x9D) if rm else RGBColor(0xB7, 0xE4, 0xCE)))
+                       RGBColor(0x9C, 0xA3, 0xAF) if rm else RGBColor(0xD1, 0xD5, 0xDB)))
     add_banner(s, 6.42, "*Plantar scan ships on the dedicated Vision preview build. Gemma 3n runs with an optional offline model pack; curated Hindi/English guides run automatically otherwise.")
 
     # 11. 30s STAGE DEMO
@@ -569,7 +599,7 @@ def build():
          "Hand the phone straight to a judge. Touching one corner to their fingertip runs a real 30-second sensitivity sweep on the spot.",
          "Noise-Proof: Works smoothly in loud auditoriums.", False),
         ("0:15 – 0:22 · Step 2", COBALT, COBALT_SOFT, "Silent Catch Test",
-         "A zero-vibration pulse plays mid-test. Honest answers flash “0% Sham Verified” — guessing immediately flags the reading for retest.",
+         "A zero-vibration pulse plays mid-test. Honest answers flash “0% Sham Verified” — guessing flags the test for retest.",
          "Lighting-Proof: No camera framing needed on stage.", False),
         ("0:22 – 0:30 · Step 3", EMERALD, EMERALD_SOFT, "Airplane Mode Proof",
          "Tap HUD in Airplane Mode to watch live FPS, RAM, sensor rate, and 0 Bytes Sent update in real time over every screen.",
@@ -582,8 +612,8 @@ def build():
         add_text(s, sx + 0.18, 2.54, 2.68, 0.36, st, size=15.0, bold=True, color=WHITE if dk else INK)
         add_text(s, sx + 0.18, 2.98, 2.68, 1.54, sb, size=10.5, color=DARK_MUTED if dk else INK2, line_spacing=1.30)
         add_rect(s, sx + 0.18, 4.72, 2.68, 0.64,
-                 fill=RGBColor(0x16, 0x22, 0x35) if dk else PANEL,
-                 border=RGBColor(0x2B, 0x3A, 0x52) if dk else BORDER, rounded=True)
+                 fill=RGBColor(0x1F, 0x29, 0x37) if dk else PANEL,
+                 border=RGBColor(0x37, 0x41, 0x51) if dk else BORDER, rounded=True)
         add_text(s, sx + 0.28, 4.78, 2.48, 0.52, sf, size=8.8, color=DARK_MUTED if dk else INK2, valign=MSO_ANCHOR.MIDDLE)
     add_phone(s, ASSETS / "ui_results.png", 10.62, 1.92, 1.76, 3.50, caption="Instant 3-Ring Summary")
     add_kpis(s, 5.98, [
@@ -598,7 +628,7 @@ def build():
     add_chrome(s, 12, "Impact, Rollout & Judging Alignment",
                "Sparsh AI · github.com/iQOO-Builder-Cup/SparshAI · Screening prototype, not a clinical diagnosis.")
     add_eyebrow_title(s, "From Living Rooms to Rural Clinics", "Scale Plan & ", "100-Point Scorecard.")
-    add_pill(s, 10.75, 1.08, 2.10, "100 / 100 Covered", fg=EMERALD, bg=EMERALD_SOFT, border=RGBColor(0xB7, 0xE4, 0xCE))
+    add_pill(s, 10.75, 1.08, 2.10, "100 / 100 Covered", fg=EMERALD, bg=EMERALD_SOFT, border=RGBColor(0xD1, 0xD5, 0xDB))
 
     add_card(s, 0.48, 1.64, 3.98, 1.12, kicker="Families · B2C", title="Monthly Home Checks",
              body="Free 90s screening for parents, with private multi-profile trend tracking.", body_size=9.5)

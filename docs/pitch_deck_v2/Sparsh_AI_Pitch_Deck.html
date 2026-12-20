@@ -19,28 +19,28 @@
 
   :root {
     --bg: #FFFFFF;
-    --panel: #F5F8FA;
-    --grid: #E8EEF3;
-    --border: #DCE4EC;
-    --border-strong: #C5D1DD;
-    --ink: #0B1220;
-    --ink-2: #475569;
-    --ink-3: #64748B;
-    --teal: #0F766E;
-    --teal-mid: #0D9488;
-    --teal-soft: #E6F7F4;
-    --emerald: #047857;
-    --emerald-soft: #EAF8F1;
-    --cobalt: #1D4ED8;
-    --cobalt-soft: #EEF4FF;
-    --indigo: #4338CA;
-    --indigo-soft: #EFF1FE;
-    --amber: #B45309;
-    --amber-soft: #FEF5E7;
-    --coral: #BE123C;
-    --coral-soft: #FDF2F4;
-    --dark: #0A1424;
-    --dark-2: #12233E;
+    --panel: #F7F8FA;
+    --grid: #ECEFF3;
+    --border: #DCE1E7;
+    --border-strong: #C2C9D2;
+    --ink: #111827;
+    --ink-2: #374151;
+    --ink-3: #6B7280;
+    --teal: #1F2937;
+    --teal-mid: #374151;
+    --teal-soft: #F3F4F6;
+    --emerald: #111827;
+    --emerald-soft: #F3F4F6;
+    --cobalt: #374151;
+    --cobalt-soft: #F3F4F6;
+    --indigo: #374151;
+    --indigo-soft: #F3F4F6;
+    --amber: #4B5563;
+    --amber-soft: #F8F9FA;
+    --coral: #374151;
+    --coral-soft: #F3F4F6;
+    --dark: #111827;
+    --dark-2: #1F2937;
   }
 
   @page {
@@ -127,8 +127,8 @@
     border-radius: 99px;
     background: #E2E8F0;
   }
-  .d.p { background: #9AD7CE; }
-  .d.a { width: 20px; background: var(--teal); }
+  .d.p { background: #9CA3AF; }
+  .d.a { width: 20px; background: #111827; }
   .pg {
     font-size: 11px;
     font-weight: 700;
@@ -248,13 +248,13 @@
     padding: 15px 17px;
   }
   .card.soft { background: var(--panel); }
-  .card.teal { background: var(--teal-soft); border-color: #B2E1DA; }
-  .card.emerald { background: var(--emerald-soft); border-color: #B7E4CE; }
-  .card.amber { background: var(--amber-soft); border-color: #F2CE9D; }
+  .card.teal { background: #F3F4F6; border-color: #D1D5DB; }
+  .card.emerald { background: #F3F4F6; border-color: #D1D5DB; }
+  .card.amber { background: #F9FAFB; border: 1px dashed #9CA3AF; }
   .card.dark {
-    background: linear-gradient(145deg, var(--dark) 0%, var(--dark-2) 100%);
-    border-color: #1A2D4A;
-    color: #F8FAFC;
+    background: #111827;
+    border-color: #1F2937;
+    color: #F9FAFB;
   }
 
   .ico {
@@ -266,23 +266,18 @@
     justify-content: center;
     flex-shrink: 0;
   }
-  .ico.t { background: var(--teal-soft); color: var(--teal); }
-  .ico.e { background: var(--emerald-soft); color: var(--emerald); }
-  .ico.c { background: var(--cobalt-soft); color: var(--cobalt); }
-  .ico.i { background: var(--indigo-soft); color: var(--indigo); }
-  .ico.a { background: var(--amber-soft); color: var(--amber); }
-  .ico.r { background: var(--coral-soft); color: var(--coral); }
-  .ico.d { background: rgba(94,234,212,0.16); color: #5EEAD4; }
+  .ico.t, .ico.e, .ico.c, .ico.i, .ico.a, .ico.r { background: #F3F4F6; color: #1F2937; border: 1px solid #E5E7EB; }
+  .ico.d { background: rgba(255,255,255,0.12); color: #F9FAFB; }
 
   .c-k {
-    font-size: 9.5px;
-    font-weight: 800;
+    font-size: 9.2px;
+    font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--teal);
+    color: #6B7280;
     margin-bottom: 4px;
   }
-  .dark .c-k { color: #5EEAD4; }
+  .dark .c-k { color: #9CA3AF; }
   .c-t {
     font-size: 14px;
     font-weight: 700;
@@ -311,13 +306,13 @@
     border-radius: 99px;
     white-space: nowrap;
   }
-  .pill.live { background: var(--emerald-soft); color: var(--emerald); border: 1px solid #B7E4CE; }
-  .pill.road { background: var(--amber-soft); color: var(--amber); border: 1px solid #F2CE9D; }
-  .pill.teal { background: var(--teal-soft); color: var(--teal); border: 1px solid #B2E1DA; }
-  .pill.cobalt { background: var(--cobalt-soft); color: var(--cobalt); border: 1px solid #BFDBFE; }
-  .pill.indigo { background: var(--indigo-soft); color: var(--indigo); border: 1px solid #C7D2FE; }
-  .pill.coral { background: var(--coral-soft); color: var(--coral); border: 1px solid #F9C6D2; }
-  .pill.dark { background: #0B1424; color: #5EEAD4; border: 1px solid #1E3252; }
+  .pill.live { background: #FFFFFF; color: #111827; border: 1px solid #111827; }
+  .pill.road { background: #F9FAFB; color: #4B5563; border: 1px dashed #9CA3AF; }
+  .pill.teal { background: #F3F4F6; color: #1F2937; border: 1px solid #D1D5DB; }
+  .pill.cobalt { background: #F3F4F6; color: #374151; border: 1px solid #D1D5DB; }
+  .pill.indigo { background: #F3F4F6; color: #374151; border: 1px solid #D1D5DB; }
+  .pill.coral { background: #F3F4F6; color: #374151; border: 1px solid #9CA3AF; }
+  .pill.dark { background: #111827; color: #F9FAFB; border: 1px solid #1F2937; }
 
   /* KPI Bar */
   .kpis {
@@ -347,11 +342,7 @@
     line-height: 1.05;
   }
   .kv i {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    display: inline-block;
-    flex-shrink: 0;
+    display: none;
   }
   .kl {
     font-size: 11px;
@@ -361,7 +352,7 @@
 
   /* Phone Bezel */
   .phone {
-    background: #0B1220;
+    background: #111827;
     border-radius: 26px;
     padding: 6px;
     border: 1.5px solid #334155;
@@ -383,7 +374,7 @@
     border-radius: 14px;
     overflow: hidden;
     border: 1px solid var(--border);
-    background: #0A1424;
+    background: #111827;
   }
   .img-box img {
     width: 100%;
@@ -393,9 +384,9 @@
   }
 
   .banner {
-    background: var(--panel);
+    background: #F7F8FA;
     border: 1px solid var(--border);
-    border-left: 3.5px solid var(--teal);
+    border-left: 2.5px solid #111827;
     border-radius: 10px;
     padding: 9px 14px;
     font-size: 11.2px;
@@ -404,12 +395,12 @@
   }
   .banner strong { color: var(--ink); }
   .banner.amber {
-    background: var(--amber-soft);
-    border-color: #F2CE9D;
-    border-left-color: var(--amber);
-    color: #78350F;
+    background: #F7F8FA;
+    border-color: var(--border);
+    border-left: 2.5px solid #6B7280;
+    color: #374151;
   }
-  .banner.amber strong { color: #78350F; }
+  .banner.amber strong { color: #111827; }
 
   .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
@@ -430,8 +421,9 @@
     width: 17px;
     height: 17px;
     border-radius: 50%;
-    background: var(--emerald-soft);
-    color: var(--emerald);
+    background: #F3F4F6;
+    border: 1px solid #D1D5DB;
+    color: #111827;
     font-size: 10px;
     font-weight: 800;
     display: inline-flex;
@@ -440,7 +432,7 @@
     flex-shrink: 0;
     margin-top: 1px;
   }
-  .chk .mk.a { background: var(--amber-soft); color: var(--amber); }
+  .chk .mk.a { background: #F9FAFB; color: #4B5563; border: 1px dashed #9CA3AF; }
 
   table.rub {
     width: 100%;
@@ -475,7 +467,7 @@
 <section class="slide">
   <div class="topbar">
     <div class="brand">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#0F766E" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#0F766E" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#0B1220"/></svg>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#1F2937" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#1F2937" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#111827"/></svg>
       <span class="brand-word">SPARSH <span>AI</span></span><span class="brand-dot">·</span>
       <span class="brand-track">HealthTech Track · iQOO Builders Cup – India Edition</span>
     </div>
@@ -509,18 +501,18 @@
       <div style="display:flex;flex-direction:column;gap:12px;">
         <div class="card">
           <div class="c-k">Why It Matters</div>
-          <div class="c-t" style="font-size:18px;">Silent nerve loss goes unfelt for years.</div>
+          <div class="c-t" style="font-size:18px;">Silent nerve loss stays hidden.</div>
           <div class="c-b">Busy families skip clinic queues until a tiny blister becomes a serious emergency. Sparsh AI moves preventive checks home in 90 seconds.</div>
           <div style="display:flex;gap:7px;margin-top:10px;">
             <span class="pill live">No Clinic Queues</span>
             <span class="pill cobalt">Hindi &amp; English</span>
           </div>
         </div>
-        <div class="card" style="border-top:3px solid #8C1515;padding:12px 14px;display:flex;gap:12px;align-items:center;">
+        <div class="card" style="border-top:1.5px solid #111827;padding:12px 14px;display:flex;gap:12px;align-items:center;">
           <img src="assets/stanford_emblem.png" alt="Stanford University" style="width:52px;height:76px;object-fit:contain;flex-shrink:0;"/>
           <div style="border-left:1px solid #E2E8F0;padding-left:11px;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px;">
-              <span style="font-size:8.6px;font-weight:800;letter-spacing:0.08em;color:#8C1515;text-transform:uppercase;">Peer-Reviewed · JDST</span>
+              <span style="font-size:8.6px;font-weight:800;letter-spacing:0.08em;color:#374151;text-transform:uppercase;">Peer-Reviewed · JDST</span>
               <span style="font-size:8.6px;color:#64748B;font-weight:600;">Adenekan et al.</span>
             </div>
             <div class="c-b" style="margin-top:0;font-size:10.6px;line-height:1.36;"><strong>Stanford University</strong> showed phone vibration tests correlate with tuning-fork exams — <strong>80 Hz hit AUC 0.86</strong> (vs. 0.67 at 230 Hz, N = 68).</div>
@@ -547,7 +539,7 @@
 <section class="slide">
   <div class="topbar">
     <div class="brand">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#0F766E" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#0F766E" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#0B1220"/></svg>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#1F2937" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#1F2937" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#111827"/></svg>
       <span class="brand-word">SPARSH <span>AI</span></span><span class="brand-dot">·</span>
       <span class="brand-track">The Crisis &amp; Access Gap in India</span>
     </div>
@@ -557,23 +549,42 @@
     </div>
   </div>
 
-  <div class="body" style="gap:20px;padding:24px 0 18px 0;">
+  <div class="body" style="gap:16px;padding:18px 0 12px 0;">
     <div>
       <div class="eyebrow">India’s Silent Epidemic</div>
-      <h2 class="head" style="margin-top:6px;font-size:36px;">101M Diabetics. <em>~100,000 Preventable</em> Amputations a Year.</h2>
+      <h2 class="head" style="margin-top:4px;font-size:34px;">101M Diabetics. <em>~100,000 Preventable</em> Amputations a Year.</h2>
     </div>
 
-    <div style="flex:1;max-width:980px;display:flex;flex-direction:column;justify-content:center;gap:22px;padding-right:24px;">
-      <p style="font-size:17.2px;line-height:1.68;color:#1E293B;font-weight:400;">India is home to <strong style="color:#0B1220;font-weight:700;">101 million adults living with diabetes</strong> and another <strong style="color:#0B1220;font-weight:700;">136 million with prediabetes</strong>, according to the ICMR-INDIAB study. More than half are never screened for early nerve damage, leaving <strong style="color:#0B1220;font-weight:700;">15–25%</strong> at lifetime risk of a diabetic foot ulcer — the root cause behind roughly <strong style="color:#0B1220;font-weight:700;">80%</strong> of non-traumatic lower-limb amputations.</p>
+    <div style="flex:1;min-height:0;display:grid;grid-template-columns:1.38fr 0.62fr;gap:20px;align-items:stretch;">
+      <div style="background:#FFFFFF;border:1px solid var(--border);border-radius:14px;padding:24px 28px;display:flex;flex-direction:column;justify-content:space-between;">
+        <div style="font-size:9.2px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#6B7280;padding-bottom:10px;border-bottom:1px solid #E5E7EB;">Editorial Brief · Why Early Foot Screening Matters</div>
+        <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:10px 0;">
+          <p style="font-size:14.2px;line-height:1.62;color:#1F2937;">India is home to <strong style="color:#111827;">101 million adults living with diabetes</strong> and another <strong style="color:#111827;">136 million with prediabetes</strong>, according to the ICMR-INDIAB study. More than half are never screened for early nerve damage, leaving <strong style="color:#111827;">15–25%</strong> at lifetime risk of a diabetic foot ulcer — the root cause behind roughly <strong style="color:#111827;">80%</strong> of non-traumatic lower-limb amputations.</p>
 
-      <p style="font-size:17.2px;line-height:1.68;color:#1E293B;font-weight:400;">Standard clinical biothesiometers cost <strong style="color:#0B1220;font-weight:700;">₹15,000–₹80,000</strong> and remain concentrated inside urban hospital OPDs. Most families never encounter one until quiet numbness turns into an unnoticed injury, infection, or emergency — even though roughly <strong style="color:#0F766E;font-weight:700;">85% of India’s ~100,000 annual amputations are preventable</strong> with routine early screening.</p>
+          <p style="font-size:14.2px;line-height:1.62;color:#1F2937;">Standard clinical biothesiometers cost <strong style="color:#111827;">₹15,000–₹80,000</strong> and remain concentrated inside urban hospital OPDs. Most families never encounter one until quiet numbness turns into an unnoticed injury, infection, or emergency — even though roughly <strong style="color:#111827;">85% of India’s ~100,000 annual amputations are preventable</strong> with routine early checks.</p>
 
-      <p style="font-size:17.2px;line-height:1.68;color:#1E293B;font-weight:400;">Sparsh AI turns the smartphone already in a family’s pocket into a 90-second, offline first-line check at <strong style="color:#0F766E;font-weight:700;">₹0 extra hardware cost</strong>. It pairs a built-in <strong style="color:#0B1220;font-weight:700;">MDRF IDRS</strong> diabetes risk check with adaptive vibration testing, a standing Romberg balance test, and a flash-pair sole scan — flagging high-risk adults early for confirmatory HbA1c blood testing and clinical review.</p>
+          <p style="font-size:14.2px;line-height:1.62;color:#1F2937;">Sparsh AI turns the smartphone already in a family’s pocket into a 90-second, offline first-line check at <strong style="color:#111827;">₹0 extra hardware cost</strong>. It pairs a built-in <strong style="color:#111827;">MDRF IDRS</strong> diabetes risk check with adaptive vibration testing, a standing Romberg balance test, and a flash-pair sole scan — flagging high-risk adults early for confirmatory HbA1c blood testing and clinical review.</p>
 
-      <p style="font-size:17.2px;line-height:1.68;color:#1E293B;font-weight:400;">That opens an addressable need spanning <strong style="color:#0B1220;font-weight:700;">237M+ Indian adults</strong>, roughly <strong style="color:#0B1220;font-weight:700;">150,000 primary health centers</strong>, OPDs, and ASHA workers — starting with Tier-1 and Tier-2 diabetes clinics, families, and community foot camps.</p>
+          <p style="font-size:14.2px;line-height:1.62;color:#1F2937;">That opens an addressable need spanning <strong style="color:#111827;">237M+ Indian adults</strong>, roughly <strong style="color:#111827;">150,000 primary health centers</strong>, OPDs, and ASHA workers — starting with Tier-1 and Tier-2 diabetes clinics, families, and community foot camps.</p>
+        </div>
+      </div>
+
+      <div style="background:#F7F8FA;border:1px solid var(--border);border-radius:14px;padding:22px 24px;display:flex;flex-direction:column;">
+        <div style="font-size:9.2px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#6B7280;padding-bottom:10px;border-bottom:1px solid #D1D5DB;">India Snapshot · At a Glance</div>
+        <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;padding-top:4px;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-bottom:1px solid #E5E7EB;"><span style="font-size:12px;color:#374151;">Adults with diabetes</span><strong style="font-size:16.5px;color:#111827;letter-spacing:-0.02em;">101M</strong></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-bottom:1px solid #E5E7EB;"><span style="font-size:12px;color:#374151;">Adults with prediabetes</span><strong style="font-size:16.5px;color:#111827;letter-spacing:-0.02em;">136M</strong></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-bottom:1px solid #E5E7EB;"><span style="font-size:12px;color:#374151;">Never screened for nerve loss</span><strong style="font-size:16.5px;color:#111827;letter-spacing:-0.02em;">&gt;50%</strong></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-bottom:1px solid #E5E7EB;"><span style="font-size:12px;color:#374151;">Annual amputations</span><strong style="font-size:16.5px;color:#111827;letter-spacing:-0.02em;">~100K</strong></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-bottom:1px solid #E5E7EB;"><span style="font-size:12px;color:#374151;">Lifetime foot ulcer risk</span><strong style="font-size:16.5px;color:#111827;letter-spacing:-0.02em;">15–25%</strong></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-bottom:1px solid #E5E7EB;"><span style="font-size:12px;color:#374151;">Preventable early</span><strong style="font-size:16.5px;color:#111827;letter-spacing:-0.02em;">~85%</strong></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-bottom:1px solid #E5E7EB;"><span style="font-size:12px;color:#374151;">Clinic biothesiometer</span><strong style="font-size:15.5px;color:#111827;letter-spacing:-0.02em;">₹15K–₹80K</strong></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;padding:9px 0 2px 0;"><span style="font-size:12px;color:#111827;font-weight:700;">Sparsh AI extra hardware</span><strong style="font-size:17px;color:#111827;letter-spacing:-0.02em;">₹0</strong></div>
+        </div>
+      </div>
     </div>
 
-    <div style="border-top:1px solid #E2E8F0;padding-top:11px;font-size:11px;color:#64748B;line-height:1.45;flex-shrink:0;"><strong style="color:#334155;">Sources:</strong> ICMR-INDIAB Study (<em>The Lancet Diabetes &amp; Endocrinology</em>, 2023) · International Working Group on the Diabetic Foot (IWGDF) · Madras Diabetes Research Foundation (IDRS).</div>
+    <div style="border-top:1px solid #E5E7EB;padding-top:9px;font-size:10.6px;color:#6B7280;line-height:1.4;flex-shrink:0;"><strong style="color:#374151;">Sources:</strong> ICMR-INDIAB Study (<em>The Lancet Diabetes &amp; Endocrinology</em>, 2023) · International Working Group on the Diabetic Foot (IWGDF) · Madras Diabetes Research Foundation (IDRS).</div>
   </div>
 
   <div class="foot">
@@ -586,7 +597,7 @@
 <section class="slide">
   <div class="topbar">
     <div class="brand">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#0F766E" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#0F766E" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#0B1220"/></svg>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#1F2937" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#1F2937" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#111827"/></svg>
       <span class="brand-word">SPARSH <span>AI</span></span><span class="brand-dot">·</span>
       <span class="brand-track">Product Experience · Actual Shipped Android UI</span>
     </div>
@@ -660,7 +671,7 @@
 <section class="slide">
   <div class="topbar">
     <div class="brand">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#0F766E" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#0F766E" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#0B1220"/></svg>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#1F2937" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#1F2937" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#111827"/></svg>
       <span class="brand-word">SPARSH <span>AI</span></span><span class="brand-dot">·</span>
       <span class="brand-track">Flagship Silicon · Built for iQOO 16</span>
     </div>
@@ -695,8 +706,8 @@
             <span style="font-size:10.5px;color:#94A3B8;font-weight:700;">1D side-to-side buzz</span>
           </div>
           <div class="card teal" style="padding:9px 13px;display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:10.5px;color:#0F766E;font-weight:800;">iQOO 16 Dual-Axis (X+Z)</span>
-            <span style="font-size:10.5px;color:#065F46;font-weight:800;">2D precision impulse</span>
+            <span style="font-size:10.5px;color:#1F2937;font-weight:800;">iQOO 16 Dual-Axis (X+Z)</span>
+            <span style="font-size:10.5px;color:#374151;font-weight:800;">2D precision impulse</span>
           </div>
         </div>
       </div>
@@ -749,7 +760,7 @@
 <section class="slide">
   <div class="topbar">
     <div class="brand">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#0F766E" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#0F766E" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#0B1220"/></svg>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#1F2937" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#1F2937" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#111827"/></svg>
       <span class="brand-word">SPARSH <span>AI</span></span><span class="brand-dot">·</span>
       <span class="brand-track">Physics Calibration &amp; Skin-Contact Protection</span>
     </div>
@@ -779,12 +790,12 @@
           <rect x="44" y="14" width="460" height="148" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
           <line x1="44" y1="64" x2="504" y2="64" stroke="#E2E8F0" stroke-dasharray="3 3"/>
           <line x1="44" y1="113" x2="504" y2="113" stroke="#E2E8F0" stroke-dasharray="3 3"/>
-          <path d="M 44 162 L 142 162 Q 214 152 286 112 T 504 26" fill="none" stroke="#94A3B8" stroke-width="2.4"/>
-          <path d="M 44 162 Q 170 116 290 74 T 504 20" fill="none" stroke="#0F766E" stroke-width="3.2"/>
-          <circle cx="142" cy="162" r="5" fill="#B45309"/>
-          <line x1="142" y1="162" x2="142" y2="171" stroke="#B45309" stroke-width="1.3"/>
-          <text x="142" y="182" font-size="10" font-weight="700" fill="#B45309" text-anchor="middle">Deadzone corrected</text>
-          <text x="122" y="44" font-size="11" font-weight="800" fill="#0F766E">True vibration force (measured by phone)</text>
+          <path d="M 44 162 L 142 162 Q 214 152 286 112 T 504 26" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="5 4"/>
+          <path d="M 44 162 Q 170 116 290 74 T 504 20" fill="none" stroke="#1F2937" stroke-width="3.2"/>
+          <circle cx="142" cy="162" r="5" fill="#4B5563"/>
+          <line x1="142" y1="162" x2="142" y2="171" stroke="#4B5563" stroke-width="1.3"/>
+          <text x="142" y="182" font-size="10" font-weight="700" fill="#4B5563" text-anchor="middle">Deadzone corrected</text>
+          <text x="122" y="44" font-size="11" font-weight="800" fill="#1F2937">True vibration force (measured by phone)</text>
           <text x="322" y="130" font-size="10.5" fill="#64748B">Uncalibrated phone slider</text>
           <text x="36" y="22" text-anchor="end" font-size="10" fill="#64748B">1.5g</text>
           <text x="36" y="68" text-anchor="end" font-size="10" fill="#64748B">1.0g</text>
@@ -800,19 +811,19 @@
       <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;padding:16px 18px;">
         <div class="bp-label" style="margin-bottom:4px;"><span>2 · Live Contact &amp; Honesty Guard</span><span class="t">Every Single Pulse</span></div>
         <div style="display:flex;flex-direction:column;gap:12px;">
-          <div style="background:#EAF8F1;border:1px solid #B7E4CE;border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:14px;">
-            <svg width="160" height="46" viewBox="0 0 160 46"><path d="M4 23 Q15 4 26 23 T48 23 T70 23 T92 23 T114 23 T136 23 T156 23" fill="none" stroke="#059669" stroke-width="3"/></svg>
+          <div style="background:#F3F4F6;border:1px solid #D1D5DB;border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:14px;">
+            <svg width="160" height="46" viewBox="0 0 160 46"><path d="M4 23 Q15 4 26 23 T48 23 T70 23 T92 23 T114 23 T136 23 T156 23" fill="none" stroke="#111827" stroke-width="3"/></svg>
             <div>
-              <div style="font-size:13px;font-weight:800;color:#065F46;">✓ Light Toe Touch</div>
-              <div style="font-size:11px;color:#047857;margin-top:2px;">Motor moves freely · Counted cleanly</div>
+              <div style="font-size:13px;font-weight:800;color:#374151;">✓ Light Toe Touch</div>
+              <div style="font-size:11px;color:#111827;margin-top:2px;">Motor moves freely · Counted cleanly</div>
             </div>
           </div>
 
-          <div style="background:#FEF5E7;border:1px solid #F2CE9D;border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:14px;">
-            <svg width="160" height="46" viewBox="0 0 160 46"><path d="M4 23 Q15 16 26 23 T48 23 T70 23 T92 23 T114 23 T136 23 T156 23" fill="none" stroke="#D97706" stroke-width="3"/></svg>
+          <div style="background:#F9FAFB;border:1px dashed #6B7280;border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:14px;">
+            <svg width="160" height="46" viewBox="0 0 160 46"><path d="M4 23 Q15 16 26 23 T48 23 T70 23 T92 23 T114 23 T136 23 T156 23" fill="none" stroke="#6B7280" stroke-width="3"/></svg>
             <div>
-              <div style="font-size:13px;font-weight:800;color:#92400E;">⚠ Pressed Too Hard</div>
-              <div style="font-size:11px;color:#B45309;margin-top:2px;">Auto-pauses &amp; asks you to lighten touch</div>
+              <div style="font-size:13px;font-weight:800;color:#374151;">⚠ Pressed Too Hard</div>
+              <div style="font-size:11px;color:#4B5563;margin-top:2px;">Auto-pauses &amp; asks you to lighten touch</div>
             </div>
           </div>
         </div>
@@ -824,14 +835,14 @@
     </div>
 
     <div style="display:grid;grid-template-columns:1.38fr 0.81fr 0.81fr;gap:12px;align-items:stretch;">
-      <div class="card" style="border-left:3.5px solid #8C1515;padding:10px 14px;display:flex;gap:12px;align-items:center;">
+      <div class="card" style="border-left:2px solid #111827;padding:10px 14px;display:flex;gap:12px;align-items:center;">
         <img src="assets/stanford_emblem.png" alt="Stanford University" style="width:40px;height:58px;object-fit:contain;flex-shrink:0;"/>
         <div style="flex:1;">
-          <div style="font-size:9px;font-weight:800;letter-spacing:0.08em;color:#8C1515;text-transform:uppercase;margin-bottom:4px;">Stanford CHARM Lab · JDST 2026 (N = 68)</div>
+          <div style="font-size:9px;font-weight:800;letter-spacing:0.08em;color:#374151;text-transform:uppercase;margin-bottom:4px;">Stanford CHARM Lab · JDST 2026 (N = 68)</div>
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
-            <span style="font-size:10px;font-weight:700;width:44px;color:#0B1220;">80 Hz</span>
-            <div style="flex:1;height:12px;background:#EEF2F6;border-radius:6px;overflow:hidden;"><div style="width:86%;height:100%;background:#047857;border-radius:6px;"></div></div>
-            <span style="font-size:10px;font-weight:800;color:#047857;width:54px;">AUC 0.86</span>
+            <span style="font-size:10px;font-weight:700;width:44px;color:#111827;">80 Hz</span>
+            <div style="flex:1;height:12px;background:#EEF2F6;border-radius:6px;overflow:hidden;"><div style="width:86%;height:100%;background:#111827;border-radius:6px;"></div></div>
+            <span style="font-size:10px;font-weight:800;color:#111827;width:54px;">AUC 0.86</span>
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
             <span style="font-size:10px;font-weight:700;width:44px;color:#64748B;">230 Hz</span>
@@ -855,7 +866,7 @@
 <section class="slide">
   <div class="topbar">
     <div class="brand">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#0F766E" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#0F766E" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#0B1220"/></svg>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#1F2937" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#1F2937" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#111827"/></svg>
       <span class="brand-word">SPARSH <span>AI</span></span><span class="brand-dot">·</span>
       <span class="brand-track">Google On-Device AI for Motion Sensor Accuracy</span>
     </div>
@@ -878,32 +889,32 @@
       <div class="bp-label"><span>Two-Stage Sensor Fusion Pipeline · 400–500 Samples / Second</span><span class="t">Runs 100% On-Device</span></div>
       <svg width="100%" height="148" viewBox="0 0 1120 148">
         <rect x="6" y="18" width="194" height="110" rx="14" fill="#FFFFFF" stroke="#C5D1DD" stroke-width="1.5"/>
-        <text x="103" y="47" text-anchor="middle" font-size="10" font-weight="800" fill="#1D4ED8">STEP 1 · RAW SENSORS</text>
-        <text x="103" y="72" text-anchor="middle" font-size="14.5" font-weight="800" fill="#0B1220">Gyro + Accel</text>
+        <text x="103" y="47" text-anchor="middle" font-size="10" font-weight="800" fill="#374151">STEP 1 · RAW SENSORS</text>
+        <text x="103" y="72" text-anchor="middle" font-size="14.5" font-weight="800" fill="#111827">Gyro + Accel</text>
         <text x="103" y="96" text-anchor="middle" font-size="11" fill="#475569">400–500 Hz live stream</text>
 
-        <path d="M 203 73 L 238 73" stroke="#0F766E" stroke-width="2.5" fill="none"/>
-        <polygon points="238,68 248,73 238,78" fill="#0F766E"/>
+        <path d="M 203 73 L 238 73" stroke="#1F2937" stroke-width="2.5" fill="none"/>
+        <polygon points="238,68 248,73 238,78" fill="#1F2937"/>
 
-        <rect x="252" y="18" width="224" height="110" rx="14" fill="#EAF8F1" stroke="#047857" stroke-width="1.7"/>
-        <text x="364" y="45" text-anchor="middle" font-size="9.5" font-weight="800" fill="#047857">● LIVE TODAY</text>
-        <text x="364" y="71" text-anchor="middle" font-size="14.5" font-weight="800" fill="#0B1220">Physics Filter</text>
-        <text x="364" y="95" text-anchor="middle" font-size="11" fill="#065F46">Spike removal &amp; 3D tilt lock</text>
+        <rect x="252" y="18" width="224" height="110" rx="14" fill="#F3F4F6" stroke="#111827" stroke-width="1.7"/>
+        <text x="364" y="45" text-anchor="middle" font-size="9.5" font-weight="800" fill="#111827">● LIVE TODAY</text>
+        <text x="364" y="71" text-anchor="middle" font-size="14.5" font-weight="800" fill="#111827">Physics Filter</text>
+        <text x="364" y="95" text-anchor="middle" font-size="11" fill="#374151">Spike removal &amp; 3D tilt lock</text>
 
-        <path d="M 479 73 L 514 73" stroke="#B45309" stroke-width="2.5" stroke-dasharray="5 4" fill="none"/>
-        <polygon points="514,68 524,73 514,78" fill="#B45309"/>
+        <path d="M 479 73 L 514 73" stroke="#4B5563" stroke-width="2.5" stroke-dasharray="5 4" fill="none"/>
+        <polygon points="514,68 524,73 514,78" fill="#4B5563"/>
 
-        <rect x="528" y="12" width="274" height="122" rx="14" fill="#FEF5E7" stroke="#B45309" stroke-width="1.8" stroke-dasharray="6 4"/>
-        <text x="665" y="40" text-anchor="middle" font-size="9.5" font-weight="800" fill="#B45309">NEXT · GOOGLE LITERT AI</text>
-        <text x="665" y="66" text-anchor="middle" font-size="14.5" font-weight="800" fill="#0B1220">Tiny Signal Denoiser</text>
-        <text x="665" y="90" text-anchor="middle" font-size="11" fill="#78350F">Removes drift, tremor &amp; floor noise</text>
-        <text x="665" y="110" text-anchor="middle" font-size="10" font-weight="700" fill="#92400E">Runs on NPU · GPU · CPU</text>
+        <rect x="528" y="12" width="274" height="122" rx="14" fill="#F7F8FA" stroke="#4B5563" stroke-width="1.8" stroke-dasharray="6 4"/>
+        <text x="665" y="40" text-anchor="middle" font-size="9.5" font-weight="800" fill="#4B5563">NEXT · GOOGLE LITERT AI</text>
+        <text x="665" y="66" text-anchor="middle" font-size="14.5" font-weight="800" fill="#111827">Tiny Signal Denoiser</text>
+        <text x="665" y="90" text-anchor="middle" font-size="11" fill="#374151">Removes drift, tremor &amp; floor noise</text>
+        <text x="665" y="110" text-anchor="middle" font-size="10" font-weight="700" fill="#374151">Runs on NPU · GPU · CPU</text>
 
-        <path d="M 805 73 L 840 73" stroke="#0B1220" stroke-width="2.5" fill="none"/>
-        <polygon points="840,68 850,73 840,78" fill="#0B1220"/>
+        <path d="M 805 73 L 840 73" stroke="#111827" stroke-width="2.5" fill="none"/>
+        <polygon points="840,68 850,73 840,78" fill="#111827"/>
 
-        <rect x="854" y="18" width="260" height="110" rx="14" fill="#0A1424" stroke="#1A2D4A" stroke-width="1.5"/>
-        <text x="984" y="47" text-anchor="middle" font-size="9.5" font-weight="800" fill="#5EEAD4">TRUSTED RESULTS</text>
+        <rect x="854" y="18" width="260" height="110" rx="14" fill="#111827" stroke="#374151" stroke-width="1.5"/>
+        <text x="984" y="47" text-anchor="middle" font-size="9.5" font-weight="800" fill="#E5E7EB">TRUSTED RESULTS</text>
         <text x="984" y="72" text-anchor="middle" font-size="14.5" font-weight="800" fill="#FFFFFF">Clean Metrics</text>
         <text x="984" y="96" text-anchor="middle" font-size="11" fill="#CBD5E1">Balance sway · Nerve threshold</text>
       </svg>
@@ -938,7 +949,7 @@
       </div>
     </div>
 
-    <div class="banner amber"><strong>Honest Roadmap:</strong> Physics filters and 3D tilt-compensated balance run live today (verified by 64 automated tests). The Google LiteRT motion denoiser is our next ML track — no made-up accuracy numbers before real-device testing.</div>
+    <div class="banner amber"><strong>Honest Roadmap:</strong> Physics filters and 3D balance run live today (64 automated tests). LiteRT denoising is next — no unverified accuracy claims.</div>
   </div>
 
   <div class="foot">
@@ -951,7 +962,7 @@
 <section class="slide">
   <div class="topbar">
     <div class="brand">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#0F766E" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#0F766E" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#0B1220"/></svg>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#1F2937" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#1F2937" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#111827"/></svg>
       <span class="brand-word">SPARSH <span>AI</span></span><span class="brand-dot">·</span>
       <span class="brand-track">Plantar Vision &amp; Relative Optical Perfusion</span>
     </div>
@@ -971,14 +982,14 @@
     </div>
 
     <div class="bp" style="flex:1;display:grid;grid-template-columns:1.10fr 0.90fr;gap:20px;align-items:stretch;">
-      <div class="img-box" style="height:382px;background:#EAECEF;">
+      <div class="img-box" style="height:100%;min-height:382px;background:#EAECEF;">
         <img src="assets/plantar_perfusion.jpg" alt="Smartphone camera LED projecting a relative perfusion map on a foot sole"/>
       </div>
 
       <div style="display:flex;flex-direction:column;gap:12px;justify-content:space-between;">
         <div class="card">
           <div class="c-k">Why Pair With Nerve Testing</div>
-          <div class="c-t">Patients can’t feel a sore they can’t see.</div>
+          <div class="c-t">Patients often can’t feel a sore they can’t see.</div>
           <div class="c-b">Standard diabetic foot screening pairs sensation tests with visual sole checks to catch unnoticed hotspots or early skin breaks.</div>
         </div>
 
@@ -997,7 +1008,7 @@
             <span class="c-t">Wound Detection Model</span>
             <span class="pill road">Training Next</span>
           </div>
-          <div class="c-b" style="color:#78350F;">On-device LiteRT pipeline (NPU → GPU → CPU) and optional <strong>₹10 coin size scale</strong> are wired and tested — ready for FUSeg/AZH trained weights.</div>
+          <div class="c-b" style="color:#374151;">On-device LiteRT pipeline (NPU → GPU → CPU) and optional <strong>₹10 coin size scale</strong> are wired and tested — ready for FUSeg/AZH trained weights.</div>
         </div>
 
         <div class="banner amber" style="padding:8px 12px;font-size:10.6px;"><strong>Clear Label:</strong> Relative optical index vs. your own skin baseline — <strong>NOT temperature (°C) and NOT blood oxygen (SpO2).</strong></div>
@@ -1015,7 +1026,7 @@
 <section class="slide">
   <div class="topbar">
     <div class="brand">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#0F766E" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#0F766E" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#0B1220"/></svg>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#1F2937" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#1F2937" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#111827"/></svg>
       <span class="brand-word">SPARSH <span>AI</span></span><span class="brand-dot">·</span>
       <span class="brand-track">Private Offline AI · Google Gemma 3n</span>
     </div>
@@ -1054,19 +1065,19 @@
         <div class="card" style="padding:14px 18px;">
           <div class="bp-label" style="margin-bottom:6px;"><span>Hard Memory Barrier (Zero Crashes on Any Phone)</span><span class="t">Strict 2-Phase Design</span></div>
           <svg width="100%" height="78" viewBox="0 0 640 78">
-            <rect x="2" y="10" width="190" height="58" rx="11" fill="#EAF8F1" stroke="#047857" stroke-width="1.5"/>
-            <text x="97" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#047857">PHASE A · EXAM</text>
-            <text x="97" y="52" text-anchor="middle" font-size="10" fill="#065F46">Sensors &amp; camera active</text>
-            <polygon points="198,39 208,33 208,45" fill="#B45309" transform="rotate(180 203 39)"/>
+            <rect x="2" y="10" width="190" height="58" rx="11" fill="#F3F4F6" stroke="#111827" stroke-width="1.5"/>
+            <text x="97" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#111827">PHASE A · EXAM</text>
+            <text x="97" y="52" text-anchor="middle" font-size="10" fill="#374151">Sensors &amp; camera active</text>
+            <polygon points="198,39 208,33 208,45" fill="#4B5563" transform="rotate(180 203 39)"/>
 
-            <rect x="215" y="4" width="210" height="70" rx="11" fill="#FEF5E7" stroke="#B45309" stroke-width="1.6" stroke-dasharray="5 3"/>
-            <text x="320" y="31" text-anchor="middle" font-size="11" font-weight="800" fill="#B45309">CLEAN HANDOFF</text>
-            <text x="320" y="49" text-anchor="middle" font-size="9.8" fill="#78350F">All hardware closed &amp; freed</text>
-            <polygon points="432,39 442,33 442,45" fill="#4338CA" transform="rotate(180 437 39)"/>
+            <rect x="215" y="4" width="210" height="70" rx="11" fill="#F7F8FA" stroke="#4B5563" stroke-width="1.6" stroke-dasharray="5 3"/>
+            <text x="320" y="31" text-anchor="middle" font-size="11" font-weight="800" fill="#4B5563">CLEAN HANDOFF</text>
+            <text x="320" y="49" text-anchor="middle" font-size="9.8" fill="#374151">All hardware closed &amp; freed</text>
+            <polygon points="432,39 442,33 442,45" fill="#1F2937" transform="rotate(180 437 39)"/>
 
-            <rect x="448" y="10" width="190" height="58" rx="11" fill="#EFF1FE" stroke="#4338CA" stroke-width="1.5"/>
-            <text x="543" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#4338CA">PHASE B · AI GUIDE</text>
-            <text x="543" y="52" text-anchor="middle" font-size="10" fill="#312E81">Gemma 3n loads offline</text>
+            <rect x="448" y="10" width="190" height="58" rx="11" fill="#F3F4F6" stroke="#1F2937" stroke-width="1.5"/>
+            <text x="543" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#1F2937">PHASE B · AI GUIDE</text>
+            <text x="543" y="52" text-anchor="middle" font-size="10" fill="#374151">Gemma 3n loads offline</text>
           </svg>
         </div>
 
@@ -1086,12 +1097,12 @@
         </div>
       </div>
 
-      <div class="img-box" style="height:382px;">
+      <div class="img-box" style="height:100%;min-height:382px;">
         <img src="assets/gemma_silicon.jpg" alt="Private sapphire mobile AI processor inside an aluminum protective ring"/>
       </div>
     </div>
 
-    <div class="banner"><strong>Privacy by Design:</strong> No internet permission, no cloud backups, no tracking SDKs — ready for India’s DPDP Act 2023. Voice symptom notes stay strictly in temporary RAM.</div>
+    <div class="banner"><strong>Privacy by Design:</strong> No internet permission, no cloud backups, no tracking SDKs — aligned with India’s DPDP Act 2023 principles. Voice symptom notes stay strictly in temporary RAM.</div>
   </div>
 
   <div class="foot">
@@ -1104,7 +1115,7 @@
 <section class="slide">
   <div class="topbar">
     <div class="brand">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#0F766E" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#0F766E" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#0B1220"/></svg>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#1F2937" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#1F2937" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#111827"/></svg>
       <span class="brand-word">SPARSH <span>AI</span></span><span class="brand-dot">·</span>
       <span class="brand-track">Longitudinal Tracking &amp; Doctor-Ready Reports</span>
     </div>
@@ -1123,7 +1134,7 @@
       <div style="display:flex;gap:7px;margin-bottom:4px;">
         <span class="pill live">&lt;15 V* Normal</span>
         <span class="pill road">15–25 V* Watch</span>
-        <span class="pill coral">&gt;25 V* Review</span>
+        <span class="pill dark">&gt;25 V* Review</span>
       </div>
     </div>
 
@@ -1173,7 +1184,7 @@
 <section class="slide">
   <div class="topbar">
     <div class="brand">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#0F766E" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#0F766E" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#0B1220"/></svg>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#1F2937" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#1F2937" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#111827"/></svg>
       <span class="brand-word">SPARSH <span>AI</span></span><span class="brand-dot">·</span>
       <span class="brand-track">Complete Platform Features</span>
     </div>
@@ -1208,9 +1219,9 @@
       <div class="card"><div style="display:flex;justify-content:space-between;gap:6px;"><span class="c-t" style="font-size:13px;">8. Doctor PDF &amp; Health QR</span><span class="pill live" style="padding:2px 8px;">Live</span></div><div class="c-b">1-tap printable A4 report, trend chart, and tamper-checked offline QR.</div></div>
       <div class="card"><div style="display:flex;justify-content:space-between;gap:6px;"><span class="c-t" style="font-size:13px;">9. 0-Byte Vault &amp; Live HUD</span><span class="pill live" style="padding:2px 8px;">Live</span></div><div class="c-b">Local encrypted-style storage with live offline &amp; speed proof overlay.</div></div>
 
-      <div class="card amber"><div style="display:flex;justify-content:space-between;gap:6px;"><span class="c-t" style="font-size:13px;">10. LiteRT Motion Denoiser</span><span class="pill road" style="padding:2px 8px;">Next</span></div><div class="c-b" style="color:#78350F;">Tiny on-device model to cancel gyro drift, tremor &amp; floor rumble.</div></div>
-      <div class="card amber"><div style="display:flex;justify-content:space-between;gap:6px;"><span class="c-t" style="font-size:13px;">11. Wound Segmentation AI</span><span class="pill road" style="padding:2px 8px;">Next</span></div><div class="c-b" style="color:#78350F;">Trained foot-ulcer weights with ₹10 coin size measurement.</div></div>
-      <div class="card amber"><div style="display:flex;justify-content:space-between;gap:6px;"><span class="c-t" style="font-size:13px;">12. iQOO 16 Waves &amp; OPD Trial</span><span class="pill road" style="padding:2px 8px;">Next</span></div><div class="c-b" style="color:#78350F;">Low-frequency envelope waves + hospital biothesiometer study.</div></div>
+      <div class="card amber"><div style="display:flex;justify-content:space-between;gap:6px;"><span class="c-t" style="font-size:13px;">10. LiteRT Motion Denoiser</span><span class="pill road" style="padding:2px 8px;">Next</span></div><div class="c-b" style="color:#374151;">Tiny on-device model to cancel gyro drift, tremor &amp; floor rumble.</div></div>
+      <div class="card amber"><div style="display:flex;justify-content:space-between;gap:6px;"><span class="c-t" style="font-size:13px;">11. Wound Segmentation AI</span><span class="pill road" style="padding:2px 8px;">Next</span></div><div class="c-b" style="color:#374151;">Trained foot-ulcer weights with ₹10 coin size measurement.</div></div>
+      <div class="card amber"><div style="display:flex;justify-content:space-between;gap:6px;"><span class="c-t" style="font-size:13px;">12. iQOO 16 Waves &amp; OPD Trial</span><span class="pill road" style="padding:2px 8px;">Next</span></div><div class="c-b" style="color:#374151;">Low-frequency envelope waves + hospital biothesiometer study.</div></div>
     </div>
 
     <div class="banner">*Plantar scan ships on the dedicated Vision preview build (keeping the core build camera-free). Gemma 3n runs with an optional offline model pack; curated Hindi/English guides run automatically otherwise.</div>
@@ -1226,7 +1237,7 @@
 <section class="slide">
   <div class="topbar">
     <div class="brand">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#0F766E" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#0F766E" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#0B1220"/></svg>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#1F2937" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#1F2937" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#111827"/></svg>
       <span class="brand-word">SPARSH <span>AI</span></span><span class="brand-dot">·</span>
       <span class="brand-track">30-Second Live Stage Demo</span>
     </div>
@@ -1256,7 +1267,7 @@
         <div>
           <span class="pill cobalt">0:15 – 0:22 · Step 2</span>
           <div class="c-t" style="font-size:17px;margin-top:14px;">Silent Catch Test</div>
-          <div class="c-b" style="font-size:12.5px;margin-top:8px;">A zero-vibration pulse plays mid-test. Honest answers flash <em>“0% Sham Verified”</em> — guessing immediately flags the reading for retest.</div>
+          <div class="c-b" style="font-size:12.5px;margin-top:8px;">A zero-vibration pulse plays mid-test. Honest answers flash <em>“0% Sham Verified”</em> — guessing flags the test for retest.</div>
         </div>
         <div class="banner" style="font-size:10.5px;padding:8px 10px;"><strong>Lighting-Proof:</strong> No camera framing needed on stage.</div>
       </div>
@@ -1271,7 +1282,7 @@
       </div>
 
       <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
-        <div class="phone" style="width:158px;height:322px;">
+        <div class="phone" style="width:146px;height:294px;">
           <img src="assets/ui_results.png" alt="Live 3-Ring Output Screen"/>
         </div>
         <span style="font-size:10px;font-weight:700;color:var(--ink-2);">Instant 3-Ring Summary</span>
@@ -1296,7 +1307,7 @@
 <section class="slide">
   <div class="topbar">
     <div class="brand">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#0F766E" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#0F766E" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#0B1220"/></svg>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#1F2937" stroke-width="2"/><circle cx="12" cy="12" r="5.5" stroke="#1F2937" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="#111827"/></svg>
       <span class="brand-word">SPARSH <span>AI</span></span><span class="brand-dot">·</span>
       <span class="brand-track">Impact, Rollout &amp; Judging Alignment</span>
     </div>
@@ -1345,14 +1356,14 @@
     <div class="card" style="padding:0;overflow:hidden;">
       <table class="rub">
         <thead>
-          <tr><th style="width:27%;">Judging Criterion</th><th style="width:8%;">Pts</th><th style="width:65%;">What Judges Can Verify Live in Sparsh AI</th></tr>
+          <tr><th style="width:27%;">Judging Criterion</th><th style="width:8%;text-align:center;">Pts</th><th style="width:65%;">What Judges Can Verify Live in Sparsh AI</th></tr>
         </thead>
         <tbody>
-          <tr><td><strong>Technical Merit</strong> <span class="pill cobalt" style="margin-left:5px;padding:2px 7px;font-size:8px;">Tie-Breaker</span></td><td><strong style="color:var(--teal);font-size:15px;">35</strong></td><td>64/64 passing tests, strict memory barrier, real multi-OEM motor probe &amp; LiteRT sensor roadmap.</td></tr>
-          <tr><td><strong>Innovation</strong></td><td><strong style="color:var(--teal);font-size:15px;">20</strong></td><td>First offline phone suite pairing nerve calibration, honesty checks, 3D balance, sole optics &amp; Gemma 3n.</td></tr>
-          <tr><td><strong>Business Viability</strong></td><td><strong style="color:var(--teal);font-size:15px;">20</strong></td><td>237M+ Indian adults at ₹0 extra hardware cost, Hindi/English UX &amp; clear home, clinic, and camp reach.</td></tr>
-          <tr><td><strong>Phone Readiness</strong></td><td><strong style="color:var(--teal);font-size:15px;">15</strong></td><td>Purpose-built for iQOO 16 silicon while adapting gracefully across everyday Android devices.</td></tr>
-          <tr><td><strong>Presentation &amp; Demo</strong></td><td><strong style="color:var(--teal);font-size:15px;">10</strong></td><td>30s fingertip stage demo, live offline HUD, real product UI screens &amp; 1-tap A4 doctor PDF.</td></tr>
+          <tr><td><strong>Technical Merit</strong> <span class="pill cobalt" style="margin-left:5px;padding:2px 7px;font-size:8px;">Tie-Breaker</span></td><td style="text-align:center;"><strong style="color:var(--teal);font-size:15px;">35</strong></td><td>64/64 passing tests, strict memory barrier, real multi-OEM motor probe &amp; LiteRT sensor roadmap.</td></tr>
+          <tr><td><strong>Innovation</strong></td><td style="text-align:center;"><strong style="color:var(--teal);font-size:15px;">20</strong></td><td>First offline phone suite pairing nerve calibration, honesty checks, 3D balance, sole optics &amp; Gemma 3n.</td></tr>
+          <tr><td><strong>Business Viability</strong></td><td style="text-align:center;"><strong style="color:var(--teal);font-size:15px;">20</strong></td><td>237M+ Indian adults at ₹0 extra hardware cost, Hindi/English UX &amp; clear home, clinic, and camp reach.</td></tr>
+          <tr><td><strong>Phone Readiness</strong></td><td style="text-align:center;"><strong style="color:var(--teal);font-size:15px;">15</strong></td><td>Purpose-built for iQOO 16 silicon while adapting gracefully across everyday Android devices.</td></tr>
+          <tr><td><strong>Presentation &amp; Demo</strong></td><td style="text-align:center;"><strong style="color:var(--teal);font-size:15px;">10</strong></td><td>30s fingertip stage demo, live offline HUD, real product UI screens &amp; 1-tap A4 doctor PDF.</td></tr>
         </tbody>
       </table>
     </div>
