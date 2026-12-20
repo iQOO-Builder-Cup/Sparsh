@@ -269,9 +269,18 @@ def build():
              title_size=13.5, body_size=9.8)
     add_pill(s, 8.68, 3.60, 1.32, "No Clinic Queues", fg=EMERALD, bg=EMERALD_SOFT, border=RGBColor(0xB7, 0xE4, 0xCE), size=7.2)
     add_pill(s, 10.10, 3.60, 1.24, "Hindi & English", fg=COBALT, bg=COBALT_SOFT, border=RGBColor(0xBF, 0xDB, 0xFE), size=7.2)
-    add_card(s, 8.50, 4.18, 4.12, 1.40, kicker="Stanford CHARM Study · JDST 2026",
-             body="Phone vibration tests at 80 Hz hit AUC 0.86 vs. 0.67 at 230 Hz (N = 68). Sparsh AI targets low-frequency haptics and tracks 6-month personal drift.",
-             fill=TEAL_SOFT, border=RGBColor(0xB2, 0xE1, 0xDA), body_color=RGBColor(0x13, 0x4E, 0x4A), body_size=9.6)
+    # Stanford University card with real emblem + Cardinal top accent
+    add_rect(s, 8.50, 4.18, 4.12, 1.40, fill=WHITE, border=BORDER, rounded=True)
+    st_bar = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(8.56), Inches(4.18), Inches(4.00), Inches(0.055))
+    st_bar.fill.solid(); st_bar.fill.fore_color.rgb = RGBColor(0x8C, 0x15, 0x15); st_bar.line.fill.background()
+    s.shapes.add_picture(str(ASSETS / "stanford_emblem.png"), Inches(8.66), Inches(4.42), width=Inches(0.68))
+    st_sep = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(9.46), Inches(4.42), Inches(0.012), Inches(0.96))
+    st_sep.fill.solid(); st_sep.fill.fore_color.rgb = BORDER; st_sep.line.fill.background()
+    add_text(s, 9.60, 4.38, 1.75, 0.20, "PEER-REVIEWED · JDST", size=7.4, bold=True, color=RGBColor(0x8C, 0x15, 0x15))
+    add_text(s, 11.35, 4.38, 1.12, 0.20, "Adenekan et al.", size=7.4, color=INK3, align=PP_ALIGN.RIGHT)
+    add_text(s, 9.60, 4.62, 2.86, 0.84,
+             "Stanford University showed phone vibration tests correlate with tuning-fork exams — 80 Hz hit AUC 0.86 (vs. 0.67 at 230 Hz, N = 68).",
+             size=8.7, color=INK2, line_spacing=1.22)
     add_kpis(s, 5.98, [
         (TEAL, "90 sec", "Complete offline screening"),
         (COBALT, "₹0", "Extra hardware needed"),
@@ -291,29 +300,33 @@ def build():
         (CORAL, "~85%", "Amputations preventable early"),
     ])
     add_rect(s, 0.48, 2.66, 12.37, 3.60, fill=PANEL, border=BORDER, rounded=True)
-    add_rect(s, 0.68, 2.86, 6.26, 3.20, fill=WHITE, border=BORDER, rounded=True)
-    add_text(s, 0.90, 3.00, 5.0, 0.22, "THREE-TIER INDIA REACH  (TAM → SAM → SOM)", size=8.4, bold=True, color=TEAL)
-    add_card(s, 0.90, 3.30, 5.82, 0.70, kicker="TAM · 237M+ Adults",
-             body="Diabetes (101M) + Prediabetes (136M) across India",
-             fill=COBALT_SOFT, border=COBALT, kicker_color=COBALT, body_size=9.5)
-    add_card(s, 1.15, 4.10, 5.32, 0.70, kicker="SAM · 101M + ~150K Clinics",
-             body="Diabetic adults · Primary health centers · ASHA workers",
-             fill=TEAL_SOFT, border=TEAL, kicker_color=TEAL, body_size=9.5)
-    add_card(s, 1.40, 4.90, 4.82, 0.70, kicker="SOM · Initial Pilot Wedge",
-             body="Tier-1/2 diabetes OPDs · Families · NGO foot camps",
-             fill=DARK, border=DARK_BORDER, kicker_color=MINT, body_color=DARK_MUTED, body_size=9.5)
+    # India Diabetes Prevalence & Clinic vs Pocket panel
+    add_rect(s, 0.68, 2.84, 7.20, 3.24, fill=WHITE, border=BORDER, rounded=True)
+    with Image.open(ASSETS / "india_map_panel.png") as im:
+        iw, ih = im.size
+    box_w, box_h = 7.00, 3.04
+    scale = min(box_w / iw, box_h / ih)
+    pw, ph = iw * scale, ih * scale
+    s.shapes.add_picture(str(ASSETS / "india_map_panel.png"),
+                         Inches(0.78 + (box_w - pw) / 2), Inches(2.94 + (box_h - ph) / 2),
+                         width=Inches(pw), height=Inches(ph))
 
-    add_card(s, 7.12, 2.86, 5.52, 1.00, kicker="Specialty Clinic Machine", title="₹15,000 – ₹80,000",
-             body="Bulky hardware stuck behind hospital queues.", kicker_color=CORAL, title_size=18,
-             pill=("Hospital Only", CORAL, CORAL_SOFT, RGBColor(0xF9, 0xC6, 0xD2)))
-    add_card(s, 7.12, 3.98, 5.52, 1.00, kicker="Sparsh AI on Your Phone", title="₹0 Extra Cost",
-             body="Nerve test + balance + sole scan in your pocket.", fill=DARK, border=DARK_BORDER,
-             kicker_color=MINT, title_color=WHITE, body_color=DARK_MUTED, title_size=18,
-             pill=("Anywhere", EMERALD, EMERALD_SOFT, None))
-    add_card(s, 7.12, 5.10, 2.68, 0.96, kicker="Lifetime Risk", title="15–25% Ulcer Rate",
-             body="Drives ~80% of non-traumatic amputations.", title_size=12, body_size=9.1)
-    add_card(s, 9.96, 5.10, 2.68, 0.96, kicker="Early Catch", title="85% Preventable",
-             body="Simple checks buy years of lead time.", title_size=12, body_size=9.1)
+    add_rect(s, 8.06, 2.84, 4.58, 1.72, fill=WHITE, border=BORDER, rounded=True)
+    add_text(s, 8.24, 2.96, 4.2, 0.20, "INDIA MARKET FUNNEL  (TAM → SOM)", size=7.8, bold=True, color=TEAL)
+    add_card(s, 8.24, 3.20, 4.22, 0.40, kicker="TAM · 237M+  (101M Diabetes + 136M Pre)",
+             fill=COBALT_SOFT, border=COBALT, kicker_color=COBALT)
+    add_card(s, 8.24, 3.65, 4.22, 0.40, kicker="SAM · 101M + ~150K Clinics & ASHA",
+             fill=TEAL_SOFT, border=TEAL, kicker_color=TEAL)
+    add_card(s, 8.24, 4.10, 4.22, 0.36, kicker="SOM · Tier-1/2 OPDs, Families & Camps",
+             fill=DARK, border=DARK_BORDER, kicker_color=MINT)
+
+    add_card(s, 8.06, 4.66, 2.22, 0.68, kicker="Ulcer Risk", title="15–25%",
+             title_size=12.5, body_size=8.2)
+    add_card(s, 10.42, 4.66, 2.22, 0.68, kicker="Early Catch", title="85% Saved",
+             title_size=12.5, body_size=8.2)
+    add_card(s, 8.06, 5.42, 4.58, 0.66, kicker="Built-In Diabetes Screener",
+             body="MDRF IDRS flags high-risk adults for confirmatory HbA1c blood testing.",
+             fill=TEAL_SOFT, border=RGBColor(0xB2, 0xE1, 0xDA), body_color=RGBColor(0x13, 0x4E, 0x4A), body_size=8.5)
     add_banner(s, 6.40, "Sources: ICMR-INDIAB Study (The Lancet Diabetes & Endocrinology, 2023) · IWGDF · Madras Diabetes Research Foundation (IDRS).")
 
     # 3. REAL PRODUCT UI
@@ -338,16 +351,24 @@ def build():
                "Sparsh AI · Optimized for iQOO 16 (Snapdragon 8 Elite Gen 6 · Dual-Axis 091640 Motor · Adreno GPU · Hexagon NPU).")
     add_eyebrow_title(s, "Hardware Meets HealthTech", "Turning Gaming Silicon Into a ", "Clinical Instrument.")
     add_rect(s, 0.48, 1.66, 12.37, 4.62, fill=PANEL, border=BORDER, rounded=True)
-    add_picture_cover(s, ASSETS / "imu_lra_neural.jpg", 0.68, 1.88, 6.32, 4.18)
-    add_card(s, 7.20, 1.88, 5.44, 0.96, title="Dual-Axis X+Z Vibration Motor",
-             body="iQOO 16’s large 576 mm³ actuator unlocks crisp, directional waves for low-frequency nerve tests.", body_size=9.5)
-    add_card(s, 7.20, 2.95, 5.44, 0.96, title="Flagship GPU Optical Shaders",
-             body="Real-time camera processing renders live foot-perfusion maps directly on the Adreno GPU at zero copy cost.", body_size=9.5)
-    add_card(s, 7.20, 4.02, 5.44, 0.96, title="400–500 Hz Motion Sensors + 50 MP OIS",
-             body="Measures every vibration pulse and subtle balance sway cleanly, while optical stabilization sharpens sole photos.", body_size=9.5)
-    add_card(s, 7.20, 5.09, 5.44, 0.96, title="Tested Across 4 Real Android Phones",
-             body="OnePlus, realme, vivo & Nothing — our smart probe adapts automatically to every phone’s real motor limits.",
-             fill=DARK, border=DARK_BORDER, title_color=WHITE, body_color=DARK_MUTED, body_size=9.5)
+    add_picture_cover(s, ASSETS / "iqoo16_dual_axis.jpg", 0.68, 1.88, 6.72, 3.60)
+    add_pill(s, 0.84, 2.02, 1.92, "● X-Axis Lateral Waves", fg=COBALT, bg=WHITE, border=RGBColor(0xBF, 0xDB, 0xFE), size=7.2)
+    add_pill(s, 2.86, 2.02, 1.82, "● Z-Axis Depth Waves", fg=EMERALD, bg=WHITE, border=RGBColor(0xB7, 0xE4, 0xCE), size=7.2)
+    add_pill(s, 0.84, 5.06, 2.48, "091640 X+Z Dual-Axis · 576 mm³", fg=MINT, bg=DARK, border=DARK_BORDER, size=7.1)
+    add_card(s, 0.68, 5.56, 3.28, 0.52, kicker="Standard Phone  ·  1D Side-to-Side Buzz",
+             fill=WHITE, border=BORDER, kicker_color=INK3)
+    add_card(s, 4.10, 5.56, 3.30, 0.52, kicker="iQOO 16 Dual-Axis  ·  2D Precision Impulse",
+             fill=TEAL_SOFT, border=RGBColor(0xB2, 0xE1, 0xDA), kicker_color=TEAL)
+
+    add_card(s, 7.60, 1.88, 5.04, 0.96, title="Why Dual-Axis Wins for Nerve Tests",
+             body="Combines horizontal (X) + vertical (Z) motion in one cavity — sharper start/stop pulses straight into the toe pad.", body_size=9.2)
+    add_card(s, 7.60, 2.95, 5.04, 0.96, title="Adreno GPU + Hexagon NPU Ready",
+             body="Zero-copy GLES 3.2 sole perfusion maps plus fast local AI inference — flagship power beyond gaming.", body_size=9.2)
+    add_card(s, 7.60, 4.02, 5.04, 0.96, title="400–500 Hz IMU + 50 MP OIS",
+             body="Closes the loop on every vibration pulse, measures balance sway, and keeps sole photos crisp without a tripod.", body_size=9.2)
+    add_card(s, 7.60, 5.09, 5.04, 0.96, title="Adapts Across 4 Real Android Phones",
+             body="OnePlus, realme, vivo & Nothing — our 5-path probe measures real motor limits live on launch, never guessing.",
+             fill=DARK, border=DARK_BORDER, title_color=WHITE, body_color=DARK_MUTED, body_size=9.2)
     add_banner(s, 6.42, "Target Platform: Android 10–16 phones (arm64-v8a). Hardware capabilities are measured live on launch — never assumed from spec sheets.")
 
     # 5. CALIBRATION
@@ -370,9 +391,23 @@ def build():
              title="Protects Every Test From Bad Data",
              body="✓  Light Toe Touch: Motor moves freely — counted cleanly.\n⚠  Pressed Too Hard: Auto-pauses until you lighten touch.\n✓  Adaptive Bayesian Exam: Finds threshold in ~12–16 pulses.\n✓  Silent Catch Trials: Zero-vibration checks catch guessing live.",
              body_size=10.2)
-    add_card(s, 0.48, 5.76, 3.98, 1.02, kicker="Proven Anchor", body="80 Hz = 0.86 AUC vs. 230 Hz = 0.67 (Stanford JDST 2026).", fill=PANEL, body_size=9.6)
-    add_card(s, 4.67, 5.76, 3.98, 1.02, kicker="Hardware Honesty", body="Flags limited or flat phone motors transparently instead of faking scores.", fill=PANEL, body_size=9.6)
-    add_card(s, 8.87, 5.76, 3.98, 1.02, kicker="Zero False Normals", body="Missing max vibration always flags elevated risk for clinic review.", fill=PANEL, body_size=9.6)
+    # Stanford University AUC comparison card with real emblem
+    add_rect(s, 0.48, 5.74, 5.36, 1.08, fill=WHITE, border=BORDER, rounded=True)
+    sbar = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.48), Inches(5.82), Inches(0.06), Inches(0.92))
+    sbar.fill.solid(); sbar.fill.fore_color.rgb = RGBColor(0x8C, 0x15, 0x15); sbar.line.fill.background()
+    s.shapes.add_picture(str(ASSETS / "stanford_emblem.png"), Inches(0.64), Inches(5.88), height=Inches(0.80))
+    add_text(s, 1.32, 5.86, 4.35, 0.20, "STANFORD CHARM LAB · JDST 2026 (N = 68)", size=7.8, bold=True, color=RGBColor(0x8C, 0x15, 0x15))
+    add_text(s, 1.32, 6.13, 0.65, 0.20, "80 Hz", size=8.6, bold=True, color=INK)
+    add_rect(s, 1.98, 6.15, 2.95, 0.16, fill=BORDER_LIGHT, border=None, rounded=True)
+    add_rect(s, 1.98, 6.15, 2.95 * 0.86, 0.16, fill=EMERALD, border=None, rounded=True)
+    add_text(s, 5.02, 6.12, 0.72, 0.20, "AUC 0.86", size=8.4, bold=True, color=EMERALD)
+    add_text(s, 1.32, 6.42, 0.65, 0.20, "230 Hz", size=8.6, bold=True, color=INK3)
+    add_rect(s, 1.98, 6.44, 2.95, 0.16, fill=BORDER_LIGHT, border=None, rounded=True)
+    add_rect(s, 1.98, 6.44, 2.95 * 0.67, 0.16, fill=RGBColor(0x94, 0xA3, 0xB8), border=None, rounded=True)
+    add_text(s, 5.02, 6.41, 0.72, 0.20, "AUC 0.67", size=8.4, bold=True, color=INK2)
+
+    add_card(s, 6.02, 5.74, 3.32, 1.08, kicker="Hardware Honesty", body="Flags limited or flat phone motors transparently instead of faking scores.", fill=PANEL, body_size=9.4)
+    add_card(s, 9.52, 5.74, 3.33, 1.08, kicker="Zero False Normals", body="Missing max vibration always flags elevated risk for clinic review.", fill=PANEL, body_size=9.4)
 
     # 6. GOOGLE LITERT FOR GYRO & ACCEL
     s = prs.slides.add_slide(blank)
